@@ -1,8 +1,36 @@
 import 'package:riddaro_app/main.dart';
+import 'package:riddaro_app/snake_game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('snake state grows and scores after eating', () {
+    final game = SnakeGameState(boardSize: 10);
+    game.food = const SnakePoint(6, 5);
+    final initialLength = game.snake.length;
+
+    game.step();
+
+    expect(game.snake.length, initialLength + 1);
+    expect(game.score, 100);
+  });
+
+  test('snake state detects a body collision as game over', () {
+    final game = SnakeGameState(boardSize: 4);
+    game.snake = const [
+      SnakePoint(1, 1),
+      SnakePoint(1, 2),
+      SnakePoint(2, 2),
+      SnakePoint(2, 1),
+    ];
+    game.direction = SnakeDirection.right;
+    game.queuedDirection = SnakeDirection.down;
+
+    game.step();
+
+    expect(game.isGameOver, isTrue);
+  });
+
   test('managed catalog supports every lifecycle status', () {
     const statuses = [
       'draft',
