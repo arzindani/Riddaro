@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
@@ -12,11 +13,7 @@ import 'guest_session.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  try {
-    await GuestSession.instance.ensureInitialized();
-  } catch (_) {
-    // The app and local game state remain usable without Firebase Auth.
-  }
+  unawaited(GuestSession.instance.ensureInitialized());
   runApp(const RiddaroApp());
 }
 
