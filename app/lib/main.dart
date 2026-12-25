@@ -184,6 +184,9 @@ class RiddaroHome extends StatelessWidget {
   ];
 
   static Stream<List<ManagedGame>> get defaultCatalogStream {
+    if (Firebase.apps.isEmpty) {
+      return Stream<List<ManagedGame>>.value(fallbackGames);
+    }
     return FirebaseFirestore.instance
         .collection('catalog')
         .snapshots()
