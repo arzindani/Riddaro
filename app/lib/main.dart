@@ -7,7 +7,6 @@ import 'firebase_options.dart';
 import 'flappy_game.dart';
 import 'snake_game.dart';
 import 'guest_session.dart';
-import 'snake_game.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
