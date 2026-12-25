@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'firebase_options.dart';
+import 'flappy_game.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -134,6 +135,18 @@ class RiddaroHome extends StatelessWidget {
       premium: false,
       description: 'Shape the board. Find the pattern.',
     ),
+    ManagedGame(
+      id: 'skybound',
+      title: 'Skybound',
+      status: ManagedGameStatus.live,
+      schedule: {},
+      platform: ['android', 'ios', 'web', 'windows', 'macos', 'linux'],
+      minimumAppVersion: '1.0.0',
+      featured: true,
+      rollout: 100,
+      premium: false,
+      description: 'One tap. Clear the way.',
+    ),
   ];
 
   static Stream<List<ManagedGame>> get defaultCatalogStream {
@@ -228,7 +241,15 @@ class RiddaroHome extends StatelessWidget {
                         borderRadius: BorderRadius.circular(24),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
-                          onTap: () {},
+                          onTap: () {
+                            if (game.id.toLowerCase() == 'skybound') {
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const FlappyGamePage(),
+                                ),
+                              );
+                            }
+                          },
                           child: Padding(
                             padding: const EdgeInsets.all(22),
                             child: Column(
