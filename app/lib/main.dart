@@ -241,24 +241,18 @@ class RiddaroHome extends StatelessWidget {
                         borderRadius: BorderRadius.circular(24),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
-                          onTap: () {
-                            if (game.id == 'snake') {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const SnakeGamePage(),
-                                ),
-                              );
-                            }
-                          },
+                          onTap: () => _openGame(context, game),
                           child: Padding(
                             padding: const EdgeInsets.all(22),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  _gameIcon(index),
-                                  size: 34,
-                                  color: const Color(0xFF17202A),
+                                SizedBox(
+                                  width: 44,
+                                  height: 44,
+                                  child: CustomPaint(
+                                    painter: GameGlyphPainter(game.id),
+                                  ),
                                 ),
                                 const Spacer(),
                                 Text(
@@ -321,12 +315,90 @@ class RiddaroHome extends StatelessWidget {
     return colors[index % colors.length];
   }
 
-  static IconData _gameIcon(int index) {
-    const icons = [
-      Icons.grid_4x4_rounded,
-      Icons.text_fields_rounded,
-      Icons.route_rounded,
-    ];
-    return icons[index % icons.length];
+  void _openGame(BuildContext context, ManagedGame game) {
+    final id = game.id.toLowerCase();
+    if (id == 'snake' || game.title.toLowerCase() == 'snake') {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const SnakeGamePage()),
+      );
+    }
+  }
+}
+
+class GameGlyphPainter extends CustomPainter {
+  const GameGlyphPainter(this.gameId);
+
+  final String gameId;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()..color = const Color(0xFF17202A);
+    final accent = Paint()..color = const Color(0xFFF7F2E8);
+
+    if (gameId.toLowerCase() == 'snake') {
+      final path = Path()
+        ..moveTo(size.width * 0.12, size.height * 0.66)
+        ..quadraticBezierTo(
+          size.width * 0.25,
+          size.height * 0.16,
+          size.width * 0.52,
+          size.height * 0.42,
+        )
+        ..quadraticBezierTo(
+          size.width * 0.82,
+          size.height * 0.70,
+          size.width * 0.88,
+          size.height * 0.22,
+        );
+      canvas.drawPath(
+        path,
+        ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size.width * 0.14
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawCircle(
+        Offset(size.width * 0.88, size.height * 0.20),
+        size.width * 0.11,
+        accent,
+      );
+      return;
+    }
+
+    if (gameId.toLowerCase() == 'gridset') {
+      final cell = size.width / 3;
+      for (var row = 0; row < 3; row++) {
+        for (var column = 0; column < 3; column++) {
+          if ((row + column) % 2 == 0) {
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromLTWH(
+                  column * cell + 2,
+                  row * cell + 2,
+                  cell - 4,
+                  cell - 4,
+                ),
+                Radius.circular(cell * 0.18),
+              ),
+              ink,
+            );
+          }
+        }
+      }
+      return;
+    }
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Offset.zero & size,
+        Radius.circular(size.width * 0.16),
+      ),
+      ink,
+    );
+  }
+
+  @override
+  bool shouldRepaint(GameGlyphPainter oldDelegate) {
+    return oldDelegate.gameId != gameId;
   }
 }

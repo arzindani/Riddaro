@@ -108,4 +108,30 @@ void main() {
     expect(find.text('Letterline'), findsOneWidget);
     expect(find.text('Switchback'), findsOneWidget);
   });
+
+  testWidgets('tapping Snake opens the game', (tester) async {
+    await tester.pumpWidget(
+      RiddaroApp(
+        catalogStream: Stream.value(const [
+          ManagedGame(
+            id: 'snake',
+            title: 'Snake',
+            status: ManagedGameStatus.live,
+            schedule: {},
+            platform: ['web'],
+            minimumAppVersion: '1.0.0',
+            featured: true,
+            rollout: 100,
+            premium: false,
+          ),
+        ]),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Snake'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnakeGamePage), findsOneWidget);
+  });
 }
