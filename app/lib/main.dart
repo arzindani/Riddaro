@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
 import 'aerial_dogfight.dart';
+import 'snake_game.dart';
+import 'guest_session.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await GuestSession.instance.ensureInitialized();
   runApp(const RiddaroApp());
 }
 
@@ -147,6 +151,18 @@ class RiddaroHome extends StatelessWidget {
       premium: false,
       description: 'Climb. Strike. Outfly.',
     ),
+    ManagedGame(
+      id: 'snake',
+      title: 'Snake',
+      status: ManagedGameStatus.live,
+      schedule: {},
+      platform: ['android', 'ios', 'web', 'windows', 'macos', 'linux'],
+      minimumAppVersion: '1.0.0',
+      featured: true,
+      rollout: 100,
+      premium: false,
+      description: 'Chase the spark. Grow your trail.',
+    ),
   ];
 
   static Stream<List<ManagedGame>> get defaultCatalogStream {
@@ -159,6 +175,156 @@ class RiddaroHome extends StatelessWidget {
               .where((game) => game.isPlayableAt(DateTime.now()))
               .toList(growable: false),
         );
+  }
+
+  void _openAccountSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF7F2E8),
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final email = TextEditingController();
+        final password = TextEditingController();
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
+          ),
+          child: StatefulBuilder(
+            builder: (context, setSheetState) {
+              final user = FirebaseAuth.instance.currentUser;
+              final signedIn = user != null && !user.isAnonymous;
+              String? error;
+              Future<void> submit(bool create) async {
+                try {
+                  if (create) {
+                    await GuestSession.instance.createAccount(
+                      email.text.trim(),
+                      password.text,
+                    );
+                  } else {
+                    await GuestSession.instance.signInWithEmail(
+                      email.text.trim(),
+                      password.text,
+                    );
+                  }
+                  if (sheetContext.mounted) {
+                    Navigator.of(sheetContext).pop();
+                  }
+                } on FirebaseAuthException catch (exception) {
+                  setSheetState(() {
+                    error = exception.message ?? 'Account action failed.';
+                  });
+                }
+              }
+
+              if (signedIn) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Your account',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF17202A),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(user.email ?? 'Signed in'),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF356B64),
+                      ),
+                      onPressed: () async {
+                        await FirebaseAuth.instance.signOut();
+                        await GuestSession.instance.ensureInitialized();
+                        if (sheetContext.mounted) {
+                          Navigator.of(sheetContext).pop();
+                        }
+                      },
+                      child: const Text('Sign out'),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF9A4D43),
+                      ),
+                      onPressed: () async {
+                        await GuestSession.instance
+                            .deleteAccountAndLocalProgress();
+                        if (sheetContext.mounted) {
+                          Navigator.of(sheetContext).pop();
+                        }
+                      },
+                      child: const Text('Delete account and progress'),
+                    ),
+                  ],
+                );
+              }
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Save your progress',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF17202A),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'Email'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: password,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Password'),
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      error!,
+                      style: const TextStyle(color: Color(0xFF9A4D43)),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF356B64),
+                          ),
+                          onPressed: () => submit(false),
+                          child: const Text('Sign in'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => submit(true),
+                          child: const Text('Create account'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -206,7 +372,11 @@ class RiddaroHome extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
-                        const Icon(Icons.person_outline_rounded),
+                        IconButton(
+                          tooltip: 'Account',
+                          onPressed: () => _openAccountSheet(context),
+                          icon: const Icon(Icons.person_outline_rounded),
+                        ),
                       ],
                     ),
                   ),
@@ -241,24 +411,18 @@ class RiddaroHome extends StatelessWidget {
                         borderRadius: BorderRadius.circular(24),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
-                          onTap: () {
-                            if (game.id.toLowerCase() == 'skystrike') {
-                              Navigator.of(context).push<void>(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const AerialDogfightPage(),
-                                ),
-                              );
-                            }
-                          },
+                          onTap: () => _openGame(context, game),
                           child: Padding(
                             padding: const EdgeInsets.all(22),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  _gameIcon(index),
-                                  size: 34,
-                                  color: const Color(0xFF17202A),
+                                SizedBox(
+                                  width: 44,
+                                  height: 44,
+                                  child: CustomPaint(
+                                    painter: GameGlyphPainter(game.id),
+                                  ),
                                 ),
                                 const Spacer(),
                                 Text(
@@ -321,12 +485,94 @@ class RiddaroHome extends StatelessWidget {
     return colors[index % colors.length];
   }
 
-  static IconData _gameIcon(int index) {
-    const icons = [
-      Icons.grid_4x4_rounded,
-      Icons.text_fields_rounded,
-      Icons.route_rounded,
-    ];
-    return icons[index % icons.length];
+  void _openGame(BuildContext context, ManagedGame game) {
+    final id = game.id.toLowerCase();
+    if (id == 'skystrike' || game.title.toLowerCase() == 'skystrike') {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const AerialDogfightPage()),
+      );
+    } else if (id == 'snake' || game.title.toLowerCase() == 'snake') {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const SnakeGamePage()),
+      );
+    }
+  }
+}
+
+class GameGlyphPainter extends CustomPainter {
+  const GameGlyphPainter(this.gameId);
+
+  final String gameId;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()..color = const Color(0xFF17202A);
+    final accent = Paint()..color = const Color(0xFFF7F2E8);
+
+    if (gameId.toLowerCase() == 'snake') {
+      final path = Path()
+        ..moveTo(size.width * 0.12, size.height * 0.66)
+        ..quadraticBezierTo(
+          size.width * 0.25,
+          size.height * 0.16,
+          size.width * 0.52,
+          size.height * 0.42,
+        )
+        ..quadraticBezierTo(
+          size.width * 0.82,
+          size.height * 0.70,
+          size.width * 0.88,
+          size.height * 0.22,
+        );
+      canvas.drawPath(
+        path,
+        ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size.width * 0.14
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawCircle(
+        Offset(size.width * 0.88, size.height * 0.20),
+        size.width * 0.11,
+        accent,
+      );
+      return;
+    }
+
+    if (gameId.toLowerCase() == 'gridset') {
+      final cell = size.width / 3;
+      for (var row = 0; row < 3; row++) {
+        for (var column = 0; column < 3; column++) {
+          if ((row + column) % 2 == 0) {
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromLTWH(
+                  column * cell + 2,
+                  row * cell + 2,
+                  cell - 4,
+                  cell - 4,
+                ),
+                Radius.circular(cell * 0.18),
+              ),
+              ink,
+            );
+          }
+        }
+      }
+      return;
+    }
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Offset.zero & size,
+        Radius.circular(size.width * 0.16),
+      ),
+      ink,
+    );
+  }
+
+  @override
+  bool shouldRepaint(GameGlyphPainter oldDelegate) {
+    return oldDelegate.gameId != gameId;
   }
 }

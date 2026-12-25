@@ -42,6 +42,18 @@ const games = [
     featured: false,
     rollout: 100,
     premium: false
+  },
+  {
+    id: "snake",
+    title: "Snake",
+    description: "Chase the spark. Grow your trail.",
+    status: "live",
+    schedule: {},
+    platform: ["android", "ios", "web", "windows", "macos", "linux"],
+    minimumAppVersion: "1.0.0",
+    featured: true,
+    rollout: 100,
+    premium: false
   }
 ];
 
