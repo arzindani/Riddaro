@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'firebase_options.dart';
 
@@ -10,7 +11,9 @@ Future<void> main() async {
 }
 
 class RiddaroApp extends StatelessWidget {
-  const RiddaroApp({super.key});
+  const RiddaroApp({super.key, this.catalogStream});
+
+  final Stream<List<ManagedGame>>? catalogStream;
 
   @override
   Widget build(BuildContext context) {
@@ -27,170 +30,282 @@ class RiddaroApp extends StatelessWidget {
           surface: paper,
         ),
       ),
-      home: const RiddaroHome(),
+      home: RiddaroHome(catalogStream: catalogStream),
     );
   }
 }
 
-class RiddaroHome extends StatelessWidget {
-  const RiddaroHome({super.key});
+enum ManagedGameStatus {
+  draft,
+  internal,
+  beta,
+  scheduled,
+  live,
+  paused,
+  archived,
+}
 
-  static const games = [
-    (
+class ManagedGame {
+  const ManagedGame({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.schedule,
+    required this.platform,
+    required this.minimumAppVersion,
+    required this.featured,
+    required this.rollout,
+    required this.premium,
+    this.description = '',
+  });
+
+  final String id;
+  final String title;
+  final ManagedGameStatus status;
+  final Map<String, dynamic> schedule;
+  final List<String> platform;
+  final String minimumAppVersion;
+  final bool featured;
+  final int rollout;
+  final bool premium;
+  final String description;
+
+  factory ManagedGame.fromSnapshot(
+    DocumentSnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final data = snapshot.data() ?? const {};
+    return ManagedGame.fromMap(snapshot.id, data);
+  }
+
+  factory ManagedGame.fromMap(String id, Map<String, dynamic> data) {
+    return ManagedGame(
+      id: id,
+      title: data['title'] as String? ?? id,
+      status: ManagedGameStatus.values.firstWhere(
+        (value) => value.name == data['status'],
+        orElse: () => ManagedGameStatus.draft,
+      ),
+      schedule: data['schedule'] is Map
+          ? Map<String, dynamic>.from(data['schedule'] as Map)
+          : const {},
+      platform: (data['platform'] as List<dynamic>? ?? const [])
+          .map((value) => value.toString())
+          .toList(growable: false),
+      minimumAppVersion: data['minimumAppVersion'] as String? ?? '1.0.0',
+      featured: data['featured'] as bool? ?? false,
+      rollout: (data['rollout'] as num?)?.clamp(0, 100).toInt() ?? 100,
+      premium: data['premium'] as bool? ?? false,
+      description: data['description'] as String? ?? '',
+    );
+  }
+
+  bool isPlayableAt(DateTime now) {
+    if (status == ManagedGameStatus.live) return true;
+    if (status != ManagedGameStatus.scheduled) return false;
+
+    final startsAt = _parseDate(schedule['startsAt']);
+    final endsAt = _parseDate(schedule['endsAt']);
+    return (startsAt == null || !now.isBefore(startsAt)) &&
+        (endsAt == null || !now.isAfter(endsAt));
+  }
+
+  static DateTime? _parseDate(Object? value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is String) return DateTime.tryParse(value);
+    return null;
+  }
+}
+
+class RiddaroHome extends StatelessWidget {
+  const RiddaroHome({super.key, this.catalogStream});
+
+  final Stream<List<ManagedGame>>? catalogStream;
+
+  static const fallbackGames = [
+    ManagedGame(
+      id: 'gridset',
       title: 'Gridset',
+      status: ManagedGameStatus.live,
+      schedule: {},
+      platform: ['android', 'ios', 'web', 'windows', 'macos', 'linux'],
+      minimumAppVersion: '1.0.0',
+      featured: true,
+      rollout: 100,
+      premium: false,
       description: 'Shape the board. Find the pattern.',
-      color: Color(0xFF6D9F96),
-      icon: Icons.grid_4x4_rounded,
-    ),
-    (
-      title: 'Letterline',
-      description: 'Turn letters into a bright idea.',
-      color: Color(0xFFD18A70),
-      icon: Icons.text_fields_rounded,
-    ),
-    (
-      title: 'Switchback',
-      description: 'Untangle the route in fewer moves.',
-      color: Color(0xFFD2B36B),
-      icon: Icons.route_rounded,
     ),
   ];
+
+  static Stream<List<ManagedGame>> get defaultCatalogStream {
+    return FirebaseFirestore.instance
+        .collection('catalog')
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map(ManagedGame.fromSnapshot)
+              .where((game) => game.isPlayableAt(DateTime.now()))
+              .toList(growable: false),
+        );
+  }
 
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 720;
 
-    return Scaffold(
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                compact ? 20 : 48,
-                20,
-                compact ? 20 : 48,
-                0,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF356B64),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.extension_rounded,
-                        color: Colors.white,
-                      ),
+    return StreamBuilder<List<ManagedGame>>(
+      stream: catalogStream ?? defaultCatalogStream,
+      initialData: fallbackGames,
+      builder: (context, snapshot) {
+        final games = snapshot.data ?? fallbackGames;
+        return Scaffold(
+          body: SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 20 : 48,
+                    20,
+                    compact ? 20 : 48,
+                    0,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF356B64),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.extension_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'RIDDARO',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.person_outline_rounded),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      'RIDDARO',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                    const Spacer(),
-                    const Icon(Icons.person_outline_rounded),
-                  ],
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                compact ? 20 : 48,
-                42,
-                compact ? 20 : 48,
-                22,
-              ),
-              sliver: const SliverToBoxAdapter(
-                child: Text(
-                  'A little challenge\nevery day.',
-                  style: TextStyle(
-                    color: Color(0xFF17202A),
-                    fontSize: 40,
-                    height: 1.08,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1.5,
                   ),
                 ),
-              ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 48),
-              sliver: SliverGrid(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final game = games[index];
-                  return Material(
-                    color: game.color,
-                    borderRadius: BorderRadius.circular(24),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () {},
-                      child: Padding(
-                        padding: const EdgeInsets.all(22),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              game.icon,
-                              size: 34,
-                              color: const Color(0xFF17202A),
-                            ),
-                            const Spacer(),
-                            Text(
-                              game.title,
-                              style: const TextStyle(
-                                color: Color(0xFF17202A),
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              game.description,
-                              style: const TextStyle(color: Color(0xFF17202A)),
-                            ),
-                          ],
-                        ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 20 : 48,
+                    42,
+                    compact ? 20 : 48,
+                    22,
+                  ),
+                  sliver: const SliverToBoxAdapter(
+                    child: Text(
+                      'A little challenge\nevery day.',
+                      style: TextStyle(
+                        color: Color(0xFF17202A),
+                        fontSize: 40,
+                        height: 1.08,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.5,
                       ),
                     ),
-                  );
-                }, childCount: games.length),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: compact ? 1 : 3,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  mainAxisExtent: compact ? 190 : 220,
+                  ),
                 ),
-              ),
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 48),
+                  sliver: SliverGrid(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final game = games[index];
+                      return Material(
+                        color: _gameColor(index),
+                        borderRadius: BorderRadius.circular(24),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () {},
+                          child: Padding(
+                            padding: const EdgeInsets.all(22),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  _gameIcon(index),
+                                  size: 34,
+                                  color: const Color(0xFF17202A),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  game.title,
+                                  style: const TextStyle(
+                                    color: Color(0xFF17202A),
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  game.description,
+                                  style: const TextStyle(
+                                    color: Color(0xFF17202A),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }, childCount: games.length),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: compact ? 1 : 3,
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16,
+                      mainAxisExtent: compact ? 190 : 220,
+                    ),
+                  ),
+                ),
+                const SliverPadding(padding: EdgeInsets.only(bottom: 40)),
+              ],
             ),
-            const SliverPadding(padding: EdgeInsets.only(bottom: 40)),
-          ],
-        ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: 0,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_rounded),
-            label: 'Play',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_rounded),
-            label: 'Archive',
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: 0,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.grid_view_rounded),
+                label: 'Play',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.calendar_month_rounded),
+                label: 'Archive',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.bar_chart_rounded),
+                label: 'Stats',
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.bar_chart_rounded),
-            label: 'Stats',
-          ),
-        ],
-      ),
+        );
+      },
     );
+  }
+
+  static Color _gameColor(int index) {
+    const colors = [Color(0xFF6D9F96), Color(0xFFD18A70), Color(0xFFD2B36B)];
+    return colors[index % colors.length];
+  }
+
+  static IconData _gameIcon(int index) {
+    const icons = [
+      Icons.grid_4x4_rounded,
+      Icons.text_fields_rounded,
+      Icons.route_rounded,
+    ];
+    return icons[index % icons.length];
   }
 }
