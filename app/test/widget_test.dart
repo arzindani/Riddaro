@@ -45,6 +45,17 @@ void main() {
     expect(game.isGameOver, isTrue);
   });
 
+  test('hard mode stops at walls instead of wrapping', () {
+    final game = SnakeGameState(boardSize: 4);
+    game.start();
+    game.wrapWalls = false;
+    game.snake = const [SnakePoint(3, 1), SnakePoint(2, 1), SnakePoint(1, 1)];
+    game.direction = SnakeDirection.right;
+    game.step();
+
+    expect(game.isGameOver, isTrue);
+  });
+
   test('managed catalog supports every lifecycle status', () {
     const statuses = [
       'draft',

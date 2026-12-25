@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,7 +47,7 @@ class SnakeGameState {
   }
 
   final int boardSize;
-  final Random _random;
+  Random _random;
 
   late List<SnakePoint> snake;
   late SnakePoint food;
@@ -55,6 +57,7 @@ class SnakeGameState {
   bool hasStarted = false;
   bool isGameOver = false;
   int score = 0;
+  bool wrapWalls = true;
 
   void reset() {
     final center = boardSize ~/ 2;
@@ -69,6 +72,7 @@ class SnakeGameState {
     hasStarted = false;
     isGameOver = false;
     score = 0;
+    wrapWalls = true;
     _placeFood();
   }
 
@@ -85,18 +89,24 @@ class SnakeGameState {
     }
 
     final head = snake.last;
-    final next = switch (direction) {
-      SnakeDirection.up => SnakePoint(
-        head.x,
-        (head.y - 1 + boardSize) % boardSize,
-      ),
-      SnakeDirection.down => SnakePoint(head.x, (head.y + 1) % boardSize),
-      SnakeDirection.left => SnakePoint(
-        (head.x - 1 + boardSize) % boardSize,
-        head.y,
-      ),
-      SnakeDirection.right => SnakePoint((head.x + 1) % boardSize, head.y),
+    final rawNext = switch (direction) {
+      SnakeDirection.up => SnakePoint(head.x, head.y - 1),
+      SnakeDirection.down => SnakePoint(head.x, head.y + 1),
+      SnakeDirection.left => SnakePoint(head.x - 1, head.y),
+      SnakeDirection.right => SnakePoint(head.x + 1, head.y),
     };
+    if (!wrapWalls &&
+        (rawNext.x < 0 ||
+            rawNext.y < 0 ||
+            rawNext.x >= boardSize ||
+            rawNext.y >= boardSize)) {
+      isGameOver = true;
+      return;
+    }
+    final next = SnakePoint(
+      (rawNext.x + boardSize) % boardSize,
+      (rawNext.y + boardSize) % boardSize,
+    );
 
     final willEat = next == food;
     if (snake.contains(next) && (!willEat || next != snake.first)) {
@@ -122,6 +132,11 @@ class SnakeGameState {
       hasStarted = true;
       isPaused = false;
     }
+  }
+
+  void useSeed(int seed) {
+    _random = Random(seed);
+    _placeFood();
   }
 
   void _placeFood() {
@@ -161,6 +176,13 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
   int bestScore = 0;
   List<int> topScores = [];
   bool gameOverRecorded = false;
+  bool hapticsEnabled = true;
+  bool soundEnabled = false;
+  bool dailyChallenge = false;
+  int runsPlayed = 0;
+  int bestStreak = 0;
+  int currentStreak = 0;
+  List<Map<String, dynamic>> globalScores = [];
 
   @override
   void initState() {
@@ -175,6 +197,10 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
     if (!mounted) return;
     setState(() {
       bestScore = preferences.getInt(_bestScoreKey) ?? 0;
+      hapticsEnabled = preferences.getBool('snake_haptics_enabled') ?? true;
+      soundEnabled = preferences.getBool('snake_sound_enabled') ?? false;
+      runsPlayed = preferences.getInt('snake_runs_played') ?? 0;
+      bestStreak = preferences.getInt('snake_best_streak') ?? 0;
       topScores =
           (jsonDecode(preferences.getString(_topScoresKey) ?? '[]')
                   as List<dynamic>)
@@ -187,7 +213,12 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
     timer?.cancel();
     timer = Timer.periodic(difficulty.tick, (_) {
       if (!mounted) return;
+      final previousScore = game.score;
       setState(game.step);
+      if (game.score > previousScore) {
+        if (hapticsEnabled) HapticFeedback.selectionClick();
+        if (soundEnabled) SystemSound.play(SystemSoundType.click);
+      }
       if (game.isGameOver && !gameOverRecorded) {
         gameOverRecorded = true;
         _saveBestScore();
@@ -203,10 +234,57 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
     final scores = [...topScores, game.score]..sort((a, b) => b.compareTo(a));
     topScores = scores.take(10).toList(growable: false);
     bestScore = topScores.first;
+    runsPlayed++;
+    if (game.score > 0) {
+      currentStreak++;
+      if (currentStreak > bestStreak) bestStreak = currentStreak;
+    } else {
+      currentStreak = 0;
+    }
     await preferences.setInt(_bestScoreKey, bestScore);
     await preferences.setString(_topScoresKey, jsonEncode(topScores));
+    await preferences.setInt('snake_runs_played', runsPlayed);
+    await preferences.setInt('snake_best_streak', bestStreak);
+    await _submitGlobalScore();
+    if (hapticsEnabled) {
+      await HapticFeedback.heavyImpact();
+    }
     if (!mounted) return;
     setState(() {});
+  }
+
+  Future<void> _submitGlobalScore() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || game.score <= 0) return;
+    await FirebaseFirestore.instance
+        .collection('leaderboards')
+        .doc('snake')
+        .collection(difficulty.name)
+        .doc('scores')
+        .collection('entries')
+        .doc(user.uid)
+        .set({
+          'uid': user.uid,
+          'score': game.score,
+          'difficulty': difficulty.name,
+          'dailyKey': dailyChallenge
+              ? '${DateTime.now().year}-${DateTime.now().month}-${DateTime.now().day}'
+              : null,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+  }
+
+  Future<List<Map<String, dynamic>>> _loadGlobalScores() async {
+    final snapshot = await FirebaseFirestore.instance
+        .collection('leaderboards')
+        .doc('snake')
+        .collection(difficulty.name)
+        .doc('scores')
+        .collection('entries')
+        .orderBy('score', descending: true)
+        .limit(10)
+        .get();
+    return snapshot.docs.map((document) => document.data()).toList();
   }
 
   void _chooseDifficulty(SnakeDifficulty next) {
@@ -216,19 +294,43 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
       bestScore = 0;
       topScores = [];
       gameOverRecorded = false;
+      game.wrapWalls = next != SnakeDifficulty.hard;
       game.reset();
+      game.wrapWalls = next != SnakeDifficulty.hard;
     });
     _loadBestScore();
     _startTimer();
   }
 
   void _startGame() {
+    if (dailyChallenge) {
+      final now = DateTime.now();
+      final seed = now.year * 10000 + now.month * 100 + now.day;
+      game.useSeed(seed);
+    }
     setState(game.start);
   }
 
   void _restart() {
     gameOverRecorded = false;
     setState(game.reset);
+  }
+
+  Future<void> _toggleHaptics(bool value) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool('snake_haptics_enabled', value);
+    setState(() => hapticsEnabled = value);
+  }
+
+  Future<void> _toggleSound(bool value) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool('snake_sound_enabled', value);
+    setState(() => soundEnabled = value);
+  }
+
+  void _toggleDailyChallenge(bool value) {
+    if (game.hasStarted) return;
+    setState(() => dailyChallenge = value);
   }
 
   @override
@@ -258,7 +360,9 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
     if (direction != null) handleDirection(direction);
   }
 
-  void _showLocalLeaderboard() {
+  Future<void> _showLocalLeaderboard() async {
+    final global = await _loadGlobalScores();
+    if (!mounted) return;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFFF7F2E8),
@@ -299,6 +403,26 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
                       ),
                     ),
                   ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Global top 10',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF17220A),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (global.isEmpty)
+                  const Text('No global scores yet.')
+                else
+                  ...global.asMap().entries.map(
+                    (entry) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Text('${entry.key + 1}'),
+                      title: Text('${entry.value['score']}'),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -316,6 +440,36 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
         backgroundColor: const Color(0xFFF7F2E8),
         foregroundColor: const Color(0xFF17202A),
         actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Snake settings',
+            icon: const Icon(Icons.tune_rounded),
+            onSelected: (value) {
+              if (value == 'haptics') {
+                _toggleHaptics(!hapticsEnabled);
+              } else if (value == 'sound') {
+                _toggleSound(!soundEnabled);
+              } else if (value == 'daily') {
+                _toggleDailyChallenge(!dailyChallenge);
+              }
+            },
+            itemBuilder: (context) => [
+              CheckedPopupMenuItem(
+                value: 'haptics',
+                checked: hapticsEnabled,
+                child: const Text('Haptic feedback'),
+              ),
+              CheckedPopupMenuItem(
+                value: 'sound',
+                checked: soundEnabled,
+                child: const Text('Sound effects'),
+              ),
+              CheckedPopupMenuItem(
+                value: 'daily',
+                checked: dailyChallenge,
+                child: const Text('Daily challenge'),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: 'Local top 10',
             onPressed: _showLocalLeaderboard,
@@ -433,7 +587,7 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Score: ${game.score}  •  Best: $bestScore',
+                'Score: ${game.score}  •  Best: $bestScore\nRuns: $runsPlayed  •  Streak: $bestStreak',
                 style: const TextStyle(color: Color(0xFF17202A)),
               ),
               const SizedBox(height: 16),
