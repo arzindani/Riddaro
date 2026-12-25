@@ -1,5 +1,6 @@
 import 'package:riddaro_app/main.dart';
 import 'package:riddaro_app/flappy_game.dart';
+import 'package:riddaro_app/snake_game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,6 +15,58 @@ void main() {
     game.flap();
     game.step(0.016);
     expect(game.birdY, lessThan(initialY));
+  });
+
+  test('snake game waits for an explicit start', () {
+    final game = SnakeGameState(boardSize: 10);
+
+    expect(game.hasStarted, isFalse);
+    game.step();
+    expect(game.snake.last, const SnakePoint(5, 5));
+
+    game.start();
+    game.step();
+    expect(game.snake.last, isNot(const SnakePoint(5, 5)));
+  });
+
+  test('snake state grows and scores after eating', () {
+    final game = SnakeGameState(boardSize: 10);
+    game.food = const SnakePoint(6, 5);
+    final initialLength = game.snake.length;
+    game.start();
+
+    game.step();
+
+    expect(game.snake.length, initialLength + 1);
+    expect(game.score, 100);
+  });
+
+  test('snake state detects a body collision as game over', () {
+    final game = SnakeGameState(boardSize: 4);
+    game.snake = const [
+      SnakePoint(1, 1),
+      SnakePoint(1, 2),
+      SnakePoint(2, 2),
+      SnakePoint(2, 1),
+    ];
+    game.direction = SnakeDirection.right;
+    game.queuedDirection = SnakeDirection.down;
+    game.start();
+
+    game.step();
+
+    expect(game.isGameOver, isTrue);
+  });
+
+  test('hard mode stops at walls instead of wrapping', () {
+    final game = SnakeGameState(boardSize: 4);
+    game.start();
+    game.wrapWalls = false;
+    game.snake = const [SnakePoint(3, 1), SnakePoint(2, 1), SnakePoint(1, 1)];
+    game.direction = SnakeDirection.right;
+    game.step();
+
+    expect(game.isGameOver, isTrue);
   });
 
   test('managed catalog supports every lifecycle status', () {
@@ -92,5 +145,31 @@ void main() {
     expect(find.text('Gridset'), findsOneWidget);
     expect(find.text('Letterline'), findsOneWidget);
     expect(find.text('Switchback'), findsOneWidget);
+  });
+
+  testWidgets('tapping Snake opens the game', (tester) async {
+    await tester.pumpWidget(
+      RiddaroApp(
+        catalogStream: Stream.value(const [
+          ManagedGame(
+            id: 'snake',
+            title: 'Snake',
+            status: ManagedGameStatus.live,
+            schedule: {},
+            platform: ['web'],
+            minimumAppVersion: '1.0.0',
+            featured: true,
+            rollout: 100,
+            premium: false,
+          ),
+        ]),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Snake'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnakeGamePage), findsOneWidget);
   });
 }
