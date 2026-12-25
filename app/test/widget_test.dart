@@ -1,8 +1,19 @@
 import 'package:riddaro_app/main.dart';
+import 'package:riddaro_app/aerial_dogfight.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('aerial game waits for explicit start', () {
+    final game = AerialGameState();
+    game.reset();
+    game.step(0.016);
+    expect(game.enemies, isEmpty);
+    game.start();
+    game.move(0.1, -0.1);
+    expect(game.player.x, greaterThan(0.5));
+  });
+
   test('managed catalog supports every lifecycle status', () {
     const statuses = [
       'draft',
