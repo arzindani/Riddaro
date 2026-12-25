@@ -1,9 +1,39 @@
 const { onRequest } = require("firebase-functions/v2/https");
 
 const games = [
-  { id: "gridset", title: "Gridset", status: "live" },
-  { id: "letterline", title: "Letterline", status: "live" },
-  { id: "switchback", title: "Switchback", status: "live" }
+  {
+    id: "gridset",
+    title: "Gridset",
+    status: "live",
+    schedule: {},
+    platform: ["android", "ios", "web", "windows", "macos", "linux"],
+    minimumAppVersion: "1.0.0",
+    featured: true,
+    rollout: 100,
+    premium: false
+  },
+  {
+    id: "letterline",
+    title: "Letterline",
+    status: "live",
+    schedule: {},
+    platform: ["android", "ios", "web", "windows", "macos", "linux"],
+    minimumAppVersion: "1.0.0",
+    featured: false,
+    rollout: 100,
+    premium: false
+  },
+  {
+    id: "switchback",
+    title: "Switchback",
+    status: "live",
+    schedule: {},
+    platform: ["android", "ios", "web", "windows", "macos", "linux"],
+    minimumAppVersion: "1.0.0",
+    featured: false,
+    rollout: 100,
+    premium: false
+  }
 ];
 
 exports.catalog = onRequest({ cors: true }, (_request, response) => {
