@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
 import 'flappy_game.dart';
+import 'guest_session.dart';
+import 'snake_game.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await GuestSession.instance.ensureInitialized();
   runApp(const RiddaroApp());
 }
 
@@ -147,6 +151,18 @@ class RiddaroHome extends StatelessWidget {
       premium: false,
       description: 'One tap. Clear the way.',
     ),
+    ManagedGame(
+      id: 'snake',
+      title: 'Snake',
+      status: ManagedGameStatus.live,
+      schedule: {},
+      platform: ['android', 'ios', 'web', 'windows', 'macos', 'linux'],
+      minimumAppVersion: '1.0.0',
+      featured: true,
+      rollout: 100,
+      premium: false,
+      description: 'Chase the spark. Grow your trail.',
+    ),
   ];
 
   static Stream<List<ManagedGame>> get defaultCatalogStream {
@@ -159,6 +175,156 @@ class RiddaroHome extends StatelessWidget {
               .where((game) => game.isPlayableAt(DateTime.now()))
               .toList(growable: false),
         );
+  }
+
+  void _openAccountSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF7F2E8),
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final email = TextEditingController();
+        final password = TextEditingController();
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
+          ),
+          child: StatefulBuilder(
+            builder: (context, setSheetState) {
+              final user = FirebaseAuth.instance.currentUser;
+              final signedIn = user != null && !user.isAnonymous;
+              String? error;
+              Future<void> submit(bool create) async {
+                try {
+                  if (create) {
+                    await GuestSession.instance.createAccount(
+                      email.text.trim(),
+                      password.text,
+                    );
+                  } else {
+                    await GuestSession.instance.signInWithEmail(
+                      email.text.trim(),
+                      password.text,
+                    );
+                  }
+                  if (sheetContext.mounted) {
+                    Navigator.of(sheetContext).pop();
+                  }
+                } on FirebaseAuthException catch (exception) {
+                  setSheetState(() {
+                    error = exception.message ?? 'Account action failed.';
+                  });
+                }
+              }
+
+              if (signedIn) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Your account',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF17202A),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(user.email ?? 'Signed in'),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF356B64),
+                      ),
+                      onPressed: () async {
+                        await FirebaseAuth.instance.signOut();
+                        await GuestSession.instance.ensureInitialized();
+                        if (sheetContext.mounted) {
+                          Navigator.of(sheetContext).pop();
+                        }
+                      },
+                      child: const Text('Sign out'),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF9A4D43),
+                      ),
+                      onPressed: () async {
+                        await GuestSession.instance
+                            .deleteAccountAndLocalProgress();
+                        if (sheetContext.mounted) {
+                          Navigator.of(sheetContext).pop();
+                        }
+                      },
+                      child: const Text('Delete account and progress'),
+                    ),
+                  ],
+                );
+              }
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Save your progress',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF17202A),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'Email'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: password,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Password'),
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      error!,
+                      style: const TextStyle(color: Color(0xFF9A4D43)),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF356B64),
+                          ),
+                          onPressed: () => submit(false),
+                          child: const Text('Sign in'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => submit(true),
+                          child: const Text('Create account'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -206,7 +372,11 @@ class RiddaroHome extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
-                        const Icon(Icons.person_outline_rounded),
+                        IconButton(
+                          tooltip: 'Account',
+                          onPressed: () => _openAccountSheet(context),
+                          icon: const Icon(Icons.person_outline_rounded),
+                        ),
                       ],
                     ),
                   ),
@@ -246,6 +416,12 @@ class RiddaroHome extends StatelessWidget {
                               Navigator.of(context).push<void>(
                                 MaterialPageRoute<void>(
                                   builder: (_) => const FlappyGamePage(),
+                                ),
+                              );
+                            } else if (game.id.toLowerCase() == 'snake') {
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const SnakeGamePage(),
                                 ),
                               );
                             }
