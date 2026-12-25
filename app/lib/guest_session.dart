@@ -11,7 +11,13 @@ class GuestSession {
 
   Future<void> ensureInitialized() async {
     if (FirebaseAuth.instance.currentUser != null) return;
-    await FirebaseAuth.instance.signInAnonymously();
+    try {
+      await FirebaseAuth.instance.signInAnonymously();
+    } on FirebaseAuthException {
+      // The app remains usable as a guest when Authentication is unavailable.
+    } catch (_) {
+      // Local guest features must not block the catalog or game UI.
+    }
   }
 
   Future<void> saveProgress(
