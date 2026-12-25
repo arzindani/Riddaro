@@ -7,7 +7,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    match /leaderboards/{game}/{difficulty}/scores/{userId} {
+    match /leaderboards/{game}/{difficulty}/scores/entries/{userId} {
       allow read: if true;
       allow create, update: if request.auth != null
         && request.auth.uid == userId
