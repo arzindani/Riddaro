@@ -1,10 +1,28 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum SnakeDirection { up, down, left, right }
+
+enum SnakeDifficulty { easy, medium, hard }
+
+extension SnakeDifficultyDetails on SnakeDifficulty {
+  String get label => switch (this) {
+    SnakeDifficulty.easy => 'Easy',
+    SnakeDifficulty.medium => 'Medium',
+    SnakeDifficulty.hard => 'Hard',
+  };
+
+  Duration get tick => switch (this) {
+    SnakeDifficulty.easy => const Duration(milliseconds: 220),
+    SnakeDifficulty.medium => const Duration(milliseconds: 170),
+    SnakeDifficulty.hard => const Duration(milliseconds: 110),
+  };
+}
 
 class SnakePoint {
   const SnakePoint(this.x, this.y);
@@ -34,6 +52,7 @@ class SnakeGameState {
   SnakeDirection direction = SnakeDirection.right;
   SnakeDirection? queuedDirection;
   bool isPaused = false;
+  bool hasStarted = false;
   bool isGameOver = false;
   int score = 0;
 
@@ -47,6 +66,7 @@ class SnakeGameState {
     direction = SnakeDirection.right;
     queuedDirection = null;
     isPaused = false;
+    hasStarted = false;
     isGameOver = false;
     score = 0;
     _placeFood();
@@ -58,7 +78,7 @@ class SnakeGameState {
   }
 
   void step() {
-    if (isPaused || isGameOver) return;
+    if (!hasStarted || isPaused || isGameOver) return;
     if (queuedDirection != null) {
       direction = queuedDirection!;
       queuedDirection = null;
@@ -97,6 +117,13 @@ class SnakeGameState {
     if (!isGameOver) isPaused = !isPaused;
   }
 
+  void start() {
+    if (!isGameOver) {
+      hasStarted = true;
+      isPaused = false;
+    }
+  }
+
   void _placeFood() {
     final available = <SnakePoint>[];
     for (var y = 0; y < boardSize; y++) {
@@ -130,14 +157,78 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
   Timer? timer;
   Offset? dragStart;
   final FocusNode focusNode = FocusNode();
+  SnakeDifficulty difficulty = SnakeDifficulty.medium;
+  int bestScore = 0;
+  List<int> topScores = [];
+  bool gameOverRecorded = false;
 
   @override
   void initState() {
     super.initState();
     game = SnakeGameState(boardSize: boardSize);
-    timer = Timer.periodic(const Duration(milliseconds: 170), (_) {
-      setState(game.step);
+    _loadBestScore();
+    _startTimer();
+  }
+
+  Future<void> _loadBestScore() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      bestScore = preferences.getInt(_bestScoreKey) ?? 0;
+      topScores =
+          (jsonDecode(preferences.getString(_topScoresKey) ?? '[]')
+                  as List<dynamic>)
+              .map((value) => value as int)
+              .toList();
     });
+  }
+
+  void _startTimer() {
+    timer?.cancel();
+    timer = Timer.periodic(difficulty.tick, (_) {
+      if (!mounted) return;
+      setState(game.step);
+      if (game.isGameOver && !gameOverRecorded) {
+        gameOverRecorded = true;
+        _saveBestScore();
+      }
+    });
+  }
+
+  String get _bestScoreKey => 'snake_best_score_${difficulty.name}';
+  String get _topScoresKey => 'snake_top_scores_${difficulty.name}';
+
+  Future<void> _saveBestScore() async {
+    final preferences = await SharedPreferences.getInstance();
+    final scores = [...topScores, game.score]..sort((a, b) => b.compareTo(a));
+    topScores = scores.take(10).toList(growable: false);
+    bestScore = topScores.first;
+    await preferences.setInt(_bestScoreKey, bestScore);
+    await preferences.setString(_topScoresKey, jsonEncode(topScores));
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _chooseDifficulty(SnakeDifficulty next) {
+    if (game.hasStarted) return;
+    setState(() {
+      difficulty = next;
+      bestScore = 0;
+      topScores = [];
+      gameOverRecorded = false;
+      game.reset();
+    });
+    _loadBestScore();
+    _startTimer();
+  }
+
+  void _startGame() {
+    setState(game.start);
+  }
+
+  void _restart() {
+    gameOverRecorded = false;
+    setState(game.reset);
   }
 
   @override
@@ -167,18 +258,85 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
     if (direction != null) handleDirection(direction);
   }
 
+  void _showLocalLeaderboard() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFFF7F2E8),
+      showDragHandle: true,
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${difficulty.label} • Local top 10',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF17202A),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (topScores.isEmpty)
+                  const Text('Complete a run to set a local score.')
+                else
+                  ...topScores.asMap().entries.map(
+                    (entry) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        backgroundColor: entry.key == 0
+                            ? const Color(0xFFD2B36B)
+                            : const Color(0xFF6D9F96),
+                        foregroundColor: const Color(0xFF17202A),
+                        child: Text('${entry.key + 1}'),
+                      ),
+                      title: Text(
+                        '${entry.value}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF7F2E8),
       appBar: AppBar(
         title: const Text('Snake'),
+        backgroundColor: const Color(0xFFF7F2E8),
+        foregroundColor: const Color(0xFF17202A),
         actions: [
+          IconButton(
+            tooltip: 'Local top 10',
+            onPressed: _showLocalLeaderboard,
+            icon: const Icon(Icons.emoji_events_rounded),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: Center(
-              child: Text(
-                '${game.score}',
-                style: const TextStyle(fontWeight: FontWeight.w800),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${game.score}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
+                    ),
+                  ),
+                  Text('Best $bestScore', style: const TextStyle(fontSize: 11)),
+                ],
               ),
             ),
           ),
@@ -193,82 +351,248 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
             builder: (context, constraints) {
               final boardExtent = min(
                 constraints.maxWidth,
-                constraints.maxHeight - 120,
+                constraints.maxHeight - 188,
               );
-              return Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints.tightFor(
-                    width: boardExtent,
-                    height: boardExtent,
-                  ),
-                  child: GestureDetector(
-                    onPanStart: (details) => dragStart = details.localPosition,
-                    onPanEnd: (details) {
-                      final start = dragStart;
-                      if (start == null) return;
-                      final velocity = details.velocity.pixelsPerSecond;
-                      if (velocity.distanceSquared < 2500) return;
-                      if (velocity.dx.abs() > velocity.dy.abs()) {
-                        handleDirection(
-                          velocity.dx > 0
-                              ? SnakeDirection.right
-                              : SnakeDirection.left,
-                        );
-                      } else {
-                        handleDirection(
-                          velocity.dy > 0
-                              ? SnakeDirection.down
-                              : SnakeDirection.up,
-                        );
-                      }
-                    },
-                    child: CustomPaint(
-                      painter: SnakeBoardPainter(game: game),
-                      child: game.isGameOver
-                          ? Center(
-                              child: Container(
-                                padding: const EdgeInsets.all(20),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF7F2E8),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text(
-                                      'Game over',
-                                      style: TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text('Score: ${game.score}'),
-                                    const SizedBox(height: 16),
-                                    FilledButton(
-                                      onPressed: () => setState(game.reset),
-                                      child: const Text('Play again'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          : null,
+              return Column(
+                children: [
+                  const SizedBox(height: 12),
+                  Text(
+                    difficulty.label,
+                    style: const TextStyle(
+                      color: Color(0xFF356B64),
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints.tightFor(
+                        width: boardExtent,
+                        height: boardExtent,
+                      ),
+                      child: GestureDetector(
+                        onPanStart: (details) =>
+                            dragStart = details.localPosition,
+                        onPanUpdate: (details) {
+                          final start = dragStart;
+                          if (start == null) return;
+                          final delta = details.localPosition - start;
+                          if (delta.distance < 18) return;
+                          if (delta.dx.abs() > delta.dy.abs()) {
+                            handleDirection(
+                              delta.dx > 0
+                                  ? SnakeDirection.right
+                                  : SnakeDirection.left,
+                            );
+                          } else {
+                            handleDirection(
+                              delta.dy > 0
+                                  ? SnakeDirection.down
+                                  : SnakeDirection.up,
+                            );
+                          }
+                          dragStart = details.localPosition;
+                        },
+                        child: CustomPaint(
+                          painter: SnakeBoardPainter(game: game),
+                          child: _buildBoardOverlay(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  _buildControls(),
+                ],
               );
             },
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: FilledButton(
-            onPressed: () => setState(game.togglePause),
-            child: Text(game.isPaused ? 'Resume' : 'Pause'),
+    );
+  }
+
+  Widget _buildBoardOverlay(BuildContext context) {
+    if (game.isGameOver) {
+      return Center(
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF7F2E8),
+            borderRadius: BorderRadius.circular(20),
           ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Game over',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF17202A),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Score: ${game.score}  •  Best: $bestScore',
+                style: const TextStyle(color: Color(0xFF17202A)),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF356B64),
+                ),
+                onPressed: _restart,
+                child: const Text('Play again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (game.isPaused) {
+      return _buildOverlayCard(
+        title: 'Paused',
+        actionLabel: 'Resume',
+        onAction: () => setState(game.togglePause),
+      );
+    }
+
+    if (!game.hasStarted) {
+      return _buildOverlayCard(
+        title: 'Ready?',
+        actionLabel: 'Start',
+        onAction: _startGame,
+        difficultySelector: true,
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildOverlayCard({
+    required String title,
+    required String actionLabel,
+    required VoidCallback onAction,
+    bool difficultySelector = false,
+  }) {
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF7F2E8),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF17202A),
+              ),
+            ),
+            if (difficultySelector) ...[
+              const SizedBox(height: 12),
+              SegmentedButton<SnakeDifficulty>(
+                segments: SnakeDifficulty.values
+                    .map(
+                      (value) =>
+                          ButtonSegment(value: value, label: Text(value.label)),
+                    )
+                    .toList(),
+                selected: {difficulty},
+                onSelectionChanged: (values) => _chooseDifficulty(values.first),
+              ),
+            ],
+            const SizedBox(height: 16),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF356B64),
+              ),
+              onPressed: onAction,
+              child: Text(actionLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildControls() {
+    Widget directionButton(IconData icon, SnakeDirection direction) {
+      return IconButton.filled(
+        iconSize: 28,
+        style: IconButton.styleFrom(
+          backgroundColor: const Color(0xFF356B64),
+          foregroundColor: Colors.white,
+        ),
+        onPressed: () => handleDirection(direction),
+        icon: Icon(icon),
+      );
+    }
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            SizedBox(
+              width: 160,
+              height: 104,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: 0,
+                    child: directionButton(
+                      Icons.keyboard_arrow_up_rounded,
+                      SnakeDirection.up,
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    child: directionButton(
+                      Icons.keyboard_arrow_down_rounded,
+                      SnakeDirection.down,
+                    ),
+                  ),
+                  Positioned(
+                    left: 18,
+                    child: directionButton(
+                      Icons.keyboard_arrow_left_rounded,
+                      SnakeDirection.left,
+                    ),
+                  ),
+                  Positioned(
+                    right: 18,
+                    child: directionButton(
+                      Icons.keyboard_arrow_right_rounded,
+                      SnakeDirection.right,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFD18A70),
+                foregroundColor: const Color(0xFF17202A),
+              ),
+              onPressed: game.hasStarted
+                  ? () => setState(game.togglePause)
+                  : null,
+              icon: Icon(
+                game.isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              ),
+              label: Text(game.isPaused ? 'Resume' : 'Pause'),
+            ),
+          ],
         ),
       ),
     );
@@ -283,14 +607,14 @@ class SnakeBoardPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final cell = size.width / game.boardSize;
-    final background = Paint()..color = const Color(0xFF17202A);
+    final background = Paint()..color = const Color(0xFF356B64);
     canvas.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(20)),
       background,
     );
 
     final grid = Paint()
-      ..color = const Color(0xFF24313E)
+      ..color = const Color(0xFF6D9F96)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.5;
     for (var i = 0; i <= game.boardSize; i++) {

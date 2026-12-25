@@ -4,10 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('snake game waits for an explicit start', () {
+    final game = SnakeGameState(boardSize: 10);
+
+    expect(game.hasStarted, isFalse);
+    game.step();
+    expect(game.snake.last, const SnakePoint(5, 5));
+
+    game.start();
+    game.step();
+    expect(game.snake.last, isNot(const SnakePoint(5, 5)));
+  });
+
   test('snake state grows and scores after eating', () {
     final game = SnakeGameState(boardSize: 10);
     game.food = const SnakePoint(6, 5);
     final initialLength = game.snake.length;
+    game.start();
 
     game.step();
 
@@ -25,6 +38,7 @@ void main() {
     ];
     game.direction = SnakeDirection.right;
     game.queuedDirection = SnakeDirection.down;
+    game.start();
 
     game.step();
 
