@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
+import 'flappy_game.dart';
 import 'snake_game.dart';
 import 'guest_session.dart';
 
@@ -137,6 +138,18 @@ class RiddaroHome extends StatelessWidget {
       rollout: 100,
       premium: false,
       description: 'Shape the board. Find the pattern.',
+    ),
+    ManagedGame(
+      id: 'skybound',
+      title: 'Skybound',
+      status: ManagedGameStatus.live,
+      schedule: {},
+      platform: ['android', 'ios', 'web', 'windows', 'macos', 'linux'],
+      minimumAppVersion: '1.0.0',
+      featured: true,
+      rollout: 100,
+      premium: false,
+      description: 'One tap. Clear the way.',
     ),
     ManagedGame(
       id: 'snake',
@@ -474,7 +487,11 @@ class RiddaroHome extends StatelessWidget {
 
   void _openGame(BuildContext context, ManagedGame game) {
     final id = game.id.toLowerCase();
-    if (id == 'snake' || game.title.toLowerCase() == 'snake') {
+    if (id == 'skybound' || game.title.toLowerCase() == 'skybound') {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const FlappyGamePage()),
+      );
+    } else if (id == 'snake' || game.title.toLowerCase() == 'snake') {
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(builder: (_) => const SnakeGamePage()),
       );
