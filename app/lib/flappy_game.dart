@@ -21,6 +21,9 @@ class FlappyPipe {
 class FlappyGameState {
   FlappyGameState({Random? random}) : _random = random ?? Random();
 
+  static const double topBoundary = 0.08;
+  static const double bottomBoundary = 0.92;
+
   final Random _random;
   double birdY = 0.5;
   double velocity = 0;
@@ -60,7 +63,7 @@ class FlappyGameState {
     velocity += 1.08 * dt;
     birdY += velocity * dt;
 
-    if (birdY < 0.05 || birdY > 0.95) {
+    if (birdY < topBoundary || birdY > bottomBoundary) {
       isGameOver = true;
       return;
     }
@@ -85,7 +88,8 @@ class FlappyGameState {
       if (previousX > 0.37 && pipe.x <= 0.37) score++;
 
       if (pipe.x < 0.30 && pipe.x > 0.10) {
-        if (birdY < pipe.gapTop || birdY > pipe.gapTop + pipe.gapSize) {
+        if (birdY < pipe.gapTop - 0.035 ||
+            birdY > pipe.gapTop + pipe.gapSize + 0.035) {
           isGameOver = true;
           return;
         }
@@ -114,6 +118,7 @@ class _FlappyGamePageState extends State<FlappyGamePage>
   late final FlappyGameState game;
   late final Ticker ticker;
   Duration? previousTick;
+  final FocusNode focusNode = FocusNode();
   int bestScore = 0;
   List<int> topScores = [];
   bool scoreRecorded = false;
@@ -199,18 +204,18 @@ class _FlappyGamePageState extends State<FlappyGamePage>
   @override
   void dispose() {
     ticker.dispose();
+    focusNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final focusNode = FocusNode();
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F2E8),
+      backgroundColor: const Color(0xFF17202A),
       appBar: AppBar(
         title: const Text('Skybound'),
-        backgroundColor: const Color(0xFFF7F2E8),
-        foregroundColor: const Color(0xFF17202A),
+        backgroundColor: const Color(0xFF17202A),
+        foregroundColor: Colors.white,
         actions: [
           IconButton(
             tooltip: 'Pause',
@@ -251,12 +256,79 @@ class _FlappyGamePageState extends State<FlappyGamePage>
                           setState(game.togglePause);
                         })
                       : !game.hasStarted
-                      ? _overlay('Ready?', 'Start', _start)
+                      ? _startScreen()
                       : null,
                 ),
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _startScreen() {
+    return Center(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 360),
+        margin: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF7F2E8),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33000000),
+              blurRadius: 24,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Skybound',
+              style: TextStyle(
+                fontSize: 30,
+                height: 1,
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF17202A),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Thread the glider through every opening.',
+              style: TextStyle(color: Color(0xFF425B63)),
+            ),
+            const SizedBox(height: 18),
+            const _InstructionRow(
+              icon: Icons.touch_app_rounded,
+              title: 'Tap',
+              detail: 'Lift the glider',
+            ),
+            const SizedBox(height: 8),
+            const _InstructionRow(
+              icon: Icons.space_bar_rounded,
+              title: 'Space / W / Up',
+              detail: 'Lift from a keyboard',
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF356B64),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: _start,
+                icon: const Icon(Icons.flight_takeoff_rounded),
+                label: const Text('Start flight'),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -330,6 +402,48 @@ class _FlappyGamePageState extends State<FlappyGamePage>
   }
 }
 
+class _InstructionRow extends StatelessWidget {
+  const _InstructionRow({
+    required this.icon,
+    required this.title,
+    required this.detail,
+  });
+
+  final IconData icon;
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE3ECE7),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: const Color(0xFF356B64)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(
+                detail,
+                style: const TextStyle(color: Color(0xFF65767A), fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class FlappyBoardPainter extends CustomPainter {
   const FlappyBoardPainter({required this.game});
 
@@ -337,47 +451,124 @@ class FlappyBoardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sky = Paint()..color = const Color(0xFF9EC7BE);
-    canvas.drawRect(Offset.zero & size, sky);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF78A9A5), Color(0xFFBFD9CD), Color(0xFFE8DDC0)],
+          stops: [0.0, 0.72, 1.0],
+        ).createShader(Offset.zero & size),
+    );
 
-    final cloud = Paint()..color = const Color(0xFFF7F2E8);
-    for (var i = 0; i < 5; i++) {
-      final x = (i * size.width * 0.29 - 20) % (size.width + 100);
-      canvas.drawCircle(Offset(x, 55 + (i % 2) * 90), 18, cloud);
+    for (var i = 0; i < 18; i++) {
+      final x = (i * 97.0) % size.width;
+      final y = 35 + (i * 53) % (size.height * 0.62);
+      canvas.drawCircle(
+        Offset(x, y),
+        i.isEven ? 1.2 : 0.8,
+        Paint()..color = const Color(0x66F7F2E8),
+      );
     }
 
+    final cloud = Paint()..color = const Color(0xDDF7F2E8);
+    for (var i = 0; i < 5; i++) {
+      final x = (i * size.width * 0.29 - 20) % (size.width + 100);
+      final y = 70.0 + (i % 3) * 72.0;
+      canvas.drawCircle(Offset(x, y), 18, cloud);
+      canvas.drawCircle(Offset(x - 14, y + 7), 12, cloud);
+      canvas.drawCircle(Offset(x + 16, y + 8), 14, cloud);
+    }
+
+    final topBoundary = FlappyGameState.topBoundary * size.height;
+    final bottomBoundary = FlappyGameState.bottomBoundary * size.height;
+    canvas.drawLine(
+      Offset(0, topBoundary),
+      Offset(size.width, topBoundary),
+      Paint()
+        ..color = const Color(0x55F7F2E8)
+        ..strokeWidth = 1,
+    );
+    canvas.drawLine(
+      Offset(0, bottomBoundary),
+      Offset(size.width, bottomBoundary),
+      Paint()
+        ..color = const Color(0x55F7F2E8)
+        ..strokeWidth = 1,
+    );
+
     final pipePaint = Paint()..color = const Color(0xFF356B64);
+    final pipeEdge = Paint()..color = const Color(0xFF5F8F85);
+    final pipeShade = Paint()..color = const Color(0xFF1E5353);
     for (final pipe in game.pipes) {
       final x = pipe.x * size.width;
       final gapTop = pipe.gapTop * size.height;
       final gapBottom = (pipe.gapTop + pipe.gapSize) * size.height;
+      final width = size.width * 0.10;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, 0, size.width * 0.10, gapTop),
-          const Radius.circular(8),
+          Rect.fromLTWH(x, topBoundary, width, gapTop - topBoundary),
+          const Radius.circular(10),
         ),
         pipePaint,
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(
-            x,
-            gapBottom,
-            size.width * 0.10,
-            size.height - gapBottom,
-          ),
-          const Radius.circular(8),
+          Rect.fromLTWH(x - 5, gapTop - 18, width + 10, 18),
+          const Radius.circular(6),
+        ),
+        pipeEdge,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, gapBottom, width, bottomBoundary - gapBottom),
+          const Radius.circular(10),
         ),
         pipePaint,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x - 5, gapBottom, width + 10, 18),
+          const Radius.circular(6),
+        ),
+        pipeEdge,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(
+          x + width * 0.68,
+          topBoundary,
+          width * 0.32,
+          gapTop - topBoundary,
+        ),
+        pipeShade,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(
+          x + width * 0.68,
+          gapBottom + 18,
+          width * 0.32,
+          bottomBoundary - gapBottom - 18,
+        ),
+        pipeShade,
       );
     }
 
-    final bird = Paint()..color = const Color(0xFFD2B36B);
-    canvas.drawCircle(
-      Offset(size.width * 0.22, game.birdY * size.height),
-      16,
-      bird,
-    );
+    final bird = Offset(size.width * 0.22, game.birdY * size.height);
+    final glider = Path()
+      ..moveTo(bird.dx + 19, bird.dy)
+      ..quadraticBezierTo(bird.dx + 3, bird.dy - 16, bird.dx - 18, bird.dy - 6)
+      ..lineTo(bird.dx - 8, bird.dy)
+      ..quadraticBezierTo(
+        bird.dx - 20,
+        bird.dy + 12,
+        bird.dx - 26,
+        bird.dy + 16,
+      )
+      ..quadraticBezierTo(bird.dx - 2, bird.dy + 14, bird.dx + 19, bird.dy);
+    canvas.drawShadow(glider, const Color(0x55000000), 5, true);
+    canvas.drawPath(glider, Paint()..color = const Color(0xFFF2C95C));
+    canvas.drawCircle(bird, 4, Paint()..color = const Color(0xFFF7F2E8));
   }
 
   @override
