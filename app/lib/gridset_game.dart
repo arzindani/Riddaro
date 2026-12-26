@@ -69,6 +69,93 @@ class GridsetPuzzle {
   }
 }
 
+class GridsetPictureReveal extends StatelessWidget {
+  const GridsetPictureReveal({
+    super.key,
+    required this.puzzle,
+    required this.variant,
+  });
+
+  final GridsetPuzzle puzzle;
+  final GridsetVariant variant;
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x2A17202A),
+              blurRadius: 18,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: CustomPaint(painter: _GridsetPicturePainter(puzzle, variant)),
+        ),
+      ),
+    );
+  }
+}
+
+class _GridsetPicturePainter extends CustomPainter {
+  _GridsetPicturePainter(this.puzzle, this.variant);
+
+  final GridsetPuzzle puzzle;
+  final GridsetVariant variant;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFFF7F2E8),
+    );
+
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height * 0.68, size.width, size.height * 0.32),
+      Paint()..color = const Color(0xFFA5C9A1),
+    );
+
+    final cellWidth = size.width / puzzle.size;
+    final cellHeight = size.height / puzzle.size;
+    const palette = [
+      Color(0xFFE45756),
+      Color(0xFFF4A261),
+      Color(0xFF2A9D8F),
+      Color(0xFF6C63FF),
+    ];
+
+    for (var row = 0; row < puzzle.size; row++) {
+      for (var column = 0; column < puzzle.size; column++) {
+        final value = puzzle.solution[row * puzzle.size + column];
+        if (value == 0) continue;
+        final rect = Rect.fromLTWH(
+          column * cellWidth + 1,
+          row * cellHeight + 1,
+          cellWidth - 2,
+          cellHeight - 2,
+        );
+        final color = variant == GridsetVariant.colored
+            ? palette[(value - 1) % palette.length]
+            : const Color(0xFF17202A);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect, Radius.circular(cellWidth * 0.18)),
+          Paint()..color = color,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GridsetPicturePainter oldDelegate) =>
+      oldDelegate.puzzle != puzzle || oldDelegate.variant != variant;
+}
+
 int _seedFor(String value) {
   var hash = 2166136261;
   for (final byte in utf8.encode(value)) {
@@ -89,6 +176,44 @@ class _SeededRandom {
   }
 
   double nextDouble() => nextInt(1000000) / 1000000;
+}
+
+void _applyRecognizablePicture(
+  int size,
+  List<int> solution,
+  GridsetVariant variant,
+) {
+  if (size == 5) {
+    const pattern = ['01110', '11111', '11111', '01110', '00100'];
+    for (var row = 0; row < size; row++) {
+      for (var column = 0; column < size; column++) {
+        if (pattern[row][column] == '1') {
+          solution[row * size + column] = variant == GridsetVariant.colored
+              ? (row < 2 ? 1 : 2)
+              : 1;
+        }
+      }
+    }
+  } else if (size == 7) {
+    const pattern = [
+      '0011100',
+      '0111110',
+      '1111111',
+      '1101011',
+      '1111111',
+      '1101011',
+      '1111111',
+    ];
+    for (var row = 0; row < size; row++) {
+      for (var column = 0; column < size; column++) {
+        if (pattern[row][column] == '1') {
+          solution[row * size + column] = variant == GridsetVariant.colored
+              ? (row < 3 ? 1 : 3)
+              : 1;
+        }
+      }
+    }
+  }
 }
 
 List<List<GridsetClue>> _makeClues(
@@ -282,6 +407,8 @@ GridsetPuzzle generateGridsetPuzzle({
         }
       }
     }
+
+    _applyRecognizablePicture(size, solution, variant);
 
     final center = size ~/ 2;
     if (solution[center * size + center] == 0) {
@@ -616,31 +743,69 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Gridset complete'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Time: $_elapsedText'),
-            Text('Score: $finalScore'),
-            Text('Stars: ${List.filled(stars, '★').join()}'),
-            Text('Hints: $hintsUsed'),
-          ],
+      builder: (context) => Dialog(
+        insetPadding: const EdgeInsets.all(20),
+        backgroundColor: const Color(0xFFF7F2E8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Picture complete',
+                  style: TextStyle(
+                    color: Color(0xFF17202A),
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$_elapsedText  •  $finalScore points',
+                  style: const TextStyle(
+                    color: Color(0xFF60706E),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                GridsetPictureReveal(puzzle: puzzle, variant: variant),
+                const SizedBox(height: 12),
+                Text(
+                  '${List.filled(stars, '★').join()}  •  $hintsUsed hints',
+                  style: const TextStyle(
+                    color: Color(0xFF17202A),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Review board'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          _newPuzzle();
+                        },
+                        child: const Text('New board'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Review board'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _newPuzzle();
-            },
-            child: const Text('New board'),
-          ),
-        ],
       ),
     );
   }
@@ -691,7 +856,11 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
       Color(0xFF6C63FF),
     ];
     return Scaffold(
+      backgroundColor: const Color(0xFFF7F2E8),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF17202A),
+        foregroundColor: Colors.white,
+        elevation: 0,
         title: const Text('Gridset'),
         actions: [
           IconButton(
@@ -709,167 +878,185 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxWidth < 700;
-              final controls = Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ChoiceChip(
-                        label: const Text('Black & white'),
-                        selected: variant == GridsetVariant.blackAndWhite,
-                        onSelected: (_) =>
-                            _changeVariant(GridsetVariant.blackAndWhite),
-                      ),
-                      ChoiceChip(
-                        label: const Text('Colored'),
-                        selected: variant == GridsetVariant.colored,
-                        onSelected: (_) =>
-                            _changeVariant(GridsetVariant.colored),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    children: GridsetDifficulty.values
-                        .map(
-                          (item) => ChoiceChip(
-                            label: Text(item.label),
-                            selected: difficulty == item,
-                            onSelected: (_) => _changeDifficulty(item),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    children: [
-                      ChoiceChip(
-                        label: const Text('Daily'),
-                        selected: dailyMode,
-                        onSelected: (_) {
-                          setState(() {
-                            dailyMode = true;
-                            selectedDate = DateTime.utc(
-                              DateTime.now().toUtc().year,
-                              DateTime.now().toUtc().month,
-                              DateTime.now().toUtc().day,
-                            );
-                          });
-                          _newPuzzle();
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('Archive'),
-                        selected: !dailyMode,
-                        onSelected: (_) => setState(() => dailyMode = false),
-                      ),
-                    ],
-                  ),
-                  if (!dailyMode) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+              final controls = Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: const Color(0xFFE3DDD2)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x12000000),
+                      blurRadius: 16,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
-                        IconButton(
-                          tooltip: 'Previous day',
-                          onPressed: () {
+                        ChoiceChip(
+                          label: const Text('Black & white'),
+                          selected: variant == GridsetVariant.blackAndWhite,
+                          onSelected: (_) =>
+                              _changeVariant(GridsetVariant.blackAndWhite),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Colored'),
+                          selected: variant == GridsetVariant.colored,
+                          onSelected: (_) =>
+                              _changeVariant(GridsetVariant.colored),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      children: GridsetDifficulty.values
+                          .map(
+                            (item) => ChoiceChip(
+                              label: Text(item.label),
+                              selected: difficulty == item,
+                              onSelected: (_) => _changeDifficulty(item),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('Daily'),
+                          selected: dailyMode,
+                          onSelected: (_) {
                             setState(() {
-                              selectedDate = selectedDate.subtract(
-                                const Duration(days: 1),
+                              dailyMode = true;
+                              selectedDate = DateTime.utc(
+                                DateTime.now().toUtc().year,
+                                DateTime.now().toUtc().month,
+                                DateTime.now().toUtc().day,
                               );
                             });
                             _newPuzzle();
                           },
-                          icon: const Icon(Icons.chevron_left),
                         ),
-                        Text(
-                          '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
-                        ),
-                        IconButton(
-                          tooltip: 'Next day',
-                          onPressed:
-                              selectedDate.isBefore(
-                                DateTime.now().toUtc().subtract(
-                                  const Duration(days: 1),
-                                ),
-                              )
-                              ? () {
-                                  setState(() {
-                                    selectedDate = selectedDate.add(
-                                      const Duration(days: 1),
-                                    );
-                                  });
-                                  _newPuzzle();
-                                }
-                              : null,
-                          icon: const Icon(Icons.chevron_right),
+                        ChoiceChip(
+                          label: const Text('Archive'),
+                          selected: !dailyMode,
+                          onSelected: (_) => setState(() => dailyMode = false),
                         ),
                       ],
                     ),
-                  ],
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text('$_elapsedText  •  $finalScore pts'),
-                      ),
-                      Text('Best $bestScore'),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: _useHint,
-                        icon: const Icon(Icons.lightbulb_outline),
-                        label: Text('Hint (${3 - hintsUsed})'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => setState(() => markMode = !markMode),
-                        icon: Icon(
-                          markMode ? Icons.close : Icons.close_outlined,
-                        ),
-                        label: Text(markMode ? 'Marking' : 'Mark X'),
-                      ),
-                      FilledButton(
-                        onPressed: _checkPuzzle,
-                        child: const Text('Check'),
-                      ),
-                    ],
-                  ),
-                  if (variant == GridsetVariant.colored) ...[
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      children: List.generate(4, (index) {
-                        final color = index + 1;
-                        return GestureDetector(
-                          onTap: () => setState(() => selectedColor = color),
-                          child: Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: palette[color],
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: selectedColor == color
-                                    ? Colors.black
-                                    : Colors.transparent,
-                                width: 3,
-                              ),
+                    if (!dailyMode) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Previous day',
+                            onPressed: () {
+                              setState(() {
+                                selectedDate = selectedDate.subtract(
+                                  const Duration(days: 1),
+                                );
+                              });
+                              _newPuzzle();
+                            },
+                            icon: const Icon(Icons.chevron_left),
+                          ),
+                          Expanded(
+                            child: Text(
+                              '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        );
-                      }),
+                          IconButton(
+                            tooltip: 'Next day',
+                            onPressed:
+                                selectedDate.isBefore(
+                                  DateTime.now().toUtc().subtract(
+                                    const Duration(days: 1),
+                                  ),
+                                )
+                                ? () {
+                                    setState(() {
+                                      selectedDate = selectedDate.add(
+                                        const Duration(days: 1),
+                                      );
+                                    });
+                                    _newPuzzle();
+                                  }
+                                : null,
+                            icon: const Icon(Icons.chevron_right),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text('$_elapsedText  •  $finalScore pts'),
+                        ),
+                        Text('Best $bestScore'),
+                      ],
                     ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _useHint,
+                          icon: const Icon(Icons.lightbulb_outline),
+                          label: Text('Hint (${3 - hintsUsed})'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => setState(() => markMode = !markMode),
+                          icon: Icon(
+                            markMode ? Icons.close : Icons.close_outlined,
+                          ),
+                          label: Text(markMode ? 'Marking' : 'Mark X'),
+                        ),
+                        FilledButton(
+                          onPressed: _checkPuzzle,
+                          child: const Text('Check'),
+                        ),
+                      ],
+                    ),
+                    if (variant == GridsetVariant.colored) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        children: List.generate(4, (index) {
+                          final color = index + 1;
+                          return GestureDetector(
+                            onTap: () => setState(() => selectedColor = color),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: palette[color],
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: selectedColor == color
+                                      ? Colors.black
+                                      : Colors.transparent,
+                                  width: 3,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               );
 
               final board = AspectRatio(
@@ -880,6 +1067,7 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                   variant: variant,
                   markMode: markMode,
                   focusedIndex: focusedIndex,
+                  completed: completed,
                   rowComplete: _rowComplete,
                   columnComplete: _columnComplete,
                   onTap: _cycleCell,
@@ -929,6 +1117,7 @@ class _GridsetBoard extends StatelessWidget {
     required this.variant,
     required this.markMode,
     required this.focusedIndex,
+    required this.completed,
     required this.rowComplete,
     required this.columnComplete,
     required this.onTap,
@@ -942,6 +1131,7 @@ class _GridsetBoard extends StatelessWidget {
   final GridsetVariant variant;
   final bool markMode;
   final int focusedIndex;
+  final bool completed;
   final bool Function(int) rowComplete;
   final bool Function(int) columnComplete;
   final void Function(int) onTap;
@@ -951,6 +1141,9 @@ class _GridsetBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (completed) {
+      return GridsetPictureReveal(puzzle: puzzle, variant: variant);
+    }
     final clueWidth = puzzle.size >= 15 ? 46.0 : 38.0;
     final topHeight = puzzle.size >= 15 ? 56.0 : 52.0;
     return Column(
@@ -1075,8 +1268,12 @@ class _GridsetBoard extends StatelessWidget {
                             onTap: () => onTap(index),
                             onLongPress: () => onLongPress(index),
                             child: Container(
+                              margin: const EdgeInsets.all(0.8),
                               decoration: BoxDecoration(
                                 color: fill ?? const Color(0xFFFDFBF6),
+                                borderRadius: BorderRadius.circular(
+                                  puzzle.size >= 15 ? 2 : 4,
+                                ),
                                 border: Border.all(
                                   color: index == focusedIndex
                                       ? const Color(0xFF6C63FF)

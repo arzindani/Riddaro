@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:riddaro_app/gridset_game.dart';
 
 void main() {
@@ -77,6 +78,44 @@ void main() {
     expect(GridsetDifficulty.medium.size, 7);
     expect(GridsetDifficulty.hard.size, 10);
     expect(GridsetDifficulty.expert.size, 15);
+  });
+
+  test('easy and medium puzzles retain recognizable silhouettes', () {
+    for (final difficulty in [
+      GridsetDifficulty.easy,
+      GridsetDifficulty.medium,
+    ]) {
+      final puzzle = generateGridsetPuzzle(
+        date: DateTime.utc(2026, 12, 26),
+        difficulty: difficulty,
+        variant: GridsetVariant.blackAndWhite,
+      );
+
+      final filled = puzzle.solution.where((value) => value != 0).length;
+      expect(filled, greaterThan(puzzle.size * 2));
+    }
+  });
+
+  testWidgets('picture reveal renders for a solved puzzle', (tester) async {
+    final puzzle = generateGridsetPuzzle(
+      date: DateTime.utc(2026, 12, 26),
+      difficulty: GridsetDifficulty.easy,
+      variant: GridsetVariant.colored,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GridsetPictureReveal(
+            puzzle: puzzle,
+            variant: GridsetVariant.colored,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(GridsetPictureReveal), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('black-and-white generation produces a unique shape', () {
