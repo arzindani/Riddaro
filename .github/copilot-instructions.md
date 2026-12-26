@@ -1,6 +1,14 @@
 # Riddaro repository instructions
 
-- Keep changes small and traceable to an issue or pull request.
+- Keep all work traceable to a GitHub issue or pull request.
+- For new issue work, first read the issue and create a branch named
+  `fix/<issue>-<short-name>`, `feat/<issue>-<short-name>`,
+  `test/<issue>-<short-name>`, or `docs/<issue>-<short-name>`.
+- If no issue exists, create or identify the issue before creating the branch.
+- Include `Closes #<issue>` in the pull request description.
+- Push every branch to `origin` immediately after creation and keep upstream
+  tracking enabled.
+- Never do issue work in an arbitrary branch name or directly on `main`.
 - Create every branch from an up-to-date `main` and push it to `origin` immediately.
 - Never place archives in the active branch namespace. Archived history belongs under `archive/*`.
 - Never delete commit history. Archive branches or tags before removing an active branch.
