@@ -50,6 +50,6 @@ jobs:
         run: flutter pub get
         working-directory: website
 
-      - name: Website Windows build
-        run: flutter build windows --release
+      - name: Website web build
+        run: flutter build web --release
         working-directory: website
