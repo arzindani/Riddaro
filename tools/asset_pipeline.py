@@ -1,5 +1,8 @@
 import argparse
 import json
+import os
+import shutil
+import subprocess
 import sys
 import urllib.parse
 import urllib.request
@@ -74,6 +77,61 @@ def generate_comfyui(
     )
 
 
+def generate_venice(
+    prompt: str,
+    width: int,
+    height: int,
+    count: int,
+    model: str | None,
+    output: Path,
+) -> None:
+    venice = shutil.which("venice")
+    if not venice:
+        venice = str(Path(os.environ["APPDATA"]) / "npm" / "venice.cmd")
+    if not Path(venice).exists() and not shutil.which("venice.cmd"):
+        raise RuntimeError("Venice CLI is not installed")
+
+    if not os.environ.get("VENICE_API_KEY"):
+        config = Path.home() / ".venice" / "config.json"
+        if not config.exists():
+            raise RuntimeError(
+                "Venice API key is not configured. Set VENICE_API_KEY or run "
+                "'venice config init'."
+            )
+        try:
+            venice_config = json.loads(config.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            raise RuntimeError(f"Could not read Venice CLI config: {error}") from error
+        if not venice_config.get("api_key"):
+            raise RuntimeError(
+                "Venice API key is not configured. Set VENICE_API_KEY or run "
+                "'venice config init'."
+            )
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    command = [
+        venice,
+        "image",
+        "--output",
+        str(output),
+        "--width",
+        str(width),
+        "--height",
+        str(height),
+        "--count",
+        str(count),
+        "--format",
+        "json",
+        prompt,
+    ]
+    if model:
+        command.extend(["--model", model])
+
+    subprocess.run(command, check=True)
+    if not output.exists():
+        raise RuntimeError(f"Venice did not create the requested output: {output}")
+
+
 def export_asset(source: Path, output: Path, width: int, height: int, inkscape: str) -> None:
     if source.suffix.lower() not in {".svg", ".png"}:
         raise RuntimeError(f"Unsupported source format: {source.suffix}")
@@ -112,12 +170,14 @@ def main() -> int:
     generate.add_argument("--seed", type=int, default=42)
     generate.add_argument(
         "--provider",
-        choices=["pollinations", "comfyui"],
+        choices=["pollinations", "comfyui", "venice"],
         default="pollinations",
     )
     generate.add_argument("--server", default="http://127.0.0.1:8188")
     generate.add_argument("--workflow", type=Path)
     generate.add_argument("--prompt-node", default="6")
+    generate.add_argument("--venice-model")
+    generate.add_argument("--count", type=int, default=1)
 
     export = subcommands.add_parser("export")
     export.add_argument("--source", required=True, type=Path)
@@ -139,6 +199,15 @@ def main() -> int:
                     args.width,
                     args.height,
                     args.seed,
+                    args.output,
+                )
+            elif args.provider == "venice":
+                generate_venice(
+                    args.prompt,
+                    args.width,
+                    args.height,
+                    args.count,
+                    args.venice_model,
                     args.output,
                 )
             else:
