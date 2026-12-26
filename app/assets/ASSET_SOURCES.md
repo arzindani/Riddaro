@@ -1,8 +1,8 @@
 # Asset sources
 
-## Skystrike
+## Duelwing
 
-All Skystrike sprites in `assets/skystrike/` are from the Kenney Tappy Plane
+All Duelwing sprites in `assets/duelwing/` are from the Kenney Tappy Plane
 asset pack distributed by the `shorepine/kenney` repository.
 
 - Source: https://github.com/shorepine/kenney/tree/main/2d/Tappy%20Plane
@@ -10,4 +10,4 @@ asset pack distributed by the `shorepine/kenney` repository.
 - License text: `assets/LICENSE-KENNEY.txt`
 - Attribution: Kenney (https://kenney.nl/)
 
-The Riddaro implementation and Skystrike-specific composition are original.
+The Riddaro implementation and Duelwing-specific composition are original.
