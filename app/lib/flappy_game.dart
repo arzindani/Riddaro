@@ -213,7 +213,14 @@ class _FlappyGamePageState extends State<FlappyGamePage>
     return Scaffold(
       backgroundColor: const Color(0xFF17202A),
       appBar: AppBar(
-        title: const Text('Skybound'),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SkyboundMark(size: 28),
+            SizedBox(width: 8),
+            Text('Skybound'),
+          ],
+        ),
         backgroundColor: const Color(0xFF17202A),
         foregroundColor: Colors.white,
         actions: [
@@ -289,11 +296,12 @@ class _FlappyGamePageState extends State<FlappyGamePage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Skybound',
+              'SKYBOUND',
               style: TextStyle(
                 fontSize: 30,
                 height: 1,
                 fontWeight: FontWeight.w900,
+                letterSpacing: 2,
                 color: Color(0xFF17202A),
               ),
             ),
@@ -400,6 +408,60 @@ class _FlappyGamePageState extends State<FlappyGamePage>
       ),
     );
   }
+}
+
+class SkyboundMark extends StatelessWidget {
+  const SkyboundMark({super.key, this.size = 44});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: SkyboundMarkPainter()),
+    );
+  }
+}
+
+class SkyboundMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()
+      ..color = const Color(0xFFF7F2E8)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.10
+      ..strokeCap = StrokeCap.round;
+    final accent = Paint()..color = const Color(0xFFD2B36B);
+
+    canvas.drawArc(
+      Rect.fromLTWH(
+        size.width * 0.10,
+        size.height * 0.18,
+        size.width * 0.80,
+        size.height * 0.64,
+      ),
+      -2.75,
+      2.25,
+      false,
+      ink,
+    );
+    canvas.drawCircle(
+      Offset(size.width * 0.72, size.height * 0.30),
+      size.width * 0.10,
+      accent,
+    );
+    final wing = Path()
+      ..moveTo(size.width * 0.42, size.height * 0.54)
+      ..lineTo(size.width * 0.74, size.height * 0.68)
+      ..lineTo(size.width * 0.42, size.height * 0.76)
+      ..close();
+    canvas.drawPath(wing, Paint()..color = const Color(0xFFF7F2E8));
+  }
+
+  @override
+  bool shouldRepaint(SkyboundMarkPainter oldDelegate) => false;
 }
 
 class _InstructionRow extends StatelessWidget {

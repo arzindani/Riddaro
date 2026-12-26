@@ -773,6 +773,36 @@ class GameGlyphPainter extends CustomPainter {
       return;
     }
 
+    if (gameId.toLowerCase() == 'skybound') {
+      canvas.drawArc(
+        Rect.fromLTWH(
+          size.width * 0.12,
+          size.height * 0.18,
+          size.width * 0.76,
+          size.height * 0.64,
+        ),
+        -2.75,
+        2.25,
+        false,
+        ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size.width * 0.10
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawCircle(
+        Offset(size.width * 0.72, size.height * 0.30),
+        size.width * 0.10,
+        accent,
+      );
+      final wing = Path()
+        ..moveTo(size.width * 0.42, size.height * 0.54)
+        ..lineTo(size.width * 0.74, size.height * 0.68)
+        ..lineTo(size.width * 0.42, size.height * 0.76)
+        ..close();
+      canvas.drawPath(wing, ink);
+      return;
+    }
+
     if (gameId.toLowerCase() == 'skystrike') {
       final nose = Path()
         ..moveTo(size.width * 0.50, size.height * 0.08)
