@@ -1,9 +1,25 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riddaro_app/duelwing.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('Duelwing image assets are bundled', () async {
+    for (final path in [
+      'assets/duelwing/background.png',
+      'assets/duelwing/plane-blue.png',
+      'assets/duelwing/plane-green.png',
+      'assets/duelwing/plane-red.png',
+      'assets/duelwing/plane-yellow.png',
+    ]) {
+      final asset = await rootBundle.load(path);
+      expect(asset.lengthInBytes, greaterThan(0), reason: path);
+    }
+  });
+
   test('waits for explicit start', () {
     final game = SkystrikeGameState(random: Random(1));
 
