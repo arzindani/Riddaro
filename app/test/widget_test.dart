@@ -12,6 +12,21 @@ import 'package:riddaro_app/snake_game.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('game glyph assets are bundled', () async {
+    for (final path in [
+      'assets/games/gridset-128.png',
+      'assets/games/nova-squadron-128.png',
+      'assets/games/duelwing-128.png',
+      'assets/games/skybound-128.png',
+      'assets/games/snake-128.png',
+    ]) {
+      final asset = await rootBundle.load(path);
+      expect(asset.lengthInBytes, greaterThan(0), reason: path);
+    }
+  });
+
   testWidgets('privacy and terms documents open', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
