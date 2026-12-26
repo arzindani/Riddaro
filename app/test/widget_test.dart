@@ -4,7 +4,7 @@ import 'package:riddaro_app/flappy_game.dart';
 import 'package:riddaro_app/snake_game.dart';
 import 'package:riddaro_app/gridset_game.dart';
 import 'package:riddaro_app/legal.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
