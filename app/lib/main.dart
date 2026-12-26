@@ -205,12 +205,26 @@ class RiddaroHome extends StatelessWidget {
     return FirebaseFirestore.instance
         .collection('catalog')
         .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
+        .map((snapshot) {
+          if (snapshot.docs.isEmpty) return fallbackGames;
+          final remote = snapshot.docs
               .map(ManagedGame.fromSnapshot)
               .where((game) => game.isPlayableAt(DateTime.now()))
-              .toList(growable: false),
-        );
+              .toList(growable: false);
+          return mergeCatalogWithFallback(remote);
+        })
+        .handleError((Object _, StackTrace _) => fallbackGames);
+  }
+
+  static List<ManagedGame> mergeCatalogWithFallback(List<ManagedGame> remote) {
+    final remoteById = {for (final game in remote) game.id.toLowerCase(): game};
+    final merged = <ManagedGame>[...remote];
+    for (final fallback in fallbackGames.where(
+      (game) => game.id == 'nova-squadron' || game.id == 'skystrike',
+    )) {
+      if (!remoteById.containsKey(fallback.id)) merged.add(fallback);
+    }
+    return merged;
   }
 
   void _openConsentSheet(BuildContext context) {
@@ -742,6 +756,42 @@ class GameGlyphPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final ink = Paint()..color = const Color(0xFF17202A);
     final accent = Paint()..color = const Color(0xFFF7F2E8);
+
+    if (gameId.toLowerCase() == 'nova-squadron') {
+      final ship = Path()
+        ..moveTo(size.width * 0.50, size.height * 0.12)
+        ..lineTo(size.width * 0.76, size.height * 0.82)
+        ..lineTo(size.width * 0.50, size.height * 0.68)
+        ..lineTo(size.width * 0.24, size.height * 0.82)
+        ..close();
+      canvas.drawPath(ship, ink);
+      canvas.drawCircle(
+        Offset(size.width * 0.50, size.height * 0.38),
+        size.width * 0.07,
+        accent,
+      );
+      return;
+    }
+
+    if (gameId.toLowerCase() == 'skystrike') {
+      final nose = Path()
+        ..moveTo(size.width * 0.50, size.height * 0.08)
+        ..lineTo(size.width * 0.68, size.height * 0.58)
+        ..lineTo(size.width * 0.86, size.height * 0.72)
+        ..lineTo(size.width * 0.58, size.height * 0.68)
+        ..lineTo(size.width * 0.50, size.height * 0.88)
+        ..lineTo(size.width * 0.42, size.height * 0.68)
+        ..lineTo(size.width * 0.14, size.height * 0.72)
+        ..lineTo(size.width * 0.32, size.height * 0.58)
+        ..close();
+      canvas.drawPath(nose, ink);
+      canvas.drawCircle(
+        Offset(size.width * 0.50, size.height * 0.48),
+        size.width * 0.055,
+        accent,
+      );
+      return;
+    }
 
     if (gameId.toLowerCase() == 'snake') {
       final path = Path()

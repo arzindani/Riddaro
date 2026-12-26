@@ -46,10 +46,10 @@ jobs:
         shell: bash
         run: set -o pipefail; mkdir -p test-results && flutter test --machine test/gridset_test.dart | tee test-results/gridset.jsonl
         working-directory: app
-      - name: Aerial Dogfight tests
+      - name: Nova Squadron tests
         if: success() || failure()
         shell: bash
-        run: set -o pipefail; mkdir -p test-results && flutter test --machine test/aerial_test.dart | tee test-results/nova-squadron.jsonl
+        run: set -o pipefail; mkdir -p test-results && flutter test --machine test/nova_squadron_test.dart | tee test-results/nova-squadron.jsonl
         working-directory: app
       - name: Skystrike tests
         if: success() || failure()
