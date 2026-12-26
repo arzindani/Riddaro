@@ -1,0 +1,39 @@
+# Riddaro testing plan
+
+## Test ownership
+
+- `app/test/widget_test.dart`: shared startup, catalog, routing, responsive rendering,
+  legal pages, fallback behavior, and lifecycle status.
+- `app/test/snake_test.dart`: Snake movement, growth, collision, seed behavior,
+  pause/restart, difficulty, and wall wrapping.
+- `app/test/gridset_test.dart`: puzzle determinism, clue generation, colored clues,
+  difficulty sizes, and board generation.
+- `app/test/aerial_test.dart`: start/reset/pause movement, weapons, nitro,
+  collision, health, scoring, and game-over behavior.
+- `app/test/flappy_test.dart`: start/flap/pause/reset, pipe movement and collisions,
+  scoring, and boundary behavior.
+- `website/test/widget_test.dart`: website rendering and navigation.
+
+## Required regression coverage
+
+- Snake Hard mode remains no-wrap after `reset()` and restart.
+- Easy and Medium Snake modes continue wrapping.
+- Shared catalog fallback remains usable when Firebase is unavailable.
+- Every catalog game is reachable from the shared home screen.
+
+## CI gates
+
+Pull requests and pushes to `main` run formatting, static analysis, dedicated app
+game suites, global app tests, website tests and builds, Functions syntax checks,
+and web builds.
+
+Deployment is manually gated and runs the same validation, then requires the
+workflow job to pass before Firebase deployment.
+
+## Adding a game
+
+1. Create `app/test/<game>_test.dart`.
+2. Cover initial state, start, pause, restart, game over, controls, scoring,
+   persistence, collisions, boundaries, and deterministic behavior.
+3. Add a dedicated CI test step and deployment suite entry.
+4. Add catalog and navigation coverage to `app/test/widget_test.dart`.

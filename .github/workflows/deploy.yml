@@ -34,8 +34,42 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Install app dependencies
+        run: flutter pub get
+        working-directory: app
+      - name: Check app formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+        working-directory: app
+      - name: Analyze app
+        run: flutter analyze
+        working-directory: app
+      - name: Run global app tests
+        run: flutter test test/widget_test.dart
+        working-directory: app
+      - name: Run game suites
+        run: |
+          flutter test test/snake_test.dart
+          flutter test test/gridset_test.dart
+          flutter test test/aerial_test.dart
+          flutter test test/flappy_test.dart
+        working-directory: app
+      - name: Build app
+        run: flutter build web --release
+        working-directory: app
+      - name: Install website dependencies
+        run: flutter pub get
+        working-directory: website
+      - name: Check website formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+        working-directory: website
+      - name: Analyze website
+        run: flutter analyze
+        working-directory: website
+      - name: Test website
+        run: flutter test
+        working-directory: website
       - name: Build website
-        run: flutter pub get && flutter build web --release
+        run: flutter build web --release
         working-directory: website
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
@@ -51,6 +85,9 @@ jobs:
         run: npm install --global firebase-tools
       - name: Install Functions dependencies
         run: npm ci
+        working-directory: functions
+      - name: Validate Functions
+        run: npm test
         working-directory: functions
       - name: Deploy
         run: |

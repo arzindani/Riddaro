@@ -31,9 +31,37 @@ jobs:
       - name: App analysis
         run: flutter analyze
         working-directory: app
-      - name: App tests
-        run: flutter test
+      - name: Global app tests
+        run: flutter test test/widget_test.dart
         working-directory: app
+      - name: Snake tests
+        run: flutter test test/snake_test.dart
+        working-directory: app
+      - name: Gridset tests
+        run: flutter test test/gridset_test.dart
+        working-directory: app
+      - name: Aerial Dogfight tests
+        run: flutter test test/aerial_test.dart
+        working-directory: app
+      - name: Skybound tests
+        run: flutter test test/flappy_test.dart
+        working-directory: app
+      - name: Generate test reports
+        run: |
+          mkdir -p test-results
+          flutter test --machine test/widget_test.dart > test-results/global.jsonl
+          flutter test --machine test/snake_test.dart > test-results/snake.jsonl
+          flutter test --machine test/gridset_test.dart > test-results/gridset.jsonl
+          flutter test --machine test/aerial_test.dart > test-results/aerial-dogfight.jsonl
+          flutter test --machine test/flappy_test.dart > test-results/skybound.jsonl
+        working-directory: app
+      - name: Upload app test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: riddaro-app-test-reports
+          path: app/test-results
+          if-no-files-found: warn
       - name: App web build
         run: flutter build web --release
         working-directory: app
