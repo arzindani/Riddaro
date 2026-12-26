@@ -241,10 +241,8 @@ class RiddaroHome extends StatelessWidget {
             Future<void> loadPreferences() async {
               if (loaded) return;
               analytics = await ConsentPreferences.analyticsEnabled();
-              crashReporting =
-                  await ConsentPreferences.crashReportingEnabled();
-              personalized =
-                  await ConsentPreferences.personalizedEnabled();
+              crashReporting = await ConsentPreferences.crashReportingEnabled();
+              personalized = await ConsentPreferences.personalizedEnabled();
               loaded = true;
               if (sheetContext.mounted) setSheetState(() {});
             }
@@ -419,7 +417,8 @@ class RiddaroHome extends StatelessWidget {
                         foregroundColor: const Color(0xFF9A4D43),
                       ),
                       onPressed: () async {
-                        final confirmed = await showDialog<bool>(
+                        final confirmed =
+                            await showDialog<bool>(
                               context: sheetContext,
                               builder: (dialogContext) => AlertDialog(
                                 title: const Text(
@@ -436,8 +435,7 @@ class RiddaroHome extends StatelessWidget {
                                   ),
                                   FilledButton(
                                     style: FilledButton.styleFrom(
-                                      backgroundColor:
-                                          const Color(0xFF9A4D43),
+                                      backgroundColor: const Color(0xFF9A4D43),
                                     ),
                                     onPressed: () =>
                                         Navigator.of(dialogContext).pop(true),
