@@ -258,6 +258,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SnakeGamePage), findsOneWidget);
+    expect(find.text('Move: arrows/WASD or swipe'), findsOneWidget);
+    expect(find.text('Enter to start'), findsOneWidget);
   });
 
   testWidgets('tapping Gridset opens both variants', (tester) async {
@@ -285,6 +287,12 @@ void main() {
     expect(find.byType(GridsetGamePage), findsOneWidget);
     expect(find.text('Black & white'), findsOneWidget);
     expect(find.text('Colored'), findsOneWidget);
+    expect(
+      find.text(
+        'Keyboard: Arrows move  •  Space/Enter fills  •  X marks  •  H hints',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Gridset supports keyboard navigation and reduced motion', (
@@ -379,6 +387,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(NovaSquadronPage), findsOneWidget);
+    expect(find.text('Clear the swarm and collect power-ups.'), findsOneWidget);
+    expect(find.text('Arrows or W A S D'), findsOneWidget);
   });
 
   testWidgets('tapping Skystrike opens the dogfight game', (tester) async {
@@ -405,5 +415,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(SkystrikePage), findsOneWidget);
+    expect(
+      find.text('Destroy enough enemies to clear each round.'),
+      findsOneWidget,
+    );
+    expect(find.text('Arrows or W A S D'), findsOneWidget);
   });
 }
