@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'legal_content.dart';
 
 void main() => runApp(const RiddaroWebsite());
