@@ -74,4 +74,17 @@ void main() {
       expect(game.isGameOver, isTrue);
     });
   }
+
+  test('seeded pipe generation is deterministic after reset', () {
+    final first = FlappyGameState(random: Random(1234));
+    final second = FlappyGameState(random: Random(1234));
+
+    first.reset();
+    second.reset();
+
+    expect(
+      first.pipes.map((pipe) => pipe.gapTop).toList(),
+      second.pipes.map((pipe) => pipe.gapTop).toList(),
+    );
+  });
 }

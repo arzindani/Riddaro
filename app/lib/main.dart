@@ -333,7 +333,9 @@ class RiddaroHome extends StatelessWidget {
           ),
           child: StatefulBuilder(
             builder: (context, setSheetState) {
-              final user = FirebaseAuth.instance.currentUser;
+              final user = Firebase.apps.isEmpty
+                  ? null
+                  : FirebaseAuth.instance.currentUser;
               final signedIn = user != null && !user.isAnonymous;
               String? error;
               Future<void> submit(bool create) async {
