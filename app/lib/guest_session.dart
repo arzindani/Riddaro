@@ -1,9 +1,13 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:crypto/crypto.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class GuestSession {
   GuestSession._();
@@ -138,6 +142,94 @@ class GuestSession {
     await syncLocalProgressToAccount();
   }
 
+  Future<void> signInWithGoogle() async {
+    if (Firebase.apps.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'unavailable',
+        message: 'Google sign-in is unavailable while offline.',
+      );
+    }
+    final googleUser = await GoogleSignIn.instance.authenticate();
+    final idToken = googleUser.authentication.idToken;
+    if (idToken == null) {
+      throw FirebaseAuthException(
+        code: 'missing-id-token',
+        message: 'Google did not return an ID token.',
+      );
+    }
+    await _linkOrSignIn(GoogleAuthProvider.credential(idToken: idToken));
+  }
+
+  Future<void> signInWithApple() async {
+    if (Firebase.apps.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'unavailable',
+        message: 'Apple sign-in is unavailable while offline.',
+      );
+    }
+    if (!await SignInWithApple.isAvailable()) {
+      throw FirebaseAuthException(
+        code: 'unsupported-provider',
+        message: 'Sign in with Apple is not available on this device.',
+      );
+    }
+    final rawNonce = _createNonce();
+    final nonce = sha256.convert(utf8.encode(rawNonce)).toString();
+    const appleServiceId = String.fromEnvironment('APPLE_SERVICE_ID');
+    final appleCredential = await SignInWithApple.getAppleIDCredential(
+      scopes: [
+        AppleIDAuthorizationScopes.email,
+        AppleIDAuthorizationScopes.fullName,
+      ],
+      nonce: nonce,
+      webAuthenticationOptions: appleServiceId.isEmpty
+          ? null
+          : WebAuthenticationOptions(
+              clientId: appleServiceId,
+              redirectUri: Uri.parse(
+                '${Uri.base.scheme}://${Uri.base.host}${Uri.base.hasPort ? ':${Uri.base.port}' : ''}/',
+              ),
+            ),
+    );
+    final idToken = appleCredential.identityToken;
+    if (idToken == null) {
+      throw FirebaseAuthException(
+        code: 'missing-id-token',
+        message: 'Apple did not return an ID token.',
+      );
+    }
+    await _linkOrSignIn(
+      OAuthProvider(
+        'apple.com',
+      ).credential(idToken: idToken, rawNonce: rawNonce),
+    );
+  }
+
+  Future<void> _linkOrSignIn(AuthCredential credential) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null && user.isAnonymous) {
+      try {
+        await user.linkWithCredential(credential);
+      } on FirebaseAuthException catch (exception) {
+        if (exception.code != 'credential-already-in-use') rethrow;
+        await FirebaseAuth.instance.signInWithCredential(credential);
+      }
+    } else {
+      await FirebaseAuth.instance.signInWithCredential(credential);
+    }
+    await syncLocalProgressToAccount();
+  }
+
+  String _createNonce([int length = 32]) {
+    const charset =
+        '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
+    final random = Random.secure();
+    return List.generate(
+      length,
+      (_) => charset[random.nextInt(charset.length)],
+    ).join();
+  }
+
   Future<void> createAccount(String email, String password) async {
     if (Firebase.apps.isEmpty) {
       throw FirebaseAuthException(
@@ -166,21 +258,34 @@ class GuestSession {
 
     final preferences = await SharedPreferences.getInstance();
     final keys = preferences.getKeys().where(
-      (key) => key.startsWith('progress_'),
+      (key) => key.startsWith('progress_') || key.startsWith('preference_'),
     );
     final batch = FirebaseFirestore.instance.batch();
     for (final key in keys) {
-      final gameId = key.substring('progress_'.length);
-      final progress = _decodeProgress(preferences.getString(key)!);
-      final ref = FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('progress')
-          .doc(gameId);
-      batch.set(ref, {
-        ...progress,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      if (key.startsWith('progress_')) {
+        final gameId = key.substring('progress_'.length);
+        final progress = _decodeProgress(preferences.getString(key)!);
+        final ref = FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('progress')
+            .doc(gameId);
+        batch.set(ref, {
+          ...progress,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } else {
+        final preferenceName = key.substring('preference_'.length);
+        final ref = FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('profile')
+            .doc('preferences');
+        batch.set(ref, {
+          preferenceName: preferences.get(key),
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
     }
     await batch.commit();
   }

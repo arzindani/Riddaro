@@ -93,3 +93,21 @@ For iOS:
 2. Enable Sign in with Apple and configure its capability and entitlement.
 3. Enable Game Center in App Store Connect and create achievement/leaderboard IDs.
 4. Add GameKit capability and mirror Riddaro achievements to Game Center.
+
+## Authentication implementation
+
+The app now includes Firebase provider integrations for Google and Apple.
+Google Sign-In initializes with `GOOGLE_CLIENT_ID` when supplied for web builds;
+the Android/iOS application configuration should provide its OAuth client IDs.
+Sign in with Apple supports native platforms and web; web builds require
+`APPLE_SERVICE_ID` and an Apple Services ID configured in the Apple Developer
+console.
+
+Permanent source identifiers are now:
+
+- Android application ID and namespace: `com.riddaro.app`
+- iOS and macOS Bundle ID: `com.riddaro.app`
+- Display name: `Riddaro`
+
+Changing these identifiers after registering Firebase, Google, Apple, or store
+applications requires corresponding console configuration updates.

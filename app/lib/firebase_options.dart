@@ -64,7 +64,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '330646057129',
     projectId: 'riddaro',
     storageBucket: 'riddaro.firebasestorage.app',
-    iosBundleId: 'com.example.app',
+    iosBundleId: 'com.riddaro.app',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
@@ -73,7 +73,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '330646057129',
     projectId: 'riddaro',
     storageBucket: 'riddaro.firebasestorage.app',
-    iosBundleId: 'com.example.app',
+    iosBundleId: 'com.riddaro.app',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(

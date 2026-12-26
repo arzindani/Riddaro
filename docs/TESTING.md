@@ -29,6 +29,7 @@
 - Local progress preferences persist and are restorable.
 - Analytics and crash reporting consent defaults to off.
 - Guest preferences persist locally and are restorable.
+- The account sheet exposes Google and Apple sign-in options.
 
 ## CI gates
 

@@ -120,6 +120,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Save your progress'), findsOneWidget);
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Apple'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'firebase_options.dart';
 import 'nova_squadron.dart';
@@ -21,6 +22,12 @@ Future<void> main() async {
     );
   } catch (_) {
     // The catalog can still use fallback local entries without Firebase.
+  }
+  if (Firebase.apps.isNotEmpty) {
+    const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+    await GoogleSignIn.instance.initialize(
+      clientId: googleClientId.isEmpty ? null : googleClientId,
+    );
   }
   await AppTelemetry.applyConsent();
   AppTelemetry.installErrorHandlers();
@@ -544,6 +551,67 @@ class RiddaroHome extends StatelessWidget {
                         child: OutlinedButton(
                           onPressed: () => submit(true),
                           child: const Text('Create account'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: Firebase.apps.isEmpty
+                              ? null
+                              : () async {
+                                  try {
+                                    await GuestSession.instance
+                                        .signInWithGoogle();
+                                    if (sheetContext.mounted) {
+                                      Navigator.of(sheetContext).pop();
+                                    }
+                                  } on FirebaseAuthException catch (exception) {
+                                    setSheetState(() {
+                                      error =
+                                          exception.message ??
+                                          'Google sign-in failed.';
+                                    });
+                                  } catch (_) {
+                                    setSheetState(() {
+                                      error = 'Google sign-in was cancelled.';
+                                    });
+                                  }
+                                },
+                          icon: const Icon(Icons.account_circle_outlined),
+                          label: const Text('Google'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: Firebase.apps.isEmpty
+                              ? null
+                              : () async {
+                                  try {
+                                    await GuestSession.instance
+                                        .signInWithApple();
+                                    if (sheetContext.mounted) {
+                                      Navigator.of(sheetContext).pop();
+                                    }
+                                  } on FirebaseAuthException catch (exception) {
+                                    setSheetState(() {
+                                      error =
+                                          exception.message ??
+                                          'Apple sign-in failed.';
+                                    });
+                                  } catch (_) {
+                                    setSheetState(() {
+                                      error =
+                                          'Sign in with Apple was cancelled.';
+                                    });
+                                  }
+                                },
+                          icon: const Icon(Icons.apple),
+                          label: const Text('Apple'),
                         ),
                       ),
                     ],
