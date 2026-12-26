@@ -377,6 +377,8 @@ class _SkystrikePageState extends State<SkystrikePage>
                       Image.asset(
                         'assets/duelwing/background.png',
                         fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const SizedBox.expand(),
                       ),
                       CustomPaint(painter: SkystrikePainter(game: game)),
                       Positioned(
@@ -384,7 +386,11 @@ class _SkystrikePageState extends State<SkystrikePage>
                         top: game.player.y * constraints.maxHeight - 36,
                         width: 88,
                         height: 73,
-                        child: Image.asset(_playerAsset()),
+                        child: Image.asset(
+                          _playerAsset(),
+                          errorBuilder: (context, error, stackTrace) =>
+                              const _DuelwingPlaneFallback(),
+                        ),
                       ),
                       for (final enemy in game.enemies)
                         Positioned(
@@ -395,7 +401,11 @@ class _SkystrikePageState extends State<SkystrikePage>
                           child: Transform(
                             alignment: Alignment.center,
                             transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
-                            child: Image.asset('assets/duelwing/plane-red.png'),
+                            child: Image.asset(
+                              'assets/duelwing/plane-red.png',
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const _DuelwingEnemyFallback(),
+                            ),
                           ),
                         ),
                     ],
@@ -722,6 +732,58 @@ class _SkystrikePageState extends State<SkystrikePage>
       ),
     );
   }
+}
+
+class _DuelwingPlaneFallback extends StatelessWidget {
+  const _DuelwingPlaneFallback();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(painter: _DuelwingPlaneFallbackPainter());
+  }
+}
+
+class _DuelwingEnemyFallback extends StatelessWidget {
+  const _DuelwingEnemyFallback();
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform(
+      alignment: Alignment.center,
+      transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
+      child: CustomPaint(painter: _DuelwingPlaneFallbackPainter(enemy: true)),
+    );
+  }
+}
+
+class _DuelwingPlaneFallbackPainter extends CustomPainter {
+  const _DuelwingPlaneFallbackPainter({this.enemy = false});
+
+  final bool enemy;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.50, size.height * 0.50);
+    final paint = Paint()
+      ..color = enemy ? const Color(0xFFD18A70) : const Color(0xFF6D9F96)
+      ..style = PaintingStyle.fill;
+    final plane = Path()
+      ..moveTo(size.width * 0.92, center.dy)
+      ..lineTo(size.width * 0.20, size.height * 0.16)
+      ..lineTo(size.width * 0.34, center.dy)
+      ..lineTo(size.width * 0.20, size.height * 0.84)
+      ..close();
+    canvas.drawPath(plane, paint);
+    canvas.drawCircle(
+      center,
+      size.width * 0.055,
+      Paint()..color = const Color(0xFFF7F2E8),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DuelwingPlaneFallbackPainter oldDelegate) =>
+      oldDelegate.enemy != enemy;
 }
 
 class DuelwingMark extends StatelessWidget {
