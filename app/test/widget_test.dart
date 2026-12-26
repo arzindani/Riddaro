@@ -183,6 +183,29 @@ void main() {
     expect(find.text('Switchback'), findsNothing);
   });
 
+  testWidgets('catalog merge restores Nova Squadron and Skystrike', (
+    tester,
+  ) async {
+    const gridset = ManagedGame(
+      id: 'gridset',
+      title: 'Gridset',
+      status: ManagedGameStatus.live,
+      schedule: {},
+      platform: ['web'],
+      minimumAppVersion: '1.0.0',
+      featured: true,
+      rollout: 100,
+      premium: false,
+    );
+    final merged = RiddaroHome.mergeCatalogWithFallback(const [gridset]);
+
+    expect(merged.map((game) => game.id).toSet(), {
+      'gridset',
+      'nova-squadron',
+      'skystrike',
+    });
+  });
+
   testWidgets('Riddaro home renders the catalog', (tester) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;

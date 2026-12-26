@@ -8,7 +8,7 @@
   pause/restart, difficulty, and wall wrapping.
 - `app/test/gridset_test.dart`: puzzle determinism, clue generation, colored clues,
   difficulty sizes, and board generation.
-- `app/test/aerial_test.dart`: Nova Squadron start/reset/pause movement, weapons,
+- `app/test/nova_squadron_test.dart`: Nova Squadron start/reset/pause movement, weapons,
   collision, health, scoring, and game-over behavior.
 - `app/test/skystrike_test.dart`: Skystrike rounds, enemies, health, credits,
   themes, modular parts, and progression.
