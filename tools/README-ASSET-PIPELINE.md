@@ -24,36 +24,6 @@ python tools\asset_pipeline.py generate `
 Prompt the generator for a transparent or solid background, then review the
 license and usage terms for the provider before commercial use.
 
-## Generate a draft with Venice AI
-
-Venice CLI 2.1.0 is installed. Configure it once without placing the key in
-this repository:
-
-```powershell
-$env:VENICE_API_KEY = Read-Host "Venice API key"
-[Environment]::SetEnvironmentVariable("VENICE_API_KEY", $env:VENICE_API_KEY, "User")
-```
-
-Then list image models and generate an asset:
-
-```powershell
-venice models --type image --format json
-python tools\asset_pipeline.py generate `
-  --provider venice `
-  --venice-model <model-name> `
-  --prompt "friendly flat vector fox, transparent background, clean silhouette" `
-  --output app\assets\generated\fox.png `
-  --width 1024 `
-  --height 1024
-```
-
-The key should remain in your Windows user environment or Venice CLI config.
-Never add it to `.env`, source files, commit history, or logs.
-
-If Venice returns `API key USD spend limit exceeded`, generation is blocked
-until the API key's spending limit or account balance is updated. The pipeline
-will report the request error instead of attempting to charge another provider.
-
 ## Export an SVG
 
 ```powershell
