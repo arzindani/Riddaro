@@ -50,6 +50,10 @@ python tools\asset_pipeline.py generate `
 The key should remain in your Windows user environment or Venice CLI config.
 Never add it to `.env`, source files, commit history, or logs.
 
+If Venice returns `API key USD spend limit exceeded`, generation is blocked
+until the API key's spending limit or account balance is updated. The pipeline
+will report the request error instead of attempting to charge another provider.
+
 ## Export an SVG
 
 ```powershell

@@ -85,10 +85,11 @@ def generate_venice(
     model: str | None,
     output: Path,
 ) -> None:
-    venice = shutil.which("venice")
-    if not venice:
-        venice = str(Path(os.environ["APPDATA"]) / "npm" / "venice.cmd")
-    if not Path(venice).exists() and not shutil.which("venice.cmd"):
+    appdata = os.environ.get("APPDATA")
+    venice = str(Path(appdata) / "npm" / "venice.cmd") if appdata else None
+    if not venice or not Path(venice).exists():
+        venice = shutil.which("venice.cmd") or shutil.which("venice")
+    if not venice or not (Path(venice).exists() if venice.endswith(".cmd") else shutil.which(venice)):
         raise RuntimeError("Venice CLI is not installed")
 
     if not os.environ.get("VENICE_API_KEY"):
