@@ -14,9 +14,9 @@ applyTo: "**"
 - Include `Closes #<issue>` in the PR description and keep issue status visible.
 - Push every branch to `origin` immediately after creation.
 - Verify upstream tracking before coding.
-- After validation passes, create and submit the PR automatically.
-- Monitor PR checks, repair failures, and merge when checks pass and protections
-  allow it.
+- After validation passes, create and submit the PR for manual review.
+- Do not automatically approve, merge, or close PRs.
+- Monitor PR checks and repair script/CI failures in follow-up commits.
 - Never use local-only work as the final branch state.
 - Never create arbitrary branch names for issue work.
 - Do not delete a branch until its commits are merged or explicitly archived.
