@@ -656,9 +656,7 @@ class RiddaroHome extends StatelessWidget {
                                 SizedBox(
                                   width: 44,
                                   height: 44,
-                                  child: CustomPaint(
-                                    painter: GameGlyphPainter(game.id),
-                                  ),
+                                  child: Image.asset(_gameGlyphAsset(game.id)),
                                 ),
                                 const Spacer(),
                                 Text(
@@ -719,6 +717,24 @@ class RiddaroHome extends StatelessWidget {
   static Color _gameColor(int index) {
     const colors = [Color(0xFF6D9F96), Color(0xFFD18A70), Color(0xFFD2B36B)];
     return colors[index % colors.length];
+  }
+
+  static String _gameGlyphAsset(String gameId) {
+    switch (gameId.toLowerCase()) {
+      case 'nova-squadron':
+        return 'assets/games/nova-squadron-128.png';
+      case 'duelwing':
+      case 'skystrike':
+        return 'assets/games/duelwing-128.png';
+      case 'skybound':
+        return 'assets/games/skybound-128.png';
+      case 'snake':
+        return 'assets/games/snake-128.png';
+      case 'gridset':
+        return 'assets/games/gridset-128.png';
+      default:
+        return 'assets/games/gridset-128.png';
+    }
   }
 
   void _openGame(BuildContext context, ManagedGame game) {

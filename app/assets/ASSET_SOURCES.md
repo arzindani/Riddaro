@@ -11,3 +11,21 @@ asset pack distributed by the `shorepine/kenney` repository.
 - Attribution: Kenney (https://kenney.nl/)
 
 The Riddaro implementation and Duelwing-specific composition are original.
+
+## Generated assets
+
+Draft assets may be created with the local or hosted tools described in
+`tools/README-ASSET-PIPELINE.md`. Before adding a generated asset to the app:
+
+- Record the generator and model/workflow used.
+- Record the prompt and seed when determinism matters.
+- Confirm that the provider and model permit commercial use.
+- Use an SVG or transparent PNG as the source when possible.
+- Remove provider watermarks and third-party branding.
+
+## Riddaro brand and game glyphs
+
+The SVG masters in `assets/brand/` and `assets/games/` are original Riddaro
+geometry. AI-generated concept sheets were used only for reference; the
+released masters are hand-authored SVG files and contain no third-party
+artwork or provider watermarks.
