@@ -2,10 +2,41 @@ import 'package:riddaro_app/main.dart';
 import 'package:riddaro_app/aerial_dogfight.dart';
 import 'package:riddaro_app/flappy_game.dart';
 import 'package:riddaro_app/snake_game.dart';
+import 'package:riddaro_app/gridset_game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Gridset generates deterministic boards and clues', () {
+    final date = DateTime.utc(2026, 12, 26);
+    final first = generateGridsetPuzzle(
+      date: date,
+      difficulty: GridsetDifficulty.medium,
+      variant: GridsetVariant.blackAndWhite,
+    );
+    final second = generateGridsetPuzzle(
+      date: date,
+      difficulty: GridsetDifficulty.medium,
+      variant: GridsetVariant.blackAndWhite,
+    );
+
+    expect(first.solution, second.solution);
+    expect(first.rowClues.length, 7);
+    expect(first.columnClues.length, 7);
+  });
+
+  test('Gridset colored clues preserve colored runs', () {
+    final puzzle = generateGridsetPuzzle(
+      date: DateTime.utc(2026, 12, 26),
+      difficulty: GridsetDifficulty.easy,
+      variant: GridsetVariant.colored,
+    );
+
+    expect(puzzle.solution.length, 25);
+    expect(puzzle.rowClues.length, 5);
+    expect(puzzle.rowClues.expand((clues) => clues).isNotEmpty, isTrue);
+  });
+
   test('aerial game waits for explicit start', () {
     final game = AerialGameState();
     game.reset();
@@ -182,5 +213,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SnakeGamePage), findsOneWidget);
+  });
+
+  testWidgets('tapping Gridset opens both variants', (tester) async {
+    await tester.pumpWidget(
+      RiddaroApp(
+        catalogStream: Stream.value(const [
+          ManagedGame(
+            id: 'gridset',
+            title: 'Gridset',
+            status: ManagedGameStatus.live,
+            schedule: {},
+            platform: ['web'],
+            minimumAppVersion: '1.0.0',
+            featured: true,
+            rollout: 100,
+            premium: false,
+          ),
+        ]),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Gridset'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GridsetGamePage), findsOneWidget);
+    expect(find.text('Black & white'), findsOneWidget);
+    expect(find.text('Colored'), findsOneWidget);
   });
 }

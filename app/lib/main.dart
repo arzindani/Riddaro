@@ -7,6 +7,7 @@ import 'firebase_options.dart';
 import 'aerial_dogfight.dart';
 import 'flappy_game.dart';
 import 'snake_game.dart';
+import 'gridset_game.dart';
 import 'guest_session.dart';
 
 Future<void> main() async {
@@ -543,6 +544,10 @@ class RiddaroHome extends StatelessWidget {
     } else if (id == 'snake' || game.title.toLowerCase() == 'snake') {
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(builder: (_) => const SnakeGamePage()),
+      );
+    } else if (id == 'gridset' || game.title.toLowerCase() == 'gridset') {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const GridsetGamePage()),
       );
     }
   }
