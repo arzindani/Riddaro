@@ -1,0 +1,6 @@
+* text=auto
+
+# Flutter regenerates platform plugin registrants.
+**/Flutter/GeneratedPluginRegistrant.* text eol=lf
+**/flutter/generated_plugin_registrant.* text eol=lf
+**/flutter/generated_plugins.cmake text eol=lf
