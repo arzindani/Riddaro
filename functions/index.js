@@ -44,6 +44,28 @@ const games = [
     featured: true,
     rollout: 100,
     premium: false
+  },
+  {
+    id: "skybound",
+    title: "Skybound",
+    status: "live",
+    schedule: {},
+    platform: ["android", "ios", "web", "windows", "macos", "linux"],
+    minimumAppVersion: "1.0.0",
+    featured: true,
+    rollout: 100,
+    premium: false
+  },
+  {
+    id: "skystrike",
+    title: "Skystrike",
+    status: "live",
+    schedule: {},
+    platform: ["android", "ios", "web", "windows", "macos", "linux"],
+    minimumAppVersion: "1.0.0",
+    featured: true,
+    rollout: 100,
+    premium: false
   }
 ];
 
