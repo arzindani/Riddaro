@@ -8,6 +8,7 @@ import 'aerial_dogfight.dart';
 import 'flappy_game.dart';
 import 'snake_game.dart';
 import 'gridset_game.dart';
+import 'legal.dart';
 import 'guest_session.dart';
 
 Future<void> main() async {
@@ -223,6 +224,122 @@ class RiddaroHome extends StatelessWidget {
         );
   }
 
+  void _openConsentSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF7F2E8),
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            bool analytics = false;
+            bool crashReporting = false;
+            bool personalized = false;
+            bool loaded = false;
+
+            Future<void> loadPreferences() async {
+              if (loaded) return;
+              analytics = await ConsentPreferences.analyticsEnabled();
+              crashReporting = await ConsentPreferences.crashReportingEnabled();
+              personalized = await ConsentPreferences.personalizedEnabled();
+              loaded = true;
+              if (sheetContext.mounted) setSheetState(() {});
+            }
+
+            loadPreferences();
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Privacy and consent',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF17202A),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Optional analytics and diagnostics are off until you enable them.',
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Analytics'),
+                    subtitle: const Text(
+                      'Share app usage and gameplay trends.',
+                    ),
+                    value: analytics,
+                    onChanged: (value) async {
+                      await ConsentPreferences.setAnalytics(value);
+                      setSheetState(() => analytics = value);
+                    },
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Crash reporting'),
+                    subtitle: const Text(
+                      'Share diagnostics to help fix crashes.',
+                    ),
+                    value: crashReporting,
+                    onChanged: (value) async {
+                      await ConsentPreferences.setCrashReporting(value);
+                      setSheetState(() => crashReporting = value);
+                    },
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Personalized recommendations'),
+                    subtitle: const Text(
+                      'Allow Riddaro to adapt suggestions from your activity.',
+                    ),
+                    value: personalized,
+                    onChanged: (value) async {
+                      await ConsentPreferences.setPersonalized(value);
+                      setSheetState(() => personalized = value);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(sheetContext).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const LegalDocumentPage(
+                                document: LegalDocument.privacy,
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Text('Privacy Policy'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(sheetContext).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const LegalDocumentPage(
+                                document: LegalDocument.terms,
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Text('Terms'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _openAccountSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -300,6 +417,35 @@ class RiddaroHome extends StatelessWidget {
                         foregroundColor: const Color(0xFF9A4D43),
                       ),
                       onPressed: () async {
+                        final confirmed =
+                            await showDialog<bool>(
+                              context: sheetContext,
+                              builder: (dialogContext) => AlertDialog(
+                                title: const Text(
+                                  'Delete account and progress?',
+                                ),
+                                content: const Text(
+                                  'This permanently removes your account, cloud progress, and local Riddaro progress. This cannot be undone.',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: const Color(0xFF9A4D43),
+                                    ),
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(true),
+                                    child: const Text('Delete'),
+                                  ),
+                                ],
+                              ),
+                            ) ??
+                            false;
+                        if (!confirmed) return;
                         await GuestSession.instance
                             .deleteAccountAndLocalProgress();
                         if (sheetContext.mounted) {
@@ -307,6 +453,34 @@ class RiddaroHome extends StatelessWidget {
                         }
                       },
                       child: const Text('Delete account and progress'),
+                    ),
+                    Row(
+                      children: [
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(sheetContext).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const LegalDocumentPage(
+                                  document: LegalDocument.privacy,
+                                ),
+                              ),
+                            );
+                          },
+                          child: const Text('Privacy Policy'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(sheetContext).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const LegalDocumentPage(
+                                  document: LegalDocument.terms,
+                                ),
+                              ),
+                            );
+                          },
+                          child: const Text('Terms'),
+                        ),
+                      ],
                     ),
                   ],
                 );
@@ -418,6 +592,11 @@ class RiddaroHome extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
+                        IconButton(
+                          tooltip: 'Privacy and consent',
+                          onPressed: () => _openConsentSheet(context),
+                          icon: const Icon(Icons.privacy_tip_outlined),
+                        ),
                         IconButton(
                           tooltip: 'Account',
                           onPressed: () => _openAccountSheet(context),

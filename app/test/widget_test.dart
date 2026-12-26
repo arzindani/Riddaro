@@ -3,10 +3,21 @@ import 'package:riddaro_app/aerial_dogfight.dart';
 import 'package:riddaro_app/flappy_game.dart';
 import 'package:riddaro_app/snake_game.dart';
 import 'package:riddaro_app/gridset_game.dart';
+import 'package:riddaro_app/legal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('privacy and terms documents open', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: LegalDocumentPage(document: LegalDocument.privacy),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Privacy Policy'), findsOneWidget);
+  });
+
   test('Gridset generates deterministic boards and clues', () {
     final date = DateTime.utc(2026, 12, 26);
     final first = generateGridsetPuzzle(

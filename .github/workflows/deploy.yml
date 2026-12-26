@@ -1,0 +1,57 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Firebase project ID
+        required: true
+        default: riddaro
+      target:
+        description: Deployment target
+        required: true
+        type: choice
+        options:
+          - hosting
+          - hosting,functions
+          - hosting,functions,firestore
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-${{ github.event.inputs.project }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy Riddaro
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build website
+        run: flutter pub get && flutter build web --release
+        working-directory: website
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+      - name: Install Functions dependencies
+        run: npm ci
+        working-directory: functions
+      - name: Deploy
+        run: |
+          firebase deploy --project "${{ github.event.inputs.project }}" --only "${{ github.event.inputs.target }}"

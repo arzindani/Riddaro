@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'legal_content.dart';
 
 void main() => runApp(const RiddaroWebsite());
 
@@ -104,7 +105,68 @@ class LandingPage extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 18),
+                  Wrap(
+                    spacing: 18,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const _WebLegalPage(
+                              title: 'Privacy Policy',
+                              route: riddaroPrivacyLink,
+                            ),
+                          ),
+                        ),
+                        child: const Text('Privacy Policy'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const _WebLegalPage(
+                              title: 'Terms of Service',
+                              route: riddaroTermsLink,
+                            ),
+                          ),
+                        ),
+                        child: const Text('Terms of Service'),
+                      ),
+                    ],
+                  ),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WebLegalPage extends StatelessWidget {
+  const _WebLegalPage({required this.title, required this.route});
+
+  final String title;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) {
+    final privacy = route == riddaroPrivacyLink;
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 780),
+            child: SelectableText(
+              privacy
+                  ? 'Riddaro collects account, gameplay, device, usage, diagnostic, and communication data as described in the Privacy Policy page. Optional analytics and crash reporting are off by default. Account and local progress deletion is available from Riddaro account settings.'
+                  : 'Riddaro is provided under the Terms of Service. Users must follow acceptable-use rules, may not abuse rankings or security, retain responsibility for account credentials, and grant Riddaro the limited rights described for submitted content.',
+              style: const TextStyle(
+                height: 1.55,
+                fontSize: 16,
+                color: Color(0xFF17202A),
               ),
             ),
           ),
