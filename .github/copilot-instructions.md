@@ -8,6 +8,11 @@
 - Include `Closes #<issue>` in the pull request description.
 - Push every branch to `origin` immediately after creation and keep upstream
   tracking enabled.
+- After validation passes, create and submit the pull request without waiting
+  for separate confirmation.
+- Check PR CI and resolve failures automatically.
+- Merge the PR after required checks pass unless merge protection explicitly
+  requires user approval.
 - Never do issue work in an arbitrary branch name or directly on `main`.
 - Create every branch from an up-to-date `main` and push it to `origin` immediately.
 - Never place archives in the active branch namespace. Archived history belongs under `archive/*`.

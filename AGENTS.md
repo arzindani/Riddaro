@@ -12,6 +12,13 @@
   making source changes.
 - Keep the branch pushed to `origin` immediately after creation.
 - Link the pull request to the issue with `Closes #<issue>`.
+- After validation passes, create and submit the pull request automatically.
+- Do not leave an issue implementation as local-only work or wait for PR
+  confirmation after the branch has been pushed and the code is validated.
+- Check the pull request for CI failures and make a follow-up commit or update
+  the branch until validation passes.
+- Merge only after required checks pass and no repository merge protection
+  blocks the operation.
 
 ## Archive rules
 
