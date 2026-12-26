@@ -330,7 +330,14 @@ class _SkystrikePageState extends State<SkystrikePage>
     return Scaffold(
       backgroundColor: const Color(0xFF10212B),
       appBar: AppBar(
-        title: const Text('Skystrike'),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DuelwingMark(size: 30),
+            SizedBox(width: 8),
+            Text('Duelwing'),
+          ],
+        ),
         backgroundColor: const Color(0xFF10212B),
         foregroundColor: Colors.white,
         actions: [
@@ -368,7 +375,7 @@ class _SkystrikePageState extends State<SkystrikePage>
                     fit: StackFit.expand,
                     children: [
                       Image.asset(
-                        'assets/skystrike/background.png',
+                        'assets/duelwing/background.png',
                         fit: BoxFit.cover,
                       ),
                       CustomPaint(painter: SkystrikePainter(game: game)),
@@ -388,9 +395,7 @@ class _SkystrikePageState extends State<SkystrikePage>
                           child: Transform(
                             alignment: Alignment.center,
                             transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
-                            child: Image.asset(
-                              'assets/skystrike/plane-red.png',
-                            ),
+                            child: Image.asset('assets/duelwing/plane-red.png'),
                           ),
                         ),
                     ],
@@ -487,10 +492,11 @@ class _SkystrikePageState extends State<SkystrikePage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Skystrike',
+            'DUELWING',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w900,
+              letterSpacing: 2,
               color: Color(0xFF17202A),
             ),
           ),
@@ -577,9 +583,9 @@ class _SkystrikePageState extends State<SkystrikePage>
 
   String _playerAsset() {
     return switch (game.pilot) {
-      SkystrikePilot.comet => 'assets/skystrike/plane-blue.png',
-      SkystrikePilot.ranger => 'assets/skystrike/plane-green.png',
-      SkystrikePilot.ember => 'assets/skystrike/plane-yellow.png',
+      SkystrikePilot.comet => 'assets/duelwing/plane-blue.png',
+      SkystrikePilot.ranger => 'assets/duelwing/plane-green.png',
+      SkystrikePilot.ember => 'assets/duelwing/plane-yellow.png',
     };
   }
 
@@ -716,6 +722,55 @@ class _SkystrikePageState extends State<SkystrikePage>
       ),
     );
   }
+}
+
+class DuelwingMark extends StatelessWidget {
+  const DuelwingMark({super.key, this.size = 44});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: DuelwingMarkPainter()),
+    );
+  }
+}
+
+class DuelwingMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()
+      ..color = const Color(0xFFF7F2E8)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.08
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    final accent = Paint()..color = const Color(0xFFD2B36B);
+
+    final left = Path()
+      ..moveTo(size.width * 0.48, size.height * 0.50)
+      ..lineTo(size.width * 0.10, size.height * 0.24)
+      ..lineTo(size.width * 0.30, size.height * 0.72)
+      ..close();
+    final right = Path()
+      ..moveTo(size.width * 0.52, size.height * 0.50)
+      ..lineTo(size.width * 0.90, size.height * 0.24)
+      ..lineTo(size.width * 0.70, size.height * 0.72)
+      ..close();
+    canvas.drawPath(left, ink..style = PaintingStyle.fill);
+    canvas.drawPath(right, ink..style = PaintingStyle.fill);
+    canvas.drawCircle(
+      Offset(size.width * 0.50, size.height * 0.50),
+      size.width * 0.10,
+      accent,
+    );
+  }
+
+  @override
+  bool shouldRepaint(DuelwingMarkPainter oldDelegate) => false;
 }
 
 class _SkystrikeInstructionRow extends StatelessWidget {

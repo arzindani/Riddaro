@@ -5,7 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
 import 'nova_squadron.dart';
-import 'skystrike.dart';
+import 'duelwing.dart';
 import 'flappy_game.dart';
 import 'snake_game.dart';
 import 'gridset_game.dart';
@@ -161,8 +161,8 @@ class RiddaroHome extends StatelessWidget {
       description: 'Form up. Clear the swarm.',
     ),
     ManagedGame(
-      id: 'skystrike',
-      title: 'Skystrike',
+      id: 'duelwing',
+      title: 'Duelwing',
       status: ManagedGameStatus.live,
       schedule: {},
       platform: ['android', 'ios', 'web', 'windows', 'macos', 'linux'],
@@ -170,7 +170,7 @@ class RiddaroHome extends StatelessWidget {
       featured: true,
       rollout: 100,
       premium: false,
-      description: 'Build. Adapt. Outfly.',
+      description: 'Build. Duel. Outfly.',
     ),
     ManagedGame(
       id: 'skybound',
@@ -220,7 +220,7 @@ class RiddaroHome extends StatelessWidget {
     final remoteById = {for (final game in remote) game.id.toLowerCase(): game};
     final merged = <ManagedGame>[...remote];
     for (final fallback in fallbackGames.where(
-      (game) => game.id == 'nova-squadron' || game.id == 'skystrike',
+      (game) => game.id == 'nova-squadron' || game.id == 'duelwing',
     )) {
       if (!remoteById.containsKey(fallback.id)) merged.add(fallback);
     }
@@ -727,7 +727,10 @@ class RiddaroHome extends StatelessWidget {
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(builder: (_) => const NovaSquadronPage()),
       );
-    } else if (id == 'skystrike' || game.title.toLowerCase() == 'skystrike') {
+    } else if (id == 'duelwing' ||
+        id == 'skystrike' ||
+        game.title.toLowerCase() == 'duelwing' ||
+        game.title.toLowerCase() == 'skystrike') {
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(builder: (_) => const SkystrikePage()),
       );
@@ -803,22 +806,29 @@ class GameGlyphPainter extends CustomPainter {
       return;
     }
 
-    if (gameId.toLowerCase() == 'skystrike') {
-      final nose = Path()
-        ..moveTo(size.width * 0.50, size.height * 0.08)
-        ..lineTo(size.width * 0.68, size.height * 0.58)
-        ..lineTo(size.width * 0.86, size.height * 0.72)
-        ..lineTo(size.width * 0.58, size.height * 0.68)
-        ..lineTo(size.width * 0.50, size.height * 0.88)
-        ..lineTo(size.width * 0.42, size.height * 0.68)
-        ..lineTo(size.width * 0.14, size.height * 0.72)
-        ..lineTo(size.width * 0.32, size.height * 0.58)
+    if (gameId.toLowerCase() == 'duelwing' ||
+        gameId.toLowerCase() == 'skystrike') {
+      final leftWing = Path()
+        ..moveTo(size.width * 0.48, size.height * 0.50)
+        ..lineTo(size.width * 0.10, size.height * 0.24)
+        ..lineTo(size.width * 0.30, size.height * 0.72)
         ..close();
-      canvas.drawPath(nose, ink);
+      final rightWing = Path()
+        ..moveTo(size.width * 0.52, size.height * 0.50)
+        ..lineTo(size.width * 0.90, size.height * 0.24)
+        ..lineTo(size.width * 0.70, size.height * 0.72)
+        ..close();
+      canvas.drawPath(leftWing, ink);
+      canvas.drawPath(rightWing, ink);
       canvas.drawCircle(
-        Offset(size.width * 0.50, size.height * 0.48),
-        size.width * 0.055,
+        Offset(size.width * 0.50, size.height * 0.50),
+        size.width * 0.10,
         accent,
+      );
+      canvas.drawCircle(
+        Offset(size.width * 0.50, size.height * 0.50),
+        size.width * 0.045,
+        ink,
       );
       return;
     }

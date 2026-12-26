@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:riddaro_app/skystrike.dart';
+import 'package:riddaro_app/duelwing.dart';
 
 void main() {
   test('waits for explicit start', () {

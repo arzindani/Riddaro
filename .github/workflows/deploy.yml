@@ -51,7 +51,7 @@ jobs:
           flutter test test/snake_test.dart
           flutter test test/gridset_test.dart
           flutter test test/nova_squadron_test.dart
-          flutter test test/skystrike_test.dart
+          flutter test test/duelwing_test.dart
           flutter test test/flappy_test.dart
         working-directory: app
       - name: Build app

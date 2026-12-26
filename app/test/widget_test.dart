@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:riddaro_app/nova_squadron.dart';
-import 'package:riddaro_app/skystrike.dart';
+import 'package:riddaro_app/duelwing.dart';
 import 'package:riddaro_app/flappy_game.dart';
 import 'package:riddaro_app/gridset_game.dart';
 import 'package:riddaro_app/guest_session.dart';
@@ -146,7 +146,7 @@ void main() {
       'snake': SnakeGamePage,
       'skybound': FlappyGamePage,
       'nova-squadron': NovaSquadronPage,
-      'skystrike': SkystrikePage,
+      'duelwing': SkystrikePage,
     };
     expect(
       RiddaroHome.fallbackGames.map((game) => game.id).toSet(),
@@ -183,7 +183,7 @@ void main() {
     expect(find.text('Switchback'), findsNothing);
   });
 
-  testWidgets('catalog merge restores Nova Squadron and Skystrike', (
+  testWidgets('catalog merge restores Nova Squadron and Duelwing', (
     tester,
   ) async {
     const gridset = ManagedGame(
@@ -202,7 +202,7 @@ void main() {
     expect(merged.map((game) => game.id).toSet(), {
       'gridset',
       'nova-squadron',
-      'skystrike',
+      'duelwing',
     });
   });
 
@@ -392,13 +392,13 @@ void main() {
     expect(find.text('Arrows or W A S D'), findsOneWidget);
   });
 
-  testWidgets('tapping Skystrike opens the dogfight game', (tester) async {
+  testWidgets('tapping Duelwing opens the dogfight game', (tester) async {
     await tester.pumpWidget(
       RiddaroApp(
         catalogStream: Stream.value(const [
           ManagedGame(
-            id: 'skystrike',
-            title: 'Skystrike',
+            id: 'duelwing',
+            title: 'Duelwing',
             status: ManagedGameStatus.live,
             schedule: {},
             platform: ['web'],
@@ -411,11 +411,12 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('Skystrike'));
+    await tester.tap(find.text('Duelwing'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(SkystrikePage), findsOneWidget);
+    expect(find.byType(DuelwingMark), findsOneWidget);
     expect(
       find.text(
         'Dogfight left to right. Intercept enemy aces and clear each round.',

@@ -10,13 +10,13 @@
   difficulty sizes, and board generation.
 - `app/test/nova_squadron_test.dart`: Nova Squadron start/reset/pause movement, weapons,
   collision, health, scoring, and game-over behavior.
-- `app/test/skystrike_test.dart`: Skystrike rounds, enemies, health, credits,
+- `app/test/duelwing_test.dart`: Duelwing rounds, enemies, health, credits,
   themes, pilots, modular parts, horizontal dogfight movement, and progression.
 - `app/test/flappy_test.dart`: start/flap/pause/reset, pipe movement and collisions,
   scoring, visible boundary behavior, glider clearance, and start-screen guidance.
 - `website/test/widget_test.dart`: website rendering and navigation.
 - Start screens must show objective and keyboard/touch controls for Nova Squadron,
-  Skystrike, Skybound, and Snake. Gridset must show persistent keyboard guidance.
+  Duelwing, Skybound, and Snake. Gridset must show persistent keyboard guidance.
 
 ## Required regression coverage
 
