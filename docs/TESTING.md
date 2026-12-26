@@ -15,6 +15,8 @@
 - `app/test/flappy_test.dart`: start/flap/pause/reset, pipe movement and collisions,
   scoring, visible boundary behavior, glider clearance, and start-screen guidance.
 - `website/test/widget_test.dart`: website rendering and navigation.
+- Start screens must show objective and keyboard/touch controls for Nova Squadron,
+  Skystrike, Skybound, and Snake. Gridset must show persistent keyboard guidance.
 
 ## Required regression coverage
 

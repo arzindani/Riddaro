@@ -345,6 +345,10 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
 
   void handleKey(KeyEvent event) {
     if (event is! KeyDownEvent) return;
+    if (!game.hasStarted && event.logicalKey == LogicalKeyboardKey.enter) {
+      _startGame();
+      return;
+    }
     final direction = switch (event.logicalKey) {
       LogicalKeyboardKey.arrowUp => SnakeDirection.up,
       LogicalKeyboardKey.keyW => SnakeDirection.up,
@@ -659,6 +663,18 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
                     .toList(),
                 selected: {difficulty},
                 onSelectionChanged: (values) => _chooseDifficulty(values.first),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Move: arrows/WASD or swipe',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Enter to start',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12),
               ),
             ],
             const SizedBox(height: 16),

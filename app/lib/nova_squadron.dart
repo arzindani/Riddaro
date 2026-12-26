@@ -204,6 +204,10 @@ class _NovaSquadronPageState extends State<NovaSquadronPage>
 
   void _handleKey(KeyEvent event) {
     if (event is! KeyDownEvent) return;
+    if (!game.hasStarted && event.logicalKey == LogicalKeyboardKey.enter) {
+      setState(game.start);
+      return;
+    }
     const step = 0.055;
     if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
         event.logicalKey == LogicalKeyboardKey.keyA) {
@@ -273,12 +277,7 @@ class _NovaSquadronPageState extends State<NovaSquadronPage>
             Positioned.fill(
               child: CustomPaint(painter: NovaBoardPainter(game: game)),
             ),
-            if (!game.hasStarted)
-              Center(
-                child: _overlay('Ready for flight?', 'Start', () {
-                  setState(game.start);
-                }),
-              ),
+            if (!game.hasStarted) Center(child: _startScreen()),
             if (game.isPaused)
               Center(
                 child: _overlay('Paused', 'Resume', () {
@@ -329,6 +328,63 @@ class _NovaSquadronPageState extends State<NovaSquadronPage>
       style: IconButton.styleFrom(
         backgroundColor: const Color(0xFF356B64),
         foregroundColor: Colors.white,
+      ),
+    );
+  }
+
+  Widget _startScreen() {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 390),
+      margin: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F2E8),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 24,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Nova Squadron',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF17202A),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Clear the swarm and collect power-ups.',
+            style: TextStyle(color: Color(0xFF425B63)),
+          ),
+          const SizedBox(height: 14),
+          const _NovaInstructionRow('Move', 'Arrows or W A S D'),
+          const _NovaInstructionRow('Mine', 'Z'),
+          const _NovaInstructionRow('Missile', 'X'),
+          const _NovaInstructionRow('Cannon', 'C'),
+          const _NovaInstructionRow('Nitro', 'Space'),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF356B64),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              onPressed: () => setState(game.start),
+              child: const Text('Start flight  •  Enter'),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -405,6 +461,38 @@ class _NovaSquadronPageState extends State<NovaSquadronPage>
               game.reset();
             }),
             child: const Text('Fly again'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NovaInstructionRow extends StatelessWidget {
+  const _NovaInstructionRow(this.label, this.shortcut);
+
+  final String label;
+  final String shortcut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE3ECE7),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(shortcut),
           ),
         ],
       ),

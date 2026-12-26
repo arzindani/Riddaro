@@ -927,6 +927,11 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                           .toList(),
                     ),
                     const SizedBox(height: 10),
+                    const Text(
+                      'Keyboard: Arrows move  •  Space/Enter fills  •  X marks  •  H hints',
+                      style: TextStyle(color: Color(0xFF65767A), fontSize: 12),
+                    ),
+                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 6,
                       children: [
