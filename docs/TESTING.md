@@ -27,6 +27,8 @@
 - Narrow and wide layouts render without exceptions.
 - Scheduled catalog entries are only playable inside their configured window.
 - Local progress preferences persist and are restorable.
+- Analytics and crash reporting consent defaults to off.
+- Guest preferences persist locally and are restorable.
 
 ## CI gates
 

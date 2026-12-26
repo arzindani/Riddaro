@@ -56,3 +56,40 @@ produce a false success.
 
 Do not place credentials in setup steps or source files. Add repository or
 `copilot` environment secrets only for dependencies that require authentication.
+
+## Analytics and diagnostics
+
+Firebase Analytics and Crashlytics are initialized only after Firebase startup.
+Collection is disabled by default and remains disabled until the user enables the
+matching consent setting. Analytics and crash reporting can be changed live from
+the Privacy and consent sheet.
+
+Analytics event names and parameters must not contain email addresses, account
+names, free-text input, tokens, or secrets. Gameplay events use stable game IDs
+and aggregate parameters such as difficulty, mode, score, and elapsed time.
+
+## Google and Apple platform accounts
+
+Google Sign-In and Sign in with Apple are Firebase provider integrations. They
+should link to an anonymous Firebase account when possible, preserving guest
+progress. Configure the provider in Firebase Authentication and in the platform
+console, then use a platform sign-in package to obtain the provider credential.
+
+Google Play Games and Apple Game Center are optional native achievement services,
+not Riddaro account providers. Keep Firebase/Firestore as the source of truth
+for Riddaro achievements and rankings, and mirror unlocked achievements to the
+native service where appropriate.
+
+For Android:
+
+1. Replace the placeholder application ID before Play Console registration.
+2. Configure Play Games Services and achievement/leaderboard IDs.
+3. Enable Google Sign-In in Firebase and Android OAuth configuration.
+4. Use Play Games separately for achievements and native leaderboards.
+
+For iOS:
+
+1. Register Riddaro with a stable Apple Bundle ID.
+2. Enable Sign in with Apple and configure its capability and entitlement.
+3. Enable Game Center in App Store Connect and create achievement/leaderboard IDs.
+4. Add GameKit capability and mirror Riddaro achievements to Game Center.

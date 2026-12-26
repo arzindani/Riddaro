@@ -63,6 +63,60 @@ class GuestSession {
     return snapshot.data();
   }
 
+  Future<void> savePreference(String key, Object value) async {
+    final preferences = await SharedPreferences.getInstance();
+    if (value is bool) {
+      await preferences.setBool('preference_$key', value);
+    } else if (value is int) {
+      await preferences.setInt('preference_$key', value);
+    } else if (value is double) {
+      await preferences.setDouble('preference_$key', value);
+    } else {
+      await preferences.setString('preference_$key', value.toString());
+    }
+
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('profile')
+          .doc('preferences')
+          .set({
+            key: value,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+    }
+  }
+
+  Future<Map<String, Object?>> loadPreferences() async {
+    final preferences = await SharedPreferences.getInstance();
+    final values = <String, Object?>{};
+    for (final key in preferences.getKeys()) {
+      if (!key.startsWith('preference_')) continue;
+      values[key.substring('preference_'.length)] = preferences.get(key);
+    }
+    return values;
+  }
+
+  Future<void> saveProfile(Map<String, Object?> profile) async {
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('profile')
+        .doc('data')
+        .set({
+          ...profile,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+  }
+
   Future<void> signInWithEmail(String email, String password) async {
     if (Firebase.apps.isEmpty) {
       throw FirebaseAuthException(
@@ -155,7 +209,9 @@ class GuestSession {
     final preferences = await SharedPreferences.getInstance();
     final keys = preferences
         .getKeys()
-        .where((key) => key.startsWith('progress_'))
+        .where(
+          (key) => key.startsWith('progress_') || key.startsWith('preference_'),
+        )
         .toList();
     for (final key in keys) {
       await preferences.remove(key);

@@ -155,6 +155,23 @@ void main() {
     expect(await GuestSession.instance.loadProgress('unknown'), isNull);
   });
 
+  test('analytics and crash consent default to off', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await ConsentPreferences.analyticsEnabled(), isFalse);
+    expect(await ConsentPreferences.crashReportingEnabled(), isFalse);
+  });
+
+  test('guest preferences persist locally', () async {
+    SharedPreferences.setMockInitialValues({});
+    await GuestSession.instance.savePreference('haptics', true);
+    await GuestSession.instance.savePreference('difficulty', 'hard');
+
+    expect(await GuestSession.instance.loadPreferences(), {
+      'haptics': true,
+      'difficulty': 'hard',
+    });
+  });
+
   testWidgets('every fallback catalog game opens its page', (tester) async {
     final pages = <String, Type>{
       'gridset': GridsetGamePage,

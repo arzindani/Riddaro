@@ -11,6 +11,7 @@ import 'snake_game.dart';
 import 'gridset_game.dart';
 import 'legal.dart';
 import 'guest_session.dart';
+import 'telemetry.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,8 @@ Future<void> main() async {
   } catch (_) {
     // The catalog can still use fallback local entries without Firebase.
   }
+  await AppTelemetry.applyConsent();
+  AppTelemetry.installErrorHandlers();
   runApp(const RiddaroApp());
 }
 
@@ -278,6 +281,7 @@ class RiddaroHome extends StatelessWidget {
                     value: analytics,
                     onChanged: (value) async {
                       await ConsentPreferences.setAnalytics(value);
+                      await AppTelemetry.applyConsent();
                       setSheetState(() => analytics = value);
                     },
                   ),
@@ -290,6 +294,7 @@ class RiddaroHome extends StatelessWidget {
                     value: crashReporting,
                     onChanged: (value) async {
                       await ConsentPreferences.setCrashReporting(value);
+                      await AppTelemetry.applyConsent();
                       setSheetState(() => crashReporting = value);
                     },
                   ),
@@ -739,6 +744,7 @@ class RiddaroHome extends StatelessWidget {
 
   void _openGame(BuildContext context, ManagedGame game) {
     final id = game.id.toLowerCase();
+    AppTelemetry.gameSelected(id);
     if (id == 'nova-squadron' || game.title.toLowerCase() == 'nova squadron') {
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(builder: (_) => const NovaSquadronPage()),
