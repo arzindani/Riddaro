@@ -58,10 +58,7 @@ class LegalDocumentPage extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 780),
             child: SelectableText(
               isPrivacy ? _privacyPolicy : _termsOfService,
-              style: const TextStyle(
-                height: 1.55,
-                color: Color(0xFF17202A),
-              ),
+              style: const TextStyle(height: 1.55, color: Color(0xFF17202A)),
             ),
           ),
         ),

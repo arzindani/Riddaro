@@ -60,8 +60,11 @@ class GridsetPuzzle {
   final List<List<GridsetClue>> rowClues;
   final List<List<GridsetClue>> columnClues;
 
-  List<int> generatePuzzle(DateTime date, GridsetDifficulty difficulty,
-      GridsetVariant variant) {
+  List<int> generatePuzzle(
+    DateTime date,
+    GridsetDifficulty difficulty,
+    GridsetVariant variant,
+  ) {
     return solution;
   }
 }
@@ -99,7 +102,9 @@ List<List<GridsetClue>> _makeClues(
     final values = <int>[];
     for (var offset = 0; offset < size; offset++) {
       values.add(
-        byRows ? solution[line * size + offset] : solution[offset * size + line],
+        byRows
+            ? solution[line * size + offset]
+            : solution[offset * size + line],
       );
     }
 
@@ -124,6 +129,28 @@ List<List<GridsetClue>> _makeClues(
     result.add(clues);
   }
   return result;
+}
+
+List<GridsetClue> _makeLineClues(List<int> values, bool colored) {
+  final clues = <GridsetClue>[];
+  var run = 0;
+  var runColor = 0;
+  for (final value in [...values, 0]) {
+    if (value != 0) {
+      if (run > 0 && colored && value != runColor) {
+        clues.add(GridsetClue(run, runColor));
+        run = 0;
+      }
+      run++;
+      runColor = value;
+    } else if (run > 0) {
+      clues.add(GridsetClue(run, runColor));
+      run = 0;
+      runColor = 0;
+    }
+  }
+  if (clues.isEmpty) clues.add(const GridsetClue(0, 0));
+  return clues;
 }
 
 bool _lineMatchesShape(List<int> values, List<GridsetClue> clues) {
@@ -152,10 +179,7 @@ bool gridsetPuzzleHasUniqueShape(GridsetPuzzle puzzle) {
   for (var row = 0; row < size; row++) {
     final candidates = <int>[];
     for (var mask = 0; mask < (1 << size); mask++) {
-      final values = List.generate(
-        size,
-        (column) => ((mask >> column) & 1),
-      );
+      final values = List.generate(size, (column) => ((mask >> column) & 1));
       if (_lineMatchesShape(values, puzzle.rowClues[row])) {
         candidates.add(mask);
       }
@@ -165,10 +189,7 @@ bool gridsetPuzzleHasUniqueShape(GridsetPuzzle puzzle) {
   for (var column = 0; column < size; column++) {
     final candidates = <int>[];
     for (var mask = 0; mask < (1 << size); mask++) {
-      final values = List.generate(
-        size,
-        (row) => ((mask >> row) & 1),
-      );
+      final values = List.generate(size, (row) => ((mask >> row) & 1));
       if (_lineMatchesShape(values, puzzle.columnClues[column])) {
         candidates.add(mask);
       }
@@ -192,9 +213,7 @@ bool gridsetPuzzleHasUniqueShape(GridsetPuzzle puzzle) {
         var candidateExists = false;
         for (final columnMask in columnCandidates[column]) {
           var matchesPrefix = true;
-          for (var previousRow = 0;
-              previousRow < row;
-              previousRow++) {
+          for (var previousRow = 0; previousRow < row; previousRow++) {
             if (((columnMask >> previousRow) & 1) !=
                 ((board[previousRow] >> column) & 1)) {
               matchesPrefix = false;
@@ -242,14 +261,13 @@ GridsetPuzzle generateGridsetPuzzle({
       final mirrorY = size - 1 - y;
       final mirrorX = size - 1 - x;
       final centerBias =
-          1 - ((x - (size - 1) / 2).abs() + (y - (size - 1) / 2).abs()) /
+          1 -
+          ((x - (size - 1) / 2).abs() + (y - (size - 1) / 2).abs()) /
               (size * 1.25);
       final filled =
           random.nextDouble() < (density + centerBias.clamp(-0.12, 0.12));
       final value = filled
-          ? (variant == GridsetVariant.colored
-              ? 1 + random.nextInt(4)
-              : 1)
+          ? (variant == GridsetVariant.colored ? 1 + random.nextInt(4) : 1)
           : 0;
       solution[y * size + x] = value;
       if (random.nextInt(100) < 65) {
@@ -266,14 +284,24 @@ GridsetPuzzle generateGridsetPuzzle({
       difficulty == GridsetDifficulty.medium) {
     final center = size ~/ 2;
     if (solution[center * size + center] == 0) {
-      solution[center * size + center] =
-          variant == GridsetVariant.colored ? 1 : 1;
+      solution[center * size + center] = variant == GridsetVariant.colored
+          ? 1
+          : 1;
     }
   }
 
-  final rowClues = _makeClues(size, solution, true, variant == GridsetVariant.colored);
-  final columnClues =
-      _makeClues(size, solution, false, variant == GridsetVariant.colored);
+  final rowClues = _makeClues(
+    size,
+    solution,
+    true,
+    variant == GridsetVariant.colored,
+  );
+  final columnClues = _makeClues(
+    size,
+    solution,
+    false,
+    variant == GridsetVariant.colored,
+  );
   return GridsetPuzzle(
     size: size,
     solution: solution,
@@ -338,7 +366,11 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     final preferences = await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
-      bestScore = preferences.getInt('gridset_best_${difficulty.name}_${variant.name}') ?? 0;
+      bestScore =
+          preferences.getInt(
+            'gridset_best_${difficulty.name}_${variant.name}',
+          ) ??
+          0;
     });
   }
 
@@ -349,7 +381,9 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     try {
       final data = jsonDecode(encoded) as Map<String, dynamic>;
       setState(() {
-        player = (data['player'] as List<dynamic>).map((value) => value as int).toList();
+        player = (data['player'] as List<dynamic>)
+            .map((value) => value as int)
+            .toList();
         elapsedSeconds = data['elapsedSeconds'] as int? ?? 0;
         hintsUsed = data['hintsUsed'] as int? ?? 0;
         wrongChecks = data['wrongChecks'] as int? ?? 0;
@@ -407,10 +441,7 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
   };
 
   int get finalScore {
-    final timeBonus = max(
-      0,
-      difficulty.parSeconds - elapsedSeconds,
-    );
+    final timeBonus = max(0, difficulty.parSeconds - elapsedSeconds);
     return max(
       0,
       difficulty.baseScore +
@@ -424,7 +455,9 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     if (gaveUp) return 0;
     if (!completed) return 0;
     if (elapsedSeconds <= difficulty.parSeconds && hintsUsed == 0) return 3;
-    if (elapsedSeconds <= difficulty.parSeconds * 1.5 || hintsUsed <= 1) return 2;
+    if (elapsedSeconds <= difficulty.parSeconds * 1.5 || hintsUsed <= 1) {
+      return 2;
+    }
     return 1;
   }
 
@@ -478,45 +511,19 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     _saveProgress();
   }
 
-  bool _lineComplete(List<GridsetClue> clues, int line) {
-    final values = <int>[];
-    for (var offset = 0; offset < puzzle.size; offset++) {
-      values.add(
-        line >= 0
-            ? player[line * puzzle.size + offset]
-            : player[offset * puzzle.size + (-line - 1)],
-      );
-    }
-    // Completed means every clue is represented and no unfilled unknown remains.
-    final generated = _makeClues(
-      puzzle.size,
-      values.map((value) => value > 0 ? value : 0).toList(),
-      true,
-      variant == GridsetVariant.colored,
-    ).first;
-    return generated.length == clues.length &&
-        generated.asMap().entries.every((entry) =>
-            entry.value.length == clues[entry.key].length &&
-            (!variant.name.contains('colored') ||
-                entry.value.color == clues[entry.key].color));
-  }
-
   bool _rowComplete(int row) {
     final line = player
         .sublist(row * puzzle.size, (row + 1) * puzzle.size)
         .map((value) => value > 0 ? value : 0)
         .toList();
-    final clues = _makeClues(
-      puzzle.size,
-      line,
-      true,
-      variant == GridsetVariant.colored,
-    ).first;
+    final clues = _makeLineClues(line, variant == GridsetVariant.colored);
     return clues.length == puzzle.rowClues[row].length &&
-        clues.asMap().entries.every((entry) =>
-            entry.value.length == puzzle.rowClues[row][entry.key].length &&
-            (variant == GridsetVariant.blackAndWhite ||
-                entry.value.color == puzzle.rowClues[row][entry.key].color));
+        clues.asMap().entries.every(
+          (entry) =>
+              entry.value.length == puzzle.rowClues[row][entry.key].length &&
+              (variant == GridsetVariant.blackAndWhite ||
+                  entry.value.color == puzzle.rowClues[row][entry.key].color),
+        );
   }
 
   bool _columnComplete(int column) {
@@ -526,25 +533,23 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
             ? player[row * puzzle.size + column]
             : 0,
     ];
-    final clues = _makeClues(
-      puzzle.size,
-      line,
-      true,
-      variant == GridsetVariant.colored,
-    ).first;
+    final clues = _makeLineClues(line, variant == GridsetVariant.colored);
     return clues.length == puzzle.columnClues[column].length &&
-        clues.asMap().entries.every((entry) =>
-            entry.value.length == puzzle.columnClues[column][entry.key].length &&
-            (variant == GridsetVariant.blackAndWhite ||
-                entry.value.color ==
-                    puzzle.columnClues[column][entry.key].color));
+        clues.asMap().entries.every(
+          (entry) =>
+              entry.value.length ==
+                  puzzle.columnClues[column][entry.key].length &&
+              (variant == GridsetVariant.blackAndWhite ||
+                  entry.value.color ==
+                      puzzle.columnClues[column][entry.key].color),
+        );
   }
 
   void _checkPuzzle() {
     if (paused || completed || gaveUp) return;
     final solved = player.asMap().entries.every(
-          (entry) => entry.value == puzzle.solution[entry.key],
-        );
+      (entry) => entry.value == puzzle.solution[entry.key],
+    );
     if (solved) {
       setState(() => completed = true);
       timer?.cancel();
@@ -592,14 +597,6 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     _saveProgress();
   }
 
-  void _giveUp() {
-    setState(() {
-      gaveUp = true;
-      player = List<int>.from(puzzle.solution);
-    });
-    timer?.cancel();
-  }
-
   void _showCompletion() {
     showDialog<void>(
       context: context,
@@ -633,8 +630,8 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     );
   }
 
-  void _handleKey(RawKeyEvent event) {
-    if (event is! RawKeyDownEvent) return;
+  void _handleKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return;
     final key = event.logicalKey.keyLabel.toLowerCase();
     if (key == 'x') setState(() => markMode = !markMode);
     if (key == 'h') _useHint();
@@ -661,10 +658,10 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
           ),
         ],
       ),
-      body: RawKeyboardListener(
+      body: KeyboardListener(
         autofocus: true,
         focusNode: FocusNode(),
-        onKey: _handleKey,
+        onKeyEvent: _handleKey,
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -738,8 +735,9 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                           tooltip: 'Previous day',
                           onPressed: () {
                             setState(() {
-                              selectedDate =
-                                  selectedDate.subtract(const Duration(days: 1));
+                              selectedDate = selectedDate.subtract(
+                                const Duration(days: 1),
+                              );
                             });
                             _newPuzzle();
                           },
@@ -750,15 +748,17 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                         ),
                         IconButton(
                           tooltip: 'Next day',
-                          onPressed: selectedDate.isBefore(
-                            DateTime.now().toUtc().subtract(
+                          onPressed:
+                              selectedDate.isBefore(
+                                DateTime.now().toUtc().subtract(
                                   const Duration(days: 1),
                                 ),
-                          )
+                              )
                               ? () {
                                   setState(() {
-                                    selectedDate = selectedDate
-                                        .add(const Duration(days: 1));
+                                    selectedDate = selectedDate.add(
+                                      const Duration(days: 1),
+                                    );
                                   });
                                   _newPuzzle();
                                 }
@@ -772,7 +772,9 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('$_elapsedText  •  $finalScore pts'),
+                      Expanded(
+                        child: Text('$_elapsedText  •  $finalScore pts'),
+                      ),
                       Text('Best $bestScore'),
                     ],
                   ),
@@ -787,7 +789,9 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                       ),
                       OutlinedButton.icon(
                         onPressed: () => setState(() => markMode = !markMode),
-                        icon: Icon(markMode ? Icons.close : Icons.close_outlined),
+                        icon: Icon(
+                          markMode ? Icons.close : Icons.close_outlined,
+                        ),
                         label: Text(markMode ? 'Marking' : 'Mark X'),
                       ),
                       FilledButton(
@@ -845,11 +849,7 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                 padding: const EdgeInsets.all(16),
                 child: compact
                     ? Column(
-                        children: [
-                          controls,
-                          const SizedBox(height: 16),
-                          board,
-                        ],
+                        children: [controls, const SizedBox(height: 16), board],
                       )
                     : Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -860,8 +860,9 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                             child: Align(
                               alignment: Alignment.topCenter,
                               child: ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 720),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 720,
+                                ),
                                 child: board,
                               ),
                             ),
@@ -937,10 +938,9 @@ class _GridsetBoard extends StatelessWidget {
                                   clue.length == 0 ? '0' : '${clue.length}',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w800,
-                                    color:
-                                        variant == GridsetVariant.colored
-                                            ? palette[clue.color]
-                                            : const Color(0xFF17202A),
+                                    color: variant == GridsetVariant.colored
+                                        ? palette[clue.color]
+                                        : const Color(0xFF17202A),
                                     fontSize: puzzle.size >= 15 ? 8 : 11,
                                   ),
                                 ),
@@ -981,10 +981,9 @@ class _GridsetBoard extends StatelessWidget {
                                   clue.length == 0 ? '0' : '${clue.length}',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w800,
-                                    color:
-                                        variant == GridsetVariant.colored
-                                            ? palette[clue.color]
-                                            : const Color(0xFF17202A),
+                                    color: variant == GridsetVariant.colored
+                                        ? palette[clue.color]
+                                        : const Color(0xFF17202A),
                                     fontSize: puzzle.size >= 15 ? 8 : 11,
                                   ),
                                 ),
@@ -1040,7 +1039,7 @@ class _GridsetBoard extends StatelessWidget {
                     ),
                     if (obscured)
                       Container(
-                        color: const Color(0xFF17202A).withOpacity(0.92),
+                        color: const Color(0xFF17202A).withValues(alpha: 0.92),
                         alignment: Alignment.center,
                         child: const Text(
                           'Paused',

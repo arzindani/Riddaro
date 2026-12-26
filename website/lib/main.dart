@@ -110,27 +110,25 @@ class LandingPage extends StatelessWidget {
                     spacing: 18,
                     children: [
                       TextButton(
-                        onPressed: () =>
-                            Navigator.of(context).push<void>(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const _WebLegalPage(
-                                  title: 'Privacy Policy',
-                                  route: riddaroPrivacyLink,
-                                ),
-                              ),
+                        onPressed: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const _WebLegalPage(
+                              title: 'Privacy Policy',
+                              route: riddaroPrivacyLink,
                             ),
+                          ),
+                        ),
                         child: const Text('Privacy Policy'),
                       ),
                       TextButton(
-                        onPressed: () =>
-                            Navigator.of(context).push<void>(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const _WebLegalPage(
-                                  title: 'Terms of Service',
-                                  route: riddaroTermsLink,
-                                ),
-                              ),
+                        onPressed: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const _WebLegalPage(
+                              title: 'Terms of Service',
+                              route: riddaroTermsLink,
                             ),
+                          ),
+                        ),
                         child: const Text('Terms of Service'),
                       ),
                     ],
