@@ -31,9 +31,38 @@ jobs:
       - name: App analysis
         run: flutter analyze
         working-directory: app
-      - name: App tests
-        run: flutter test
+      - name: Global app tests
+        if: success() || failure()
+        shell: bash
+        run: set -o pipefail; mkdir -p test-results && flutter test --machine test/widget_test.dart | tee test-results/global.jsonl
         working-directory: app
+      - name: Snake tests
+        if: success() || failure()
+        shell: bash
+        run: set -o pipefail; mkdir -p test-results && flutter test --machine test/snake_test.dart | tee test-results/snake.jsonl
+        working-directory: app
+      - name: Gridset tests
+        if: success() || failure()
+        shell: bash
+        run: set -o pipefail; mkdir -p test-results && flutter test --machine test/gridset_test.dart | tee test-results/gridset.jsonl
+        working-directory: app
+      - name: Aerial Dogfight tests
+        if: success() || failure()
+        shell: bash
+        run: set -o pipefail; mkdir -p test-results && flutter test --machine test/aerial_test.dart | tee test-results/aerial-dogfight.jsonl
+        working-directory: app
+      - name: Skybound tests
+        if: success() || failure()
+        shell: bash
+        run: set -o pipefail; mkdir -p test-results && flutter test --machine test/flappy_test.dart | tee test-results/skybound.jsonl
+        working-directory: app
+      - name: Upload app test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: riddaro-app-test-reports
+          path: app/test-results
+          if-no-files-found: warn
       - name: App web build
         run: flutter build web --release
         working-directory: app
@@ -52,6 +81,14 @@ jobs:
       - name: Website web build
         run: flutter build web --release
         working-directory: website
+      - name: Upload web build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: riddaro-web-builds
+          path: |
+            app/build/web
+            website/build/web
 
   functions:
     name: Validate Firebase Functions

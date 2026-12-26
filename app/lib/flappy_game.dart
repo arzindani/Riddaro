@@ -67,6 +67,7 @@ class FlappyGameState {
 
     for (var i = 0; i < pipes.length; i++) {
       var pipe = pipes[i];
+      final previousX = pipe.x;
       pipe = FlappyPipe(
         x: pipe.x - 0.28 * dt,
         gapTop: pipe.gapTop,
@@ -81,7 +82,7 @@ class FlappyGameState {
       }
 
       pipes[i] = pipe;
-      if (pipe.x > 0.37 && pipe.x - 0.28 * dt <= 0.37) score++;
+      if (previousX > 0.37 && pipe.x <= 0.37) score++;
 
       if (pipe.x < 0.30 && pipe.x > 0.10) {
         if (birdY < pipe.gapTop || birdY > pipe.gapTop + pipe.gapSize) {

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class GuestSession {
@@ -27,7 +28,9 @@ class GuestSession {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString('progress_$gameId', _encodeProgress(progress));
 
-    final user = FirebaseAuth.instance.currentUser;
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
     if (user != null) {
       await FirebaseFirestore.instance
           .collection('users')
@@ -46,7 +49,9 @@ class GuestSession {
     final encoded = preferences.getString('progress_$gameId');
     if (encoded != null) return _decodeProgress(encoded);
 
-    final user = FirebaseAuth.instance.currentUser;
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
     if (user == null) return null;
     final snapshot = await FirebaseFirestore.instance
         .collection('users')

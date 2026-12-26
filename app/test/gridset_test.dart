@@ -1,0 +1,81 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:riddaro_app/gridset_game.dart';
+
+void main() {
+  test('generates deterministic boards and clues', () {
+    final date = DateTime.utc(2026, 12, 26);
+    final first = generateGridsetPuzzle(
+      date: date,
+      difficulty: GridsetDifficulty.medium,
+      variant: GridsetVariant.blackAndWhite,
+    );
+    final second = generateGridsetPuzzle(
+      date: date,
+      difficulty: GridsetDifficulty.medium,
+      variant: GridsetVariant.blackAndWhite,
+    );
+
+    expect(first.solution, second.solution);
+    expect(first.rowClues.length, 7);
+    expect(first.columnClues.length, 7);
+  });
+
+  test('colored clues preserve colored runs', () {
+    final puzzle = generateGridsetPuzzle(
+      date: DateTime.utc(2026, 12, 26),
+      difficulty: GridsetDifficulty.easy,
+      variant: GridsetVariant.colored,
+    );
+
+    expect(puzzle.solution.length, 25);
+    expect(puzzle.rowClues.length, 5);
+    var hasAdjacentColors = false;
+    for (var index = 0; index < puzzle.size; index++) {
+      final rows = List.generate(
+        puzzle.size,
+        (offset) => puzzle.solution[index * puzzle.size + offset],
+      );
+      final columns = List.generate(
+        puzzle.size,
+        (offset) => puzzle.solution[offset * puzzle.size + index],
+      );
+      for (final entry in [
+        (rows, puzzle.rowClues[index]),
+        (columns, puzzle.columnClues[index]),
+      ]) {
+        final values = entry.$1;
+        final expected = <(int, int)>[];
+        for (var i = 0; i < values.length;) {
+          final color = values[i];
+          if (color == 0) {
+            i++;
+            continue;
+          }
+          var end = i + 1;
+          while (end < values.length && values[end] == color) {
+            end++;
+          }
+          expected.add((end - i, color));
+          if (end < values.length && values[end] != 0) {
+            hasAdjacentColors = true;
+          }
+          i = end;
+        }
+        if (expected.isEmpty) expected.add((0, 0));
+        expect(
+          entry.$2.map((clue) => (clue.length, clue.color)).toList(),
+          expected,
+          reason: 'Solution line: $values',
+        );
+      }
+    }
+    expect(hasAdjacentColors, isTrue);
+  });
+
+  test('difficulty sizes increase with difficulty', () {
+    expect(GridsetDifficulty.easy.size, 5);
+    expect(GridsetDifficulty.medium.size, 7);
+    expect(GridsetDifficulty.hard.size, 10);
+    expect(GridsetDifficulty.expert.size, 15);
+  });
+}
