@@ -13,7 +13,7 @@ void main() {
 
     game.start();
     game.move(0.1, -0.1);
-    expect(game.player.x, greaterThan(0.5));
+    expect(game.player.x, greaterThan(0.22));
   });
 
   test('pause stops movement and firing', () {
@@ -88,5 +88,26 @@ void main() {
     expect(game.theme, SkystrikeTheme.arctic);
     expect(game.wingId, 'falcon');
     expect(game.hullId, 'bastion');
+  });
+
+  test('dogfight arena uses horizontal enemy entry', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.enemies.clear();
+    game.enemies.add(const SkystrikePoint(0.9, 0.55));
+
+    game.step(0.1);
+
+    expect(game.enemies.single.x, lessThan(0.9));
+    expect(game.enemies.single.y, closeTo(0.55, 0.02));
+  });
+
+  test('shots travel right across the dogfight arena', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.fire();
+    final initialX = game.shots.single.x;
+
+    game.step(0.1);
+
+    expect(game.shots.single.x, greaterThan(initialX));
   });
 }

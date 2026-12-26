@@ -9,6 +9,8 @@ enum SkystrikeTheme { dawn, dusk, arctic }
 
 enum SkystrikePartType { nose, hull, wings }
 
+enum SkystrikePilot { comet, ranger, ember }
+
 class SkystrikePart {
   const SkystrikePart({
     required this.id,
@@ -71,13 +73,15 @@ class SkystrikeGameState {
 
   final Random _random;
   SkystrikeTheme theme = SkystrikeTheme.dawn;
+  SkystrikePilot pilot = SkystrikePilot.comet;
   String noseId = 'kite';
   String wingId = 'kite';
   String hullId = 'kite';
 
-  SkystrikePoint player = const SkystrikePoint(0.5, 0.82);
+  SkystrikePoint player = const SkystrikePoint(0.22, 0.55);
   final List<SkystrikePoint> shots = [];
   final List<SkystrikePoint> enemies = [];
+  double elapsed = 0;
   int round = 1;
   int kills = 0;
   int score = 0;
@@ -91,9 +95,10 @@ class SkystrikeGameState {
   int get targetKills => 5 + round * 2;
 
   void reset() {
-    player = const SkystrikePoint(0.5, 0.82);
+    player = const SkystrikePoint(0.22, 0.55);
     shots.clear();
     enemies.clear();
+    elapsed = 0;
     round = 1;
     kills = 0;
     score = 0;
@@ -120,23 +125,24 @@ class SkystrikeGameState {
   void move(double dx, double dy) {
     if (!hasStarted || isPaused || isGameOver || isRoundCleared) return;
     player = SkystrikePoint(
-      (player.x + dx).clamp(0.05, 0.95),
-      (player.y + dy).clamp(0.12, 0.94),
+      (player.x + dx).clamp(0.08, 0.92),
+      (player.y + dy).clamp(0.16, 0.88),
     );
   }
 
   void fire() {
     if (!hasStarted || isPaused || isGameOver || isRoundCleared) return;
-    shots.add(SkystrikePoint(player.x, player.y - 0.03));
+    shots.add(SkystrikePoint(player.x + 0.055, player.y));
   }
 
   void step(double dt) {
     if (!hasStarted || isPaused || isGameOver || isRoundCleared) return;
+    elapsed += dt;
 
     for (var i = shots.length - 1; i >= 0; i--) {
       final shot = shots[i];
-      final moved = SkystrikePoint(shot.x, shot.y - 0.75 * dt);
-      if (moved.y < 0) {
+      final moved = SkystrikePoint(shot.x + 0.78 * dt, shot.y);
+      if (moved.x > 1.05) {
         shots.removeAt(i);
       } else {
         shots[i] = moved;
@@ -145,16 +151,16 @@ class SkystrikeGameState {
 
     final spawnChance = (0.24 + round * 0.08) * dt;
     if (_random.nextDouble() < spawnChance) {
-      enemies.add(SkystrikePoint(_random.nextDouble() * 0.9 + 0.05, -0.05));
+      enemies.add(SkystrikePoint(1.05, 0.18 + _random.nextDouble() * 0.62));
     }
 
     for (var i = enemies.length - 1; i >= 0; i--) {
       final enemy = enemies[i];
       final moved = SkystrikePoint(
-        enemy.x,
-        enemy.y + (0.12 + round * 0.018) * dt,
+        enemy.x - (0.12 + round * 0.018) * dt,
+        (enemy.y + sin(elapsed * 2.4 + i) * 0.002).clamp(0.16, 0.88),
       );
-      if (moved.y > 1.02) {
+      if (moved.x < -0.06) {
         enemies.removeAt(i);
         health = (health - 15).clamp(0, 100);
         if (health == 0) isGameOver = true;
@@ -165,7 +171,7 @@ class SkystrikeGameState {
 
     for (var shotIndex = shots.length - 1; shotIndex >= 0; shotIndex--) {
       for (var enemyIndex = enemies.length - 1; enemyIndex >= 0; enemyIndex--) {
-        if (_distance(shots[shotIndex], enemies[enemyIndex]) < 0.055) {
+        if (_distance(shots[shotIndex], enemies[enemyIndex]) < 0.075) {
           shots.removeAt(shotIndex);
           enemies.removeAt(enemyIndex);
           kills++;
@@ -245,6 +251,12 @@ class _SkystrikePageState extends State<SkystrikePage>
       unlocked = (preferences.getStringList('skystrike_unlocked') ?? ['kite'])
           .toSet();
       game.currency = preferences.getInt('skystrike_currency') ?? 0;
+      final pilotName =
+          preferences.getString('skystrike_pilot') ?? SkystrikePilot.comet.name;
+      game.pilot = SkystrikePilot.values.firstWhere(
+        (pilot) => pilot.name == pilotName,
+        orElse: () => SkystrikePilot.comet,
+      );
       final themeName =
           preferences.getString('skystrike_theme') ?? SkystrikeTheme.dawn.name;
       game.theme = SkystrikeTheme.values.firstWhere(
@@ -263,6 +275,7 @@ class _SkystrikePageState extends State<SkystrikePage>
     await preferences.setInt('skystrike_currency', game.currency);
     await preferences.setStringList('skystrike_unlocked', unlocked.toList());
     await preferences.setString('skystrike_theme', game.theme.name);
+    await preferences.setString('skystrike_pilot', game.pilot.name);
   }
 
   void _tick(Duration elapsed) {
@@ -349,7 +362,41 @@ class _SkystrikePageState extends State<SkystrikePage>
         child: Stack(
           children: [
             Positioned.fill(
-              child: CustomPaint(painter: SkystrikePainter(game: game)),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(
+                        'assets/skystrike/background.png',
+                        fit: BoxFit.cover,
+                      ),
+                      CustomPaint(painter: SkystrikePainter(game: game)),
+                      Positioned(
+                        left: game.player.x * constraints.maxWidth - 44,
+                        top: game.player.y * constraints.maxHeight - 36,
+                        width: 88,
+                        height: 73,
+                        child: Image.asset(_playerAsset()),
+                      ),
+                      for (final enemy in game.enemies)
+                        Positioned(
+                          left: enemy.x * constraints.maxWidth - 44,
+                          top: enemy.y * constraints.maxHeight - 36,
+                          width: 88,
+                          height: 73,
+                          child: Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
+                            child: Image.asset(
+                              'assets/skystrike/plane-red.png',
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
             Positioned(
               top: 12,
@@ -398,6 +445,14 @@ class _SkystrikePageState extends State<SkystrikePage>
                         () => game.move(-0.06, 0),
                       ),
                       _touchButton(
+                        Icons.arrow_upward_rounded,
+                        () => game.move(0, -0.06),
+                      ),
+                      _touchButton(
+                        Icons.arrow_downward_rounded,
+                        () => game.move(0, 0.06),
+                      ),
+                      _touchButton(
                         Icons.arrow_right_rounded,
                         () => game.move(0.06, 0),
                       ),
@@ -441,7 +496,7 @@ class _SkystrikePageState extends State<SkystrikePage>
           ),
           const SizedBox(height: 6),
           const Text(
-            'Destroy enough enemies to clear each round.',
+            'Dogfight left to right. Intercept enemy aces and clear each round.',
             style: TextStyle(color: Color(0xFF425B63)),
           ),
           const SizedBox(height: 14),
@@ -520,6 +575,14 @@ class _SkystrikePageState extends State<SkystrikePage>
     );
   }
 
+  String _playerAsset() {
+    return switch (game.pilot) {
+      SkystrikePilot.comet => 'assets/skystrike/plane-blue.png',
+      SkystrikePilot.ranger => 'assets/skystrike/plane-green.png',
+      SkystrikePilot.ember => 'assets/skystrike/plane-yellow.png',
+    };
+  }
+
   void _showControls() {
     showModalBottomSheet<void>(
       context: context,
@@ -535,9 +598,9 @@ class _SkystrikePageState extends State<SkystrikePage>
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               ),
               SizedBox(height: 12),
-              Text('Keyboard: Arrow keys or WASD to move, C or Space to fire'),
+              Text('Keyboard: Arrows/WASD to move, C or Space to fire'),
               SizedBox(height: 8),
-              Text('Touch: Use the left, right, and Fire buttons'),
+              Text('Touch: Use directional and Fire buttons'),
             ],
           ),
         ),
@@ -568,6 +631,29 @@ class _SkystrikePageState extends State<SkystrikePage>
                   ),
                   Text('Credits ${game.currency}'),
                   const SizedBox(height: 16),
+                  const Text(
+                    'Pilot',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    children: SkystrikePilot.values.map((pilot) {
+                      final label = switch (pilot) {
+                        SkystrikePilot.comet => 'Comet',
+                        SkystrikePilot.ranger => 'Ranger',
+                        SkystrikePilot.ember => 'Ember',
+                      };
+                      return ChoiceChip(
+                        label: Text(label),
+                        selected: game.pilot == pilot,
+                        onSelected: (_) => setSheetState(() {
+                          setState(() => game.pilot = pilot);
+                          _saveProgress();
+                        }),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
                   const Text(
                     'Theme',
                     style: TextStyle(fontWeight: FontWeight.w800),
@@ -681,49 +767,30 @@ class SkystrikePainter extends CustomPainter {
         Color(0xFFDCEFF4),
       ],
     };
-    canvas.drawRect(Offset.zero & size, Paint()..color = themeColors[0]);
-
-    for (var i = 0; i < 7; i++) {
-      final y = ((i * 0.18 + 0.05) * size.height) % size.height;
+    for (var i = 0; i < 9; i++) {
+      final y = ((i * 0.13 + 0.04) * size.height) % size.height;
+      final start = ((game.elapsed * 0.22 + i * 0.11) % 1.0) * size.width;
       canvas.drawLine(
-        Offset(0, y),
-        Offset(size.width, y),
+        Offset(start, y),
+        Offset((start + size.width * 0.12) % size.width, y),
         Paint()
-          ..color = themeColors[1].withValues(alpha: 0.15)
-          ..strokeWidth = 1,
-      );
-    }
-
-    for (final enemy in game.enemies) {
-      final center = Offset(enemy.x * size.width, enemy.y * size.height);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: center, width: 28, height: 18),
-          const Radius.circular(7),
-        ),
-        Paint()..color = const Color(0xFFD18A70),
+          ..color = themeColors[2].withValues(alpha: 0.32)
+          ..strokeWidth = 2,
       );
     }
 
     for (final shot in game.shots) {
-      canvas.drawCircle(
-        Offset(shot.x * size.width, shot.y * size.height),
-        4,
-        Paint()..color = themeColors[2],
+      final x = shot.x * size.width;
+      final y = shot.y * size.height;
+      canvas.drawLine(
+        Offset(x - 10, y),
+        Offset(x + 4, y),
+        Paint()
+          ..color = themeColors[2]
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round,
       );
     }
-
-    final player = Offset(
-      game.player.x * size.width,
-      game.player.y * size.height,
-    );
-    final path = Path()
-      ..moveTo(player.dx, player.dy - 22)
-      ..lineTo(player.dx - 26, player.dy + 18)
-      ..lineTo(player.dx, player.dy + 9)
-      ..lineTo(player.dx + 26, player.dy + 18)
-      ..close();
-    canvas.drawPath(path, Paint()..color = themeColors[1]);
   }
 
   @override

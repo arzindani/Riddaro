@@ -416,7 +416,9 @@ void main() {
 
     expect(find.byType(SkystrikePage), findsOneWidget);
     expect(
-      find.text('Destroy enough enemies to clear each round.'),
+      find.text(
+        'Dogfight left to right. Intercept enemy aces and clear each round.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Arrows or W A S D'), findsOneWidget);
