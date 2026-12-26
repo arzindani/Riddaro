@@ -62,6 +62,14 @@ jobs:
           name: riddaro-app-test-reports
           path: app/test-results
           if-no-files-found: warn
+      - name: Upload web build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: riddaro-web-builds
+          path: |
+            app/build/web
+            website/build/web
       - name: App web build
         run: flutter build web --release
         working-directory: app

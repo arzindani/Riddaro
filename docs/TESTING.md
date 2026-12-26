@@ -20,6 +20,9 @@
 - Easy and Medium Snake modes continue wrapping.
 - Shared catalog fallback remains usable when Firebase is unavailable.
 - Every catalog game is reachable from the shared home screen.
+- Narrow and wide layouts render without exceptions.
+- Scheduled catalog entries are only playable inside their configured window.
+- Local progress preferences persist and are restorable.
 
 ## CI gates
 

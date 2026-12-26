@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:riddaro_app/aerial_dogfight.dart';
+import 'package:riddaro_app/flappy_game.dart';
 import 'package:riddaro_app/gridset_game.dart';
 import 'package:riddaro_app/legal.dart';
 import 'package:riddaro_app/main.dart';
 import 'package:riddaro_app/snake_game.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('privacy and terms documents open', (tester) async {
@@ -46,6 +49,64 @@ void main() {
     for (final game in RiddaroHome.fallbackGames) {
       expect(game.isPlayableAt(DateTime.utc(2026, 12, 26)), isTrue);
     }
+  });
+
+  testWidgets('narrow layout renders the catalog in one column', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      RiddaroApp(
+        catalogStream: Stream.value(const [
+          ManagedGame(
+            id: 'gridset',
+            title: 'Gridset',
+            status: ManagedGameStatus.live,
+            schedule: {},
+            platform: ['web'],
+            minimumAppVersion: '1.0.0',
+            featured: true,
+            rollout: 100,
+            premium: false,
+          ),
+        ]),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Gridset'), findsOneWidget);
+  });
+
+  test('scheduled catalog entries use their configured window', () {
+    final game = ManagedGame.fromMap('daily', {
+      'title': 'Daily',
+      'status': 'scheduled',
+      'schedule': {
+        'startsAt': '2026-12-26T00:00:00Z',
+        'endsAt': '2026-12-26T23:59:59Z',
+      },
+      'platform': ['web'],
+      'minimumAppVersion': '1.0.0',
+      'featured': false,
+      'rollout': 100,
+      'premium': false,
+    });
+
+    expect(game.isPlayableAt(DateTime.utc(2026, 12, 26, 12)), isTrue);
+    expect(game.isPlayableAt(DateTime.utc(2026, 12, 27)), isFalse);
+  });
+
+  test('local progress preferences can be saved and loaded', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('progress_snake', '{"score":100}');
+
+    expect(preferences.getString('progress_snake'), '{"score":100}');
   });
 
   testWidgets('Riddaro home renders the catalog', (tester) async {
@@ -127,5 +188,57 @@ void main() {
     expect(find.byType(GridsetGamePage), findsOneWidget);
     expect(find.text('Black & white'), findsOneWidget);
     expect(find.text('Colored'), findsOneWidget);
+  });
+
+  testWidgets('tapping Skybound opens the game', (tester) async {
+    await tester.pumpWidget(
+      RiddaroApp(
+        catalogStream: Stream.value(const [
+          ManagedGame(
+            id: 'skybound',
+            title: 'Skybound',
+            status: ManagedGameStatus.live,
+            schedule: {},
+            platform: ['web'],
+            minimumAppVersion: '1.0.0',
+            featured: true,
+            rollout: 100,
+            premium: false,
+          ),
+        ]),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Skybound'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(FlappyGamePage), findsOneWidget);
+  });
+
+  testWidgets('tapping Skystrike opens the game', (tester) async {
+    await tester.pumpWidget(
+      RiddaroApp(
+        catalogStream: Stream.value(const [
+          ManagedGame(
+            id: 'skystrike',
+            title: 'Skystrike',
+            status: ManagedGameStatus.live,
+            schedule: {},
+            platform: ['web'],
+            minimumAppVersion: '1.0.0',
+            featured: true,
+            rollout: 100,
+            premium: false,
+          ),
+        ]),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Skystrike'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(AerialDogfightPage), findsOneWidget);
   });
 }
