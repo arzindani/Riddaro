@@ -1,11 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:riddaro_app/aerial_dogfight.dart';
+import 'package:riddaro_app/nova_squadron.dart';
 
 void main() {
   test('waits for explicit start', () {
-    final game = AerialGameState(random: Random(1));
+    final game = NovaGameState(random: Random(1));
 
     game.step(0.016);
 
@@ -19,7 +19,7 @@ void main() {
   });
 
   test('pause stops movement and controls', () {
-    final game = AerialGameState(random: Random(1));
+    final game = NovaGameState(random: Random(1));
     game.start();
     game.togglePause();
     final player = game.player;
@@ -33,7 +33,7 @@ void main() {
   });
 
   test('shots destroy enemies and increase score', () {
-    final game = AerialGameState(random: Random(1))..start();
+    final game = NovaGameState(random: Random(1))..start();
     game.fire('cannon');
     game.enemies.add(const AerialPoint(0.5, 0.75));
 
@@ -46,7 +46,7 @@ void main() {
   });
 
   test('enemy collisions deplete health and end the game', () {
-    final game = AerialGameState(random: Random(1))..start();
+    final game = NovaGameState(random: Random(1))..start();
     for (var hit = 1; hit <= 5; hit++) {
       game.enemies.add(game.player);
       game.step(0.016);
@@ -59,7 +59,7 @@ void main() {
   });
 
   test('reset restores initial state', () {
-    final game = AerialGameState(random: Random(1));
+    final game = NovaGameState(random: Random(1));
     game.start();
     game.score = 500;
     game.health = 20;
@@ -75,7 +75,7 @@ void main() {
   });
 
   test('nitro boost requires full charge and active start', () {
-    final game = AerialGameState(random: Random(1));
+    final game = NovaGameState(random: Random(1));
     final initialY = game.player.y;
     game.nitro = 1;
 
@@ -89,7 +89,7 @@ void main() {
   });
 
   test('movement stays inside screen boundaries', () {
-    final game = AerialGameState(random: Random(1))..start();
+    final game = NovaGameState(random: Random(1))..start();
 
     game.move(-10, -10);
     expect(game.player.x, 0.05);
@@ -101,7 +101,7 @@ void main() {
   });
 
   test('missile shots use the missile movement offset', () {
-    final game = AerialGameState(random: Random(1))..start();
+    final game = NovaGameState(random: Random(1))..start();
 
     game.fire('missile');
 

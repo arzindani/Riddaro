@@ -4,7 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
-import 'aerial_dogfight.dart';
+import 'nova_squadron.dart';
+import 'skystrike.dart';
 import 'flappy_game.dart';
 import 'snake_game.dart';
 import 'gridset_game.dart';
@@ -148,6 +149,18 @@ class RiddaroHome extends StatelessWidget {
       description: 'Shape the board. Find the pattern.',
     ),
     ManagedGame(
+      id: 'nova-squadron',
+      title: 'Nova Squadron',
+      status: ManagedGameStatus.live,
+      schedule: {},
+      platform: ['android', 'ios', 'web', 'windows', 'macos', 'linux'],
+      minimumAppVersion: '1.0.0',
+      featured: true,
+      rollout: 100,
+      premium: false,
+      description: 'Form up. Clear the swarm.',
+    ),
+    ManagedGame(
       id: 'skystrike',
       title: 'Skystrike',
       status: ManagedGameStatus.live,
@@ -157,7 +170,7 @@ class RiddaroHome extends StatelessWidget {
       featured: true,
       rollout: 100,
       premium: false,
-      description: 'Climb. Strike. Outfly.',
+      description: 'Build. Adapt. Outfly.',
     ),
     ManagedGame(
       id: 'skybound',
@@ -696,9 +709,13 @@ class RiddaroHome extends StatelessWidget {
 
   void _openGame(BuildContext context, ManagedGame game) {
     final id = game.id.toLowerCase();
-    if (id == 'skystrike' || game.title.toLowerCase() == 'skystrike') {
+    if (id == 'nova-squadron' || game.title.toLowerCase() == 'nova squadron') {
       Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(builder: (_) => const AerialDogfightPage()),
+        MaterialPageRoute<void>(builder: (_) => const NovaSquadronPage()),
+      );
+    } else if (id == 'skystrike' || game.title.toLowerCase() == 'skystrike') {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const SkystrikePage()),
       );
     } else if (id == 'skybound' || game.title.toLowerCase() == 'skybound') {
       Navigator.of(context).push<void>(

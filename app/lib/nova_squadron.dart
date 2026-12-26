@@ -12,10 +12,14 @@ class AerialPoint {
   final double y;
 }
 
-class AerialGameState {
-  AerialGameState({Random? random}) : _random = random ?? Random();
+enum NovaTheme { solar, nebula, frost }
+
+class NovaGameState {
+  NovaGameState({Random? random, this.theme = NovaTheme.solar})
+    : _random = random ?? Random();
 
   final Random _random;
+  NovaTheme theme;
   AerialPoint player = const AerialPoint(0.5, 0.82);
   final List<AerialPoint> playerShots = [];
   final List<AerialPoint> enemies = [];
@@ -143,16 +147,16 @@ class AerialGameState {
   }
 }
 
-class AerialDogfightPage extends StatefulWidget {
-  const AerialDogfightPage({super.key});
+class NovaSquadronPage extends StatefulWidget {
+  const NovaSquadronPage({super.key});
 
   @override
-  State<AerialDogfightPage> createState() => _AerialDogfightPageState();
+  State<NovaSquadronPage> createState() => _NovaSquadronPageState();
 }
 
-class _AerialDogfightPageState extends State<AerialDogfightPage>
+class _NovaSquadronPageState extends State<NovaSquadronPage>
     with SingleTickerProviderStateMixin {
-  late final AerialGameState game;
+  late final NovaGameState game;
   late final Ticker ticker;
   Duration? previousTick;
   int bestScore = 0;
@@ -161,7 +165,7 @@ class _AerialDogfightPageState extends State<AerialDogfightPage>
   @override
   void initState() {
     super.initState();
-    game = AerialGameState();
+    game = NovaGameState();
     game.reset();
     ticker = createTicker(_tick);
     ticker.start();
@@ -236,7 +240,7 @@ class _AerialDogfightPageState extends State<AerialDogfightPage>
     return Scaffold(
       backgroundColor: const Color(0xFFF7F2E8),
       appBar: AppBar(
-        title: const Text('Fright Flight'),
+        title: const Text('Nova Squadron'),
         backgroundColor: const Color(0xFFF7F2E8),
         foregroundColor: const Color(0xFF17202A),
         actions: [
@@ -267,7 +271,7 @@ class _AerialDogfightPageState extends State<AerialDogfightPage>
         child: Stack(
           children: [
             Positioned.fill(
-              child: CustomPaint(painter: AerialBoardPainter(game: game)),
+              child: CustomPaint(painter: NovaBoardPainter(game: game)),
             ),
             if (!game.hasStarted)
               Center(
@@ -292,6 +296,10 @@ class _AerialDogfightPageState extends State<AerialDogfightPage>
                     runSpacing: 8,
                     alignment: WrapAlignment.center,
                     children: [
+                      _directionButton(Icons.arrow_back_rounded, -0.055, 0),
+                      _directionButton(Icons.arrow_upward_rounded, 0, -0.055),
+                      _directionButton(Icons.arrow_downward_rounded, 0, 0.055),
+                      _directionButton(Icons.arrow_forward_rounded, 0.055, 0),
                       _weaponButton('Mine', 'mine', Icons.blur_circular),
                       _weaponButton('Missile', 'missile', Icons.rocket_launch),
                       _weaponButton('Cannon', 'cannon', Icons.my_location),
@@ -310,6 +318,17 @@ class _AerialDogfightPageState extends State<AerialDogfightPage>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _directionButton(IconData icon, double dx, double dy) {
+    return IconButton.filled(
+      onPressed: () => setState(() => game.move(dx, dy)),
+      icon: Icon(icon),
+      style: IconButton.styleFrom(
+        backgroundColor: const Color(0xFF356B64),
+        foregroundColor: Colors.white,
       ),
     );
   }
@@ -393,10 +412,10 @@ class _AerialDogfightPageState extends State<AerialDogfightPage>
   }
 }
 
-class AerialBoardPainter extends CustomPainter {
-  const AerialBoardPainter({required this.game});
+class NovaBoardPainter extends CustomPainter {
+  const NovaBoardPainter({required this.game});
 
-  final AerialGameState game;
+  final NovaGameState game;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -453,5 +472,5 @@ class AerialBoardPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(AerialBoardPainter oldDelegate) => true;
+  bool shouldRepaint(NovaBoardPainter oldDelegate) => true;
 }

@@ -1,0 +1,664 @@
+import 'dart:math';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+enum SkystrikeTheme { dawn, dusk, arctic }
+
+enum SkystrikePartType { nose, hull, wings }
+
+class SkystrikePart {
+  const SkystrikePart({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.cost,
+    required this.speed,
+    required this.health,
+    required this.damage,
+  });
+
+  final String id;
+  final String name;
+  final SkystrikePartType type;
+  final int cost;
+  final double speed;
+  final int health;
+  final double damage;
+}
+
+const skystrikeParts = [
+  SkystrikePart(
+    id: 'kite',
+    name: 'Kite Nose',
+    type: SkystrikePartType.nose,
+    cost: 0,
+    speed: 0,
+    health: 0,
+    damage: 0.08,
+  ),
+  SkystrikePart(
+    id: 'falcon',
+    name: 'Falcon Wings',
+    type: SkystrikePartType.wings,
+    cost: 40,
+    speed: 0.10,
+    health: 0,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'bastion',
+    name: 'Bastion Hull',
+    type: SkystrikePartType.hull,
+    cost: 60,
+    speed: 0,
+    health: 25,
+    damage: 0,
+  ),
+];
+
+class SkystrikePoint {
+  const SkystrikePoint(this.x, this.y);
+
+  final double x;
+  final double y;
+}
+
+class SkystrikeGameState {
+  SkystrikeGameState({Random? random}) : _random = random ?? Random();
+
+  final Random _random;
+  SkystrikeTheme theme = SkystrikeTheme.dawn;
+  String noseId = 'kite';
+  String wingId = 'kite';
+  String hullId = 'kite';
+
+  SkystrikePoint player = const SkystrikePoint(0.5, 0.82);
+  final List<SkystrikePoint> shots = [];
+  final List<SkystrikePoint> enemies = [];
+  int round = 1;
+  int kills = 0;
+  int score = 0;
+  int currency = 0;
+  int health = 100;
+  bool hasStarted = false;
+  bool isPaused = false;
+  bool isGameOver = false;
+  bool isRoundCleared = false;
+
+  int get targetKills => 5 + round * 2;
+
+  void reset() {
+    player = const SkystrikePoint(0.5, 0.82);
+    shots.clear();
+    enemies.clear();
+    round = 1;
+    kills = 0;
+    score = 0;
+    health = 100;
+    hasStarted = false;
+    isPaused = false;
+    isGameOver = false;
+    isRoundCleared = false;
+  }
+
+  void start() {
+    if (!isGameOver && !isRoundCleared) {
+      hasStarted = true;
+      isPaused = false;
+    }
+  }
+
+  void togglePause() {
+    if (hasStarted && !isGameOver && !isRoundCleared) {
+      isPaused = !isPaused;
+    }
+  }
+
+  void move(double dx, double dy) {
+    if (!hasStarted || isPaused || isGameOver || isRoundCleared) return;
+    player = SkystrikePoint(
+      (player.x + dx).clamp(0.05, 0.95),
+      (player.y + dy).clamp(0.12, 0.94),
+    );
+  }
+
+  void fire() {
+    if (!hasStarted || isPaused || isGameOver || isRoundCleared) return;
+    shots.add(SkystrikePoint(player.x, player.y - 0.03));
+  }
+
+  void step(double dt) {
+    if (!hasStarted || isPaused || isGameOver || isRoundCleared) return;
+
+    for (var i = shots.length - 1; i >= 0; i--) {
+      final shot = shots[i];
+      final moved = SkystrikePoint(shot.x, shot.y - 0.75 * dt);
+      if (moved.y < 0) {
+        shots.removeAt(i);
+      } else {
+        shots[i] = moved;
+      }
+    }
+
+    final spawnChance = (0.24 + round * 0.08) * dt;
+    if (_random.nextDouble() < spawnChance) {
+      enemies.add(SkystrikePoint(_random.nextDouble() * 0.9 + 0.05, -0.05));
+    }
+
+    for (var i = enemies.length - 1; i >= 0; i--) {
+      final enemy = enemies[i];
+      final moved = SkystrikePoint(
+        enemy.x,
+        enemy.y + (0.12 + round * 0.018) * dt,
+      );
+      if (moved.y > 1.02) {
+        enemies.removeAt(i);
+        health = (health - 15).clamp(0, 100);
+        if (health == 0) isGameOver = true;
+      } else {
+        enemies[i] = moved;
+      }
+    }
+
+    for (var shotIndex = shots.length - 1; shotIndex >= 0; shotIndex--) {
+      for (var enemyIndex = enemies.length - 1; enemyIndex >= 0; enemyIndex--) {
+        if (_distance(shots[shotIndex], enemies[enemyIndex]) < 0.055) {
+          shots.removeAt(shotIndex);
+          enemies.removeAt(enemyIndex);
+          kills++;
+          score += 100 * round;
+          break;
+        }
+      }
+      if (kills >= targetKills) {
+        clearRound();
+        break;
+      }
+    }
+
+    for (final enemy in List<SkystrikePoint>.from(enemies)) {
+      if (_distance(enemy, player) < 0.06) {
+        enemies.remove(enemy);
+        health = (health - 20).clamp(0, 100);
+        if (health == 0) isGameOver = true;
+      }
+    }
+  }
+
+  void clearRound() {
+    isRoundCleared = true;
+    hasStarted = true;
+    shots.clear();
+    enemies.clear();
+    final reward = 20 + round * 10;
+    currency += reward;
+  }
+
+  void startNextRound() {
+    if (!isRoundCleared) return;
+    round++;
+    kills = 0;
+    isRoundCleared = false;
+    hasStarted = true;
+    isPaused = false;
+  }
+
+  double _distance(SkystrikePoint a, SkystrikePoint b) {
+    final dx = a.x - b.x;
+    final dy = a.y - b.y;
+    return sqrt(dx * dx + dy * dy);
+  }
+}
+
+class SkystrikePage extends StatefulWidget {
+  const SkystrikePage({super.key});
+
+  @override
+  State<SkystrikePage> createState() => _SkystrikePageState();
+}
+
+class _SkystrikePageState extends State<SkystrikePage>
+    with SingleTickerProviderStateMixin {
+  late final SkystrikeGameState game;
+  late final Ticker ticker;
+  Duration? previousTick;
+  final FocusNode focusNode = FocusNode();
+  Set<String> unlocked = {'kite'};
+  int bestScore = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    game = SkystrikeGameState();
+    ticker = createTicker(_tick)..start();
+    _loadProgress();
+  }
+
+  Future<void> _loadProgress() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      bestScore = preferences.getInt('skystrike_best_score') ?? 0;
+      unlocked = (preferences.getStringList('skystrike_unlocked') ?? ['kite'])
+          .toSet();
+      game.currency = preferences.getInt('skystrike_currency') ?? 0;
+      final themeName =
+          preferences.getString('skystrike_theme') ?? SkystrikeTheme.dawn.name;
+      game.theme = SkystrikeTheme.values.firstWhere(
+        (theme) => theme.name == themeName,
+        orElse: () => SkystrikeTheme.dawn,
+      );
+    });
+  }
+
+  Future<void> _saveProgress() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (game.score > bestScore) {
+      bestScore = game.score;
+      await preferences.setInt('skystrike_best_score', bestScore);
+    }
+    await preferences.setInt('skystrike_currency', game.currency);
+    await preferences.setStringList('skystrike_unlocked', unlocked.toList());
+    await preferences.setString('skystrike_theme', game.theme.name);
+  }
+
+  void _tick(Duration elapsed) {
+    if (!mounted) return;
+    if (previousTick == null) {
+      previousTick = elapsed;
+      return;
+    }
+    final dt = ((elapsed - previousTick!).inMicroseconds / 1000000)
+        .clamp(0.0, 0.034)
+        .toDouble();
+    previousTick = elapsed;
+    setState(() {
+      game.step(dt);
+      if (game.isRoundCleared || game.isGameOver) _saveProgress();
+    });
+  }
+
+  void _handleKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return;
+    if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
+        event.logicalKey == LogicalKeyboardKey.keyA) {
+      setState(() => game.move(-0.055, 0));
+    } else if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
+        event.logicalKey == LogicalKeyboardKey.keyD) {
+      setState(() => game.move(0.055, 0));
+    } else if (event.logicalKey == LogicalKeyboardKey.arrowUp ||
+        event.logicalKey == LogicalKeyboardKey.keyW) {
+      setState(() => game.move(0, -0.055));
+    } else if (event.logicalKey == LogicalKeyboardKey.arrowDown ||
+        event.logicalKey == LogicalKeyboardKey.keyS) {
+      setState(() => game.move(0, 0.055));
+    } else if (event.logicalKey == LogicalKeyboardKey.keyC ||
+        event.logicalKey == LogicalKeyboardKey.space) {
+      setState(game.fire);
+    }
+  }
+
+  @override
+  void dispose() {
+    ticker.dispose();
+    focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF10212B),
+      appBar: AppBar(
+        title: const Text('Skystrike'),
+        backgroundColor: const Color(0xFF10212B),
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: 'Controls',
+            onPressed: _showControls,
+            icon: const Icon(Icons.keyboard_rounded),
+          ),
+          IconButton(
+            tooltip: 'Stats and loadout',
+            onPressed: _showStats,
+            icon: const Icon(Icons.tune_rounded),
+          ),
+          IconButton(
+            tooltip: 'Pause',
+            onPressed: game.hasStarted
+                ? () => setState(game.togglePause)
+                : null,
+            icon: Icon(
+              game.isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+            ),
+          ),
+        ],
+      ),
+      body: KeyboardListener(
+        focusNode: focusNode,
+        autofocus: true,
+        onKeyEvent: _handleKey,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(painter: SkystrikePainter(game: game)),
+            ),
+            Positioned(
+              top: 12,
+              left: 12,
+              child: _hud(
+                'Round ${game.round}',
+                '${game.kills}/${game.targetKills}',
+              ),
+            ),
+            Positioned(
+              top: 12,
+              right: 12,
+              child: _hud('${game.health} HP', '${game.currency} credits'),
+            ),
+            if (!game.hasStarted)
+              _overlay(
+                'Ready for Skystrike?',
+                'Start round',
+                () => setState(game.start),
+              ),
+            if (game.isPaused)
+              _overlay('Paused', 'Resume', () => setState(game.togglePause)),
+            if (game.isRoundCleared)
+              _overlay(
+                'Round ${game.round} clear!',
+                'Next round',
+                () => setState(() {
+                  game.startNextRound();
+                  _saveProgress();
+                }),
+              ),
+            if (game.isGameOver)
+              _overlay(
+                'Flight ended',
+                'Fly again',
+                () => setState(() {
+                  game.reset();
+                  _saveProgress();
+                }),
+              ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _touchButton(
+                        Icons.arrow_left_rounded,
+                        () => game.move(-0.06, 0),
+                      ),
+                      _touchButton(
+                        Icons.arrow_right_rounded,
+                        () => game.move(0.06, 0),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton.icon(
+                        onPressed: game.fire,
+                        icon: const Icon(Icons.my_location),
+                        label: const Text('Fire'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _hud(String title, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: const Color(0xCC10212B),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(value, style: const TextStyle(color: Color(0xFFBFD7D2))),
+        ],
+      ),
+    );
+  }
+
+  Widget _touchButton(IconData icon, VoidCallback action) {
+    return IconButton.filled(
+      onPressed: () => setState(action),
+      icon: Icon(icon),
+      style: IconButton.styleFrom(
+        backgroundColor: const Color(0xFF356B64),
+        foregroundColor: Colors.white,
+      ),
+    );
+  }
+
+  Widget _overlay(String title, String action, VoidCallback onAction) {
+    return Center(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 300),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF7F2E8),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: onAction, child: Text(action)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showControls() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => const SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Controls',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              ),
+              SizedBox(height: 12),
+              Text('Keyboard: Arrow keys or WASD to move, C or Space to fire'),
+              SizedBox(height: 8),
+              Text('Touch: Use the left, right, and Fire buttons'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showStats() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Loadout and stats',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Round ${game.round}  •  Score ${game.score}  •  Best $bestScore',
+                  ),
+                  Text('Credits ${game.currency}'),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Theme',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    children: SkystrikeTheme.values.map((theme) {
+                      return ChoiceChip(
+                        label: Text(theme.name),
+                        selected: game.theme == theme,
+                        onSelected: (_) => setSheetState(() {
+                          setState(() => game.theme = theme);
+                          _saveProgress();
+                        }),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Parts',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  for (final part in skystrikeParts)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(part.name),
+                      subtitle: Text(
+                        '+${part.health} hull  +${part.speed.toStringAsFixed(2)} speed  +${part.damage.toStringAsFixed(2)} damage',
+                      ),
+                      trailing: unlocked.contains(part.id)
+                          ? const Text('Owned')
+                          : Text('${part.cost}'),
+                      onTap: unlocked.contains(part.id)
+                          ? null
+                          : () {
+                              if (game.currency < part.cost) return;
+                              setSheetState(() {
+                                setState(() {
+                                  game.currency -= part.cost;
+                                  unlocked.add(part.id);
+                                  if (part.type == SkystrikePartType.nose) {
+                                    game.noseId = part.id;
+                                  }
+                                  if (part.type == SkystrikePartType.wings) {
+                                    game.wingId = part.id;
+                                  }
+                                  if (part.type == SkystrikePartType.hull) {
+                                    game.hullId = part.id;
+                                  }
+                                });
+                                _saveProgress();
+                              });
+                            },
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SkystrikePainter extends CustomPainter {
+  const SkystrikePainter({required this.game});
+
+  final SkystrikeGameState game;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final themeColors = switch (game.theme) {
+      SkystrikeTheme.dawn => const [
+        Color(0xFF10212B),
+        Color(0xFF356B64),
+        Color(0xFFD2B36B),
+      ],
+      SkystrikeTheme.dusk => const [
+        Color(0xFF241B35),
+        Color(0xFF6D3F67),
+        Color(0xFFE39A6A),
+      ],
+      SkystrikeTheme.arctic => const [
+        Color(0xFF17324D),
+        Color(0xFF72A7C8),
+        Color(0xFFDCEFF4),
+      ],
+    };
+    canvas.drawRect(Offset.zero & size, Paint()..color = themeColors[0]);
+
+    for (var i = 0; i < 7; i++) {
+      final y = ((i * 0.18 + 0.05) * size.height) % size.height;
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        Paint()
+          ..color = themeColors[1].withValues(alpha: 0.15)
+          ..strokeWidth = 1,
+      );
+    }
+
+    for (final enemy in game.enemies) {
+      final center = Offset(enemy.x * size.width, enemy.y * size.height);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: center, width: 28, height: 18),
+          const Radius.circular(7),
+        ),
+        Paint()..color = const Color(0xFFD18A70),
+      );
+    }
+
+    for (final shot in game.shots) {
+      canvas.drawCircle(
+        Offset(shot.x * size.width, shot.y * size.height),
+        4,
+        Paint()..color = themeColors[2],
+      );
+    }
+
+    final player = Offset(
+      game.player.x * size.width,
+      game.player.y * size.height,
+    );
+    final path = Path()
+      ..moveTo(player.dx, player.dy - 22)
+      ..lineTo(player.dx - 26, player.dy + 18)
+      ..lineTo(player.dx, player.dy + 9)
+      ..lineTo(player.dx + 26, player.dy + 18)
+      ..close();
+    canvas.drawPath(path, Paint()..color = themeColors[1]);
+  }
+
+  @override
+  bool shouldRepaint(SkystrikePainter oldDelegate) => true;
+}

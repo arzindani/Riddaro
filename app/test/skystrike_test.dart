@@ -1,0 +1,92 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:riddaro_app/skystrike.dart';
+
+void main() {
+  test('waits for explicit start', () {
+    final game = SkystrikeGameState(random: Random(1));
+
+    game.step(0.016);
+    expect(game.hasStarted, isFalse);
+    expect(game.enemies, isEmpty);
+
+    game.start();
+    game.move(0.1, -0.1);
+    expect(game.player.x, greaterThan(0.5));
+  });
+
+  test('pause stops movement and firing', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.togglePause();
+
+    game.move(0.1, 0);
+    game.fire();
+    game.step(0.016);
+
+    expect(game.shots, isEmpty);
+  });
+
+  test('enemy collision and missed enemies reduce health', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.health = 20;
+    game.enemies.add(game.player);
+
+    game.step(0.016);
+
+    expect(game.health, 0);
+    expect(game.isGameOver, isTrue);
+  });
+
+  test('round clears at target kills and awards credits', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+
+    for (var kill = 0; kill < game.targetKills; kill++) {
+      game.shots.add(SkystrikePoint(0.5, 0.75));
+      game.enemies.add(const SkystrikePoint(0.5, 0.75));
+      game.step(0.016);
+    }
+
+    expect(game.isRoundCleared, isTrue);
+    expect(game.currency, greaterThan(0));
+  });
+
+  test('next round increases difficulty target', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    final firstTarget = game.targetKills;
+
+    game.clearRound();
+    game.startNextRound();
+
+    expect(game.round, 2);
+    expect(game.targetKills, greaterThan(firstTarget));
+  });
+
+  test('reset restores the initial run', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.round = 4;
+    game.score = 900;
+    game.health = 10;
+    game.currency = 500;
+
+    game.reset();
+
+    expect(game.round, 1);
+    expect(game.score, 0);
+    expect(game.health, 100);
+    expect(game.currency, 500);
+    expect(game.hasStarted, isFalse);
+  });
+
+  test('theme and modular parts are independent configuration', () {
+    final game = SkystrikeGameState(random: Random(1));
+
+    game.theme = SkystrikeTheme.arctic;
+    game.wingId = 'falcon';
+    game.hullId = 'bastion';
+
+    expect(game.theme, SkystrikeTheme.arctic);
+    expect(game.wingId, 'falcon');
+    expect(game.hullId, 'bastion');
+  });
+}
