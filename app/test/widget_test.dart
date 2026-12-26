@@ -355,6 +355,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(FlappyGamePage), findsOneWidget);
+    expect(find.byType(SkyboundMark), findsOneWidget);
     expect(
       find.text('Thread the glider through every opening.'),
       findsOneWidget,
