@@ -260,6 +260,16 @@ void main() {
     await tester.pump();
     expect(find.bySemanticsLabel('Row 1, column 2, empty'), findsOneWidget);
 
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getKeys().any((key) => key.startsWith('gridset_daily_')),
+      isTrue,
+    );
+
+    await tester.tap(find.text('Archive'));
+    await tester.pump();
+    expect(find.byTooltip('Previous day'), findsOneWidget);
+
     await tester.tap(find.byTooltip('Pause'));
     await tester.pump();
     expect(find.text('Paused'), findsOneWidget);
