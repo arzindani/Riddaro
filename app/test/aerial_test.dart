@@ -32,6 +32,32 @@ void main() {
     expect(game.playerShots, isEmpty);
   });
 
+  test('shots destroy enemies and increase score', () {
+    final game = AerialGameState(random: Random(1))..start();
+    game.fire('cannon');
+    game.enemies.add(const AerialPoint(0.5, 0.75));
+
+    game.step(0.016);
+
+    expect(game.playerShots, isEmpty);
+    expect(game.enemies, isEmpty);
+    expect(game.score, 100);
+    expect(game.health, 100);
+  });
+
+  test('enemy collisions deplete health and end the game', () {
+    final game = AerialGameState(random: Random(1))..start();
+    for (var hit = 1; hit <= 5; hit++) {
+      game.enemies.add(game.player);
+      game.step(0.016);
+      expect(game.health, 100 - 20 * hit);
+      expect(game.isGameOver, hit == 5);
+    }
+    game.enemies.add(game.player);
+    game.step(0.016);
+    expect(game.health, 0);
+  });
+
   test('reset restores initial state', () {
     final game = AerialGameState(random: Random(1));
     game.start();

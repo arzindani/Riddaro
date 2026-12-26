@@ -29,7 +29,47 @@ void main() {
 
     expect(puzzle.solution.length, 25);
     expect(puzzle.rowClues.length, 5);
-    expect(puzzle.rowClues.expand((clues) => clues).isNotEmpty, isTrue);
+    var hasAdjacentColors = false;
+    for (var index = 0; index < puzzle.size; index++) {
+      final rows = List.generate(
+        puzzle.size,
+        (offset) => puzzle.solution[index * puzzle.size + offset],
+      );
+      final columns = List.generate(
+        puzzle.size,
+        (offset) => puzzle.solution[offset * puzzle.size + index],
+      );
+      for (final entry in [
+        (rows, puzzle.rowClues[index]),
+        (columns, puzzle.columnClues[index]),
+      ]) {
+        final values = entry.$1;
+        final expected = <(int, int)>[];
+        for (var i = 0; i < values.length;) {
+          final color = values[i];
+          if (color == 0) {
+            i++;
+            continue;
+          }
+          var end = i + 1;
+          while (end < values.length && values[end] == color) {
+            end++;
+          }
+          expected.add((end - i, color));
+          if (end < values.length && values[end] != 0) {
+            hasAdjacentColors = true;
+          }
+          i = end;
+        }
+        if (expected.isEmpty) expected.add((0, 0));
+        expect(
+          entry.$2.map((clue) => (clue.length, clue.color)).toList(),
+          expected,
+          reason: 'Solution line: $values',
+        );
+      }
+    }
+    expect(hasAdjacentColors, isTrue);
   });
 
   test('difficulty sizes increase with difficulty', () {

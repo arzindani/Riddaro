@@ -20,30 +20,6 @@ const games = [
     premium: false
   },
   {
-    id: "letterline",
-    title: "Letterline",
-    description: "Turn letters into a bright idea.",
-    status: "live",
-    schedule: {},
-    platform: ["android", "ios", "web", "windows", "macos", "linux"],
-    minimumAppVersion: "1.0.0",
-    featured: false,
-    rollout: 100,
-    premium: false
-  },
-  {
-    id: "switchback",
-    title: "Switchback",
-    description: "Untangle the route in fewer moves.",
-    status: "live",
-    schedule: {},
-    platform: ["android", "ios", "web", "windows", "macos", "linux"],
-    minimumAppVersion: "1.0.0",
-    featured: false,
-    rollout: 100,
-    premium: false
-  },
-  {
     id: "snake",
     title: "Snake",
     description: "Chase the spark. Grow your trail.",

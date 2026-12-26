@@ -13,28 +13,6 @@ const games = [
     premium: false
   },
   {
-    id: "letterline",
-    title: "Letterline",
-    status: "live",
-    schedule: {},
-    platform: ["android", "ios", "web", "windows", "macos", "linux"],
-    minimumAppVersion: "1.0.0",
-    featured: false,
-    rollout: 100,
-    premium: false
-  },
-  {
-    id: "switchback",
-    title: "Switchback",
-    status: "live",
-    schedule: {},
-    platform: ["android", "ios", "web", "windows", "macos", "linux"],
-    minimumAppVersion: "1.0.0",
-    featured: false,
-    rollout: 100,
-    premium: false
-  },
-  {
     id: "snake",
     title: "Snake",
     status: "live",

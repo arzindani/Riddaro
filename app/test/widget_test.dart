@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:riddaro_app/aerial_dogfight.dart';
 import 'package:riddaro_app/flappy_game.dart';
 import 'package:riddaro_app/gridset_game.dart';
+import 'package:riddaro_app/guest_session.dart';
 import 'package:riddaro_app/legal.dart';
 import 'package:riddaro_app/main.dart';
 import 'package:riddaro_app/snake_game.dart';
@@ -103,10 +104,57 @@ void main() {
 
   test('local progress preferences can be saved and loaded', () async {
     SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString('progress_snake', '{"score":100}');
+    final progress = {
+      'score': 100,
+      'levels': [1, 2],
+      'settings': {'hard': true},
+    };
+    await GuestSession.instance.saveProgress('snake', progress);
 
-    expect(preferences.getString('progress_snake'), '{"score":100}');
+    expect(await GuestSession.instance.loadProgress('snake'), progress);
+    expect(await GuestSession.instance.loadProgress('unknown'), isNull);
+  });
+
+  testWidgets('every fallback catalog game opens its page', (tester) async {
+    final pages = <String, Type>{
+      'gridset': GridsetGamePage,
+      'snake': SnakeGamePage,
+      'skybound': FlappyGamePage,
+      'skystrike': AerialDogfightPage,
+    };
+    expect(
+      RiddaroHome.fallbackGames.map((game) => game.id).toSet(),
+      pages.keys.toSet(),
+    );
+    for (final game in RiddaroHome.fallbackGames) {
+      await tester.pumpWidget(RiddaroApp(catalogStream: Stream.value([game])));
+      await tester.pump();
+      await tester.tap(find.text(game.title));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(pages[game.id]!), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('unsupported remotely seeded games are not displayed', (
+    tester,
+  ) async {
+    final games = [
+      ...RiddaroHome.fallbackGames,
+      ManagedGame.fromMap('letterline', {
+        'title': 'Letterline',
+        'status': 'live',
+      }),
+      ManagedGame.fromMap('switchback', {
+        'title': 'Switchback',
+        'status': 'live',
+      }),
+    ];
+    await tester.pumpWidget(RiddaroApp(catalogStream: Stream.value(games)));
+    await tester.pump();
+    expect(find.text('Letterline'), findsNothing);
+    expect(find.text('Switchback'), findsNothing);
   });
 
   testWidgets('Riddaro home renders the catalog', (tester) async {

@@ -54,4 +54,24 @@ void main() {
 
     expect(game.isGameOver, isTrue);
   });
+
+  test('passing a pipe scores exactly once', () {
+    final game = FlappyGameState(random: Random(1))..start();
+    game.pipes = [const FlappyPipe(x: 0.38, gapTop: 0.2, gapSize: 0.6)];
+
+    game.step(0.1);
+    expect(game.score, 1);
+    expect(game.isGameOver, isFalse);
+    game.step(0.1);
+    expect(game.score, 1);
+  });
+
+  for (final boundary in [0.049, 0.951]) {
+    test('crossing boundary $boundary ends the game', () {
+      final game = FlappyGameState(random: Random(1))..start();
+      game.birdY = boundary;
+      game.step(0);
+      expect(game.isGameOver, isTrue);
+    });
+  }
 }

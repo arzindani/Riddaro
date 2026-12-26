@@ -148,30 +148,6 @@ class RiddaroHome extends StatelessWidget {
       description: 'Shape the board. Find the pattern.',
     ),
     ManagedGame(
-      id: 'letterline',
-      title: 'Letterline',
-      status: ManagedGameStatus.live,
-      schedule: {},
-      platform: ['android', 'ios', 'web', 'windows', 'macos', 'linux'],
-      minimumAppVersion: '1.0.0',
-      featured: false,
-      rollout: 100,
-      premium: false,
-      description: 'Turn letters into a bright idea.',
-    ),
-    ManagedGame(
-      id: 'switchback',
-      title: 'Switchback',
-      status: ManagedGameStatus.live,
-      schedule: {},
-      platform: ['android', 'ios', 'web', 'windows', 'macos', 'linux'],
-      minimumAppVersion: '1.0.0',
-      featured: false,
-      rollout: 100,
-      premium: false,
-      description: 'Untangle the route in fewer moves.',
-    ),
-    ManagedGame(
       id: 'skystrike',
       title: 'Skystrike',
       status: ManagedGameStatus.live,
@@ -555,7 +531,13 @@ class RiddaroHome extends StatelessWidget {
       stream: catalogStream ?? defaultCatalogStream,
       initialData: fallbackGames,
       builder: (context, snapshot) {
-        final games = snapshot.data ?? fallbackGames;
+        final games = (snapshot.data ?? fallbackGames)
+            .where(
+              (game) => fallbackGames.any(
+                (supported) => supported.id == game.id.toLowerCase(),
+              ),
+            )
+            .toList();
         return Scaffold(
           body: SafeArea(
             child: CustomScrollView(
