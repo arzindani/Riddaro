@@ -122,6 +122,33 @@ void main() {
     expect(game.isGameOver, isTrue);
   });
 
+  test('hard mode remains no-wrap after reset', () {
+    final game = SnakeGameState(boardSize: 4);
+    game.wrapWalls = false;
+    game.isGameOver = true;
+
+    game.reset();
+
+    expect(game.wrapWalls, isFalse);
+
+    game.start();
+    game.snake = const [SnakePoint(3, 1), SnakePoint(2, 1), SnakePoint(1, 1)];
+    game.direction = SnakeDirection.right;
+    game.step();
+
+    expect(game.isGameOver, isTrue);
+  });
+
+  test('easy and medium wrapping remains enabled after reset', () {
+    final game = SnakeGameState(boardSize: 4);
+    game.wrapWalls = true;
+    game.isGameOver = true;
+
+    game.reset();
+
+    expect(game.wrapWalls, isTrue);
+  });
+
   test('managed catalog supports every lifecycle status', () {
     const statuses = [
       'draft',

@@ -72,7 +72,6 @@ class SnakeGameState {
     hasStarted = false;
     isGameOver = false;
     score = 0;
-    wrapWalls = true;
     _placeFood();
   }
 
