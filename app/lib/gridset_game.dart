@@ -570,7 +570,9 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
       return;
     }
     setState(() => wrongChecks++);
-    HapticFeedback.mediumImpact();
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      HapticFeedback.mediumImpact();
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Not complete yet. Check your clues and try again.'),
@@ -604,7 +606,9 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
       player[index] = puzzle.solution[index];
       hintsUsed++;
     });
-    HapticFeedback.selectionClick();
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      HapticFeedback.selectionClick();
+    }
     _saveProgress();
   }
 
@@ -686,7 +690,6 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
       Color(0xFFF4A261),
       Color(0xFF6C63FF),
     ];
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gridset'),
@@ -1066,6 +1069,8 @@ class _GridsetBoard extends StatelessWidget {
                         return Semantics(
                           button: true,
                           label: 'Row ${row + 1}, column ${column + 1}, $state',
+                          onTap: () => onTap(index),
+                          onLongPress: () => onLongPress(index),
                           child: GestureDetector(
                             onTap: () => onTap(index),
                             onLongPress: () => onLongPress(index),

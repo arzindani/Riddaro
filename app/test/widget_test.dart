@@ -256,6 +256,9 @@ void main() {
     await tester.pump();
 
     expect(find.bySemanticsLabel('Row 1, column 2, filled'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Row 1, column 2, filled'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Row 1, column 2, empty'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Pause'));
     await tester.pump();
