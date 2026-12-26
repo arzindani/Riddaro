@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:riddaro_app/aerial_dogfight.dart';
+import 'package:riddaro_app/nova_squadron.dart';
+import 'package:riddaro_app/skystrike.dart';
 import 'package:riddaro_app/flappy_game.dart';
 import 'package:riddaro_app/gridset_game.dart';
 import 'package:riddaro_app/guest_session.dart';
@@ -144,7 +145,8 @@ void main() {
       'gridset': GridsetGamePage,
       'snake': SnakeGamePage,
       'skybound': FlappyGamePage,
-      'skystrike': AerialDogfightPage,
+      'nova-squadron': NovaSquadronPage,
+      'skystrike': SkystrikePage,
     };
     expect(
       RiddaroHome.fallbackGames.map((game) => game.id).toSet(),
@@ -324,7 +326,33 @@ void main() {
     expect(find.byType(FlappyGamePage), findsOneWidget);
   });
 
-  testWidgets('tapping Skystrike opens the game', (tester) async {
+  testWidgets('tapping Nova Squadron opens the arcade game', (tester) async {
+    await tester.pumpWidget(
+      RiddaroApp(
+        catalogStream: Stream.value(const [
+          ManagedGame(
+            id: 'nova-squadron',
+            title: 'Nova Squadron',
+            status: ManagedGameStatus.live,
+            schedule: {},
+            platform: ['web'],
+            minimumAppVersion: '1.0.0',
+            featured: true,
+            rollout: 100,
+            premium: false,
+          ),
+        ]),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Nova Squadron'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(NovaSquadronPage), findsOneWidget);
+  });
+
+  testWidgets('tapping Skystrike opens the dogfight game', (tester) async {
     await tester.pumpWidget(
       RiddaroApp(
         catalogStream: Stream.value(const [
@@ -347,6 +375,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.byType(AerialDogfightPage), findsOneWidget);
+    expect(find.byType(SkystrikePage), findsOneWidget);
   });
 }
