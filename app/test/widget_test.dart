@@ -347,6 +347,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(FlappyGamePage), findsOneWidget);
+    expect(
+      find.text('Thread the glider through every opening.'),
+      findsOneWidget,
+    );
+    expect(find.text('Start flight'), findsOneWidget);
+    expect(find.text('Space / W / Up'), findsOneWidget);
   });
 
   testWidgets('tapping Nova Squadron opens the arcade game', (tester) async {

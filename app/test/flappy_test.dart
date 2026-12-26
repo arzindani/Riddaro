@@ -55,6 +55,16 @@ void main() {
     expect(game.isGameOver, isTrue);
   });
 
+  test('bird radius is considered at pipe edges', () {
+    final game = FlappyGameState(random: Random(1))..start();
+    game.pipes = [const FlappyPipe(x: 0.20, gapTop: 0.20, gapSize: 0.30)];
+    game.birdY = 0.16;
+
+    game.step(0.016);
+
+    expect(game.isGameOver, isTrue);
+  });
+
   test('passing a pipe scores exactly once', () {
     final game = FlappyGameState(random: Random(1))..start();
     game.pipes = [const FlappyPipe(x: 0.38, gapTop: 0.2, gapSize: 0.6)];
@@ -66,7 +76,10 @@ void main() {
     expect(game.score, 1);
   });
 
-  for (final boundary in [0.049, 0.951]) {
+  for (final boundary in [
+    FlappyGameState.topBoundary - 0.001,
+    FlappyGameState.bottomBoundary + 0.001,
+  ]) {
     test('crossing boundary $boundary ends the game', () {
       final game = FlappyGameState(random: Random(1))..start();
       game.birdY = boundary;
