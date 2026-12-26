@@ -10,6 +10,9 @@
   or `docs/123-document-name`.
 - If the issue number is missing or ambiguous, create or confirm the issue before
   making source changes.
+- Create implementation branches through the issue's GitHub Development/linked-branch
+  feature rather than arbitrary local names.
+- Set the linked issue's planning status to In progress while implementation is active.
 - Keep the branch pushed to `origin` immediately after creation.
 - Link the pull request to the issue with `Closes #<issue>`.
 - After validation passes, create and submit the pull request automatically.

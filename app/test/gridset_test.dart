@@ -78,4 +78,14 @@ void main() {
     expect(GridsetDifficulty.hard.size, 10);
     expect(GridsetDifficulty.expert.size, 15);
   });
+
+  test('black-and-white generation produces a unique shape', () {
+    final puzzle = generateGridsetPuzzle(
+      date: DateTime.utc(2026, 12, 26),
+      difficulty: GridsetDifficulty.medium,
+      variant: GridsetVariant.blackAndWhite,
+    );
+
+    expect(gridsetPuzzleHasUniqueShape(puzzle), isTrue);
+  });
 }

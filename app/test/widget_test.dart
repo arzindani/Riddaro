@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:riddaro_app/aerial_dogfight.dart';
 import 'package:riddaro_app/flappy_game.dart';
 import 'package:riddaro_app/gridset_game.dart';
@@ -236,6 +237,29 @@ void main() {
     expect(find.byType(GridsetGamePage), findsOneWidget);
     expect(find.text('Black & white'), findsOneWidget);
     expect(find.text('Colored'), findsOneWidget);
+  });
+
+  testWidgets('Gridset supports keyboard navigation and reduced motion', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: const MaterialApp(home: GridsetGamePage()),
+      ),
+    );
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+
+    expect(find.bySemanticsLabel('Row 1, column 2, filled'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Pause'));
+    await tester.pump();
+    expect(find.text('Paused'), findsOneWidget);
   });
 
   testWidgets('tapping Skybound opens the game', (tester) async {
