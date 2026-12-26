@@ -53,3 +53,6 @@ Thumbs.db
 google-services.json
 GoogleService-Info.plist
 serviceAccount*.json
+
+# Generated asset drafts
+app/assets/generated/

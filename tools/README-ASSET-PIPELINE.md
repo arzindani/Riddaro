@@ -1,0 +1,71 @@
+# Riddaro asset pipeline
+
+This pipeline generates draft assets, cleans them in Inkscape, and exports
+transparent PNG files for Flutter.
+
+## Installed tools
+
+- Python 3.11
+- Inkscape at `C:\Program Files\Inkscape\bin\inkscape.exe`
+
+## Generate a draft with Pollinations
+
+No API key is required for the default provider:
+
+```powershell
+python tools\asset_pipeline.py generate `
+  --prompt "A friendly flat vector icon of a red fox, transparent background, clean silhouette, game icon" `
+  --output app\assets\generated\fox.png `
+  --width 1024 `
+  --height 1024 `
+  --seed 42
+```
+
+Prompt the generator for a transparent or solid background, then review the
+license and usage terms for the provider before commercial use.
+
+## Export an SVG
+
+```powershell
+python tools\asset_pipeline.py export `
+  --source app\assets\source\fox.svg `
+  --output app\assets\generated\fox-1024.png `
+  --width 1024 `
+  --height 1024
+```
+
+## Optional local ComfyUI
+
+Local generation is useful for private, repeatable assets but is slower on this
+machine because it only has integrated Intel graphics.
+
+Run:
+
+```powershell
+.\tools\setup_comfyui.ps1
+```
+
+This clones ComfyUI beside the Riddaro repository, creates a Python virtual
+environment, and installs CPU PyTorch dependencies. Download a small model
+into `ComfyUI\models\checkpoints` before starting ComfyUI.
+
+Start ComfyUI:
+
+```powershell
+cd ..\ComfyUI
+.\venv\Scripts\python.exe main.py --cpu --listen 127.0.0.1 --port 8188
+```
+
+Submit a saved API-format ComfyUI workflow:
+
+```powershell
+python tools\asset_pipeline.py generate `
+  --provider comfyui `
+  --workflow app\assets\workflows\text-to-image.json `
+  --prompt-node 6 `
+  --prompt "friendly flat vector fox, transparent background"
+```
+
+ComfyUI API jobs require a workflow export, and their output-node mapping is
+provider-specific. The generator submits the job; the downloaded asset must be
+saved through the same workflow.
