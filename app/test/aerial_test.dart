@@ -87,4 +87,25 @@ void main() {
     expect(game.nitro, 0);
     expect(game.player.y, lessThan(initialY));
   });
+
+  test('movement stays inside screen boundaries', () {
+    final game = AerialGameState(random: Random(1))..start();
+
+    game.move(-10, -10);
+    expect(game.player.x, 0.05);
+    expect(game.player.y, 0.12);
+
+    game.move(10, 10);
+    expect(game.player.x, 0.95);
+    expect(game.player.y, 0.94);
+  });
+
+  test('missile shots use the missile movement offset', () {
+    final game = AerialGameState(random: Random(1))..start();
+
+    game.fire('missile');
+
+    expect(game.playerShots, isNotEmpty);
+    expect(game.playerShots.single.y, closeTo(game.player.y - 0.018, 0.001));
+  });
 }

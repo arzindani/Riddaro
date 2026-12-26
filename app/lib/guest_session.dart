@@ -11,6 +11,7 @@ class GuestSession {
   static final instance = GuestSession._();
 
   Future<void> ensureInitialized() async {
+    if (Firebase.apps.isEmpty) return;
     if (FirebaseAuth.instance.currentUser != null) return;
     try {
       await FirebaseAuth.instance.signInAnonymously();
@@ -63,6 +64,12 @@ class GuestSession {
   }
 
   Future<void> signInWithEmail(String email, String password) async {
+    if (Firebase.apps.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'unavailable',
+        message: 'Account sign-in is unavailable while offline.',
+      );
+    }
     final user = FirebaseAuth.instance.currentUser;
     final credential = EmailAuthProvider.credential(
       email: email,
@@ -78,6 +85,12 @@ class GuestSession {
   }
 
   Future<void> createAccount(String email, String password) async {
+    if (Firebase.apps.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'unavailable',
+        message: 'Account creation is unavailable while offline.',
+      );
+    }
     final user = FirebaseAuth.instance.currentUser;
     if (user != null && user.isAnonymous) {
       await user.linkWithCredential(
@@ -93,6 +106,7 @@ class GuestSession {
   }
 
   Future<void> syncLocalProgressToAccount() async {
+    if (Firebase.apps.isEmpty) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
@@ -118,22 +132,24 @@ class GuestSession {
   }
 
   Future<void> deleteAccountAndLocalProgress() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      final progress = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('progress')
-          .get();
-      final batch = FirebaseFirestore.instance.batch();
-      for (final document in progress.docs) {
-        batch.delete(document.reference);
+    if (Firebase.apps.isNotEmpty) {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final progress = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('progress')
+            .get();
+        final batch = FirebaseFirestore.instance.batch();
+        for (final document in progress.docs) {
+          batch.delete(document.reference);
+        }
+        batch.delete(
+          FirebaseFirestore.instance.collection('users').doc(user.uid),
+        );
+        await batch.commit();
+        await user.delete();
       }
-      batch.delete(
-        FirebaseFirestore.instance.collection('users').doc(user.uid),
-      );
-      await batch.commit();
-      await user.delete();
     }
 
     final preferences = await SharedPreferences.getInstance();

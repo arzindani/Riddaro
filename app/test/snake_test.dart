@@ -88,4 +88,17 @@ void main() {
     expect(game.isPaused, isFalse);
     expect(game.isGameOver, isFalse);
   });
+
+  test('easy and medium walls wrap to the opposite side', () {
+    final game = SnakeGameState(boardSize: 4);
+    game.wrapWalls = true;
+    game.start();
+    game.snake = const [SnakePoint(1, 3), SnakePoint(2, 3), SnakePoint(0, 3)];
+    game.direction = SnakeDirection.left;
+    game.queuedDirection = SnakeDirection.left;
+
+    game.step();
+
+    expect(game.snake.last, const SnakePoint(3, 3));
+  });
 }

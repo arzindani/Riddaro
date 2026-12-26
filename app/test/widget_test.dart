@@ -53,6 +53,14 @@ void main() {
     }
   });
 
+  test('guest session safely initializes without Firebase', () async {
+    SharedPreferences.setMockInitialValues({});
+    await GuestSession.instance.ensureInitialized();
+    await GuestSession.instance.saveProgress('offline', {'score': 10});
+
+    expect(await GuestSession.instance.loadProgress('offline'), {'score': 10});
+  });
+
   testWidgets('narrow layout renders the catalog in one column', (
     tester,
   ) async {
@@ -82,6 +90,21 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Gridset'), findsOneWidget);
+  });
+
+  testWidgets('account sheet remains usable when Firebase is unavailable', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save your progress'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('scheduled catalog entries use their configured window', () {
