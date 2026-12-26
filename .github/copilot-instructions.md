@@ -1,6 +1,8 @@
 # Riddaro repository instructions
 
 - Keep all work traceable to a GitHub issue or pull request.
+- Create implementation branches through the issue's GitHub Development/linked-branch feature.
+- Set the linked issue's planning status to In progress while implementation is active.
 - For new issue work, first read the issue and create a branch named
   `fix/<issue>-<short-name>`, `feat/<issue>-<short-name>`,
   `test/<issue>-<short-name>`, or `docs/<issue>-<short-name>`.

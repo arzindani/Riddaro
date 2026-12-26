@@ -243,71 +243,78 @@ GridsetPuzzle generateGridsetPuzzle({
   final size = difficulty.size;
   final dateKey =
       '${date.toUtc().year}-${date.toUtc().month.toString().padLeft(2, '0')}-${date.toUtc().day.toString().padLeft(2, '0')}';
-  final random = _SeededRandom(
-    _seedFor('gridset|$dateKey|${difficulty.name}|${variant.name}|revision-1'),
-  );
+  GridsetPuzzle? fallback;
 
-  final solution = List<int>.filled(size * size, 0);
-  final density = switch (difficulty) {
-    GridsetDifficulty.easy => 0.42,
-    GridsetDifficulty.medium => 0.46,
-    GridsetDifficulty.hard => 0.50,
-    GridsetDifficulty.expert => 0.53,
-  };
+  for (var attempt = 0; attempt < 8; attempt++) {
+    final random = _SeededRandom(
+      _seedFor(
+        'gridset|$dateKey|${difficulty.name}|${variant.name}|revision-$attempt',
+      ),
+    );
+    final solution = List<int>.filled(size * size, 0);
+    final density = switch (difficulty) {
+      GridsetDifficulty.easy => 0.42,
+      GridsetDifficulty.medium => 0.46,
+      GridsetDifficulty.hard => 0.50,
+      GridsetDifficulty.expert => 0.53,
+    };
 
-  for (var y = 0; y < size; y++) {
-    for (var x = 0; x < size; x++) {
-      if (solution[y * size + x] != 0) continue;
-      final mirrorY = size - 1 - y;
-      final mirrorX = size - 1 - x;
-      final centerBias =
-          1 -
-          ((x - (size - 1) / 2).abs() + (y - (size - 1) / 2).abs()) /
-              (size * 1.25);
-      final filled =
-          random.nextDouble() < (density + centerBias.clamp(-0.12, 0.12));
-      final value = filled
-          ? (variant == GridsetVariant.colored ? 1 + random.nextInt(4) : 1)
-          : 0;
-      solution[y * size + x] = value;
-      if (random.nextInt(100) < 65) {
-        solution[mirrorY * size + mirrorX] = value;
-      }
-      if (random.nextInt(100) < 30) {
-        solution[y * size + mirrorX] = value;
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        if (solution[y * size + x] != 0) continue;
+        final mirrorY = size - 1 - y;
+        final mirrorX = size - 1 - x;
+        final centerBias =
+            1 -
+            ((x - (size - 1) / 2).abs() + (y - (size - 1) / 2).abs()) /
+                (size * 1.25);
+        final filled =
+            random.nextDouble() < (density + centerBias.clamp(-0.12, 0.12));
+        final value = filled
+            ? (variant == GridsetVariant.colored ? 1 + random.nextInt(4) : 1)
+            : 0;
+        solution[y * size + x] = value;
+        if (random.nextInt(100) < 65) {
+          solution[mirrorY * size + mirrorX] = value;
+        }
+        if (random.nextInt(100) < 30) {
+          solution[y * size + mirrorX] = value;
+        }
       }
     }
-  }
 
-  // Keep every generated board usable: add a recognizable center accent.
-  if (difficulty == GridsetDifficulty.easy ||
-      difficulty == GridsetDifficulty.medium) {
     final center = size ~/ 2;
     if (solution[center * size + center] == 0) {
-      solution[center * size + center] = variant == GridsetVariant.colored
-          ? 1
-          : 1;
+      solution[center * size + center] = 1;
     }
+
+    final rowClues = _makeClues(
+      size,
+      solution,
+      true,
+      variant == GridsetVariant.colored,
+    );
+    final columnClues = _makeClues(
+      size,
+      solution,
+      false,
+      variant == GridsetVariant.colored,
+    );
+    final puzzle = GridsetPuzzle(
+      size: size,
+      solution: solution,
+      rowClues: rowClues,
+      columnClues: columnClues,
+    );
+    fallback ??= puzzle;
+    if (variant == GridsetVariant.blackAndWhite &&
+        gridsetPuzzleHasUniqueShape(puzzle)) {
+      return puzzle;
+    }
+    if (variant == GridsetVariant.colored) return puzzle;
   }
 
-  final rowClues = _makeClues(
-    size,
-    solution,
-    true,
-    variant == GridsetVariant.colored,
-  );
-  final columnClues = _makeClues(
-    size,
-    solution,
-    false,
-    variant == GridsetVariant.colored,
-  );
-  return GridsetPuzzle(
-    size: size,
-    solution: solution,
-    rowClues: rowClues,
-    columnClues: columnClues,
-  );
+  return fallback!;
 }
 
 class GridsetGamePage extends StatefulWidget {
@@ -323,6 +330,7 @@ class GridsetGamePage extends StatefulWidget {
 }
 
 class _GridsetGamePageState extends State<GridsetGamePage> {
+  late final FocusNode _boardFocusNode;
   GridsetDifficulty difficulty = GridsetDifficulty.medium;
   GridsetVariant variant = GridsetVariant.blackAndWhite;
   bool dailyMode = true;
@@ -338,11 +346,13 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
   int hintsUsed = 0;
   int wrongChecks = 0;
   int bestScore = 0;
+  int focusedIndex = 0;
   Timer? timer;
 
   @override
   void initState() {
     super.initState();
+    _boardFocusNode = FocusNode();
     difficulty = widget.initialDifficulty;
     selectedDate = DateTime.utc(
       DateTime.now().toUtc().year,
@@ -356,6 +366,7 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
   @override
   void dispose() {
     timer?.cancel();
+    _boardFocusNode.dispose();
     super.dispose();
   }
 
@@ -559,7 +570,9 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
       return;
     }
     setState(() => wrongChecks++);
-    HapticFeedback.mediumImpact();
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      HapticFeedback.mediumImpact();
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Not complete yet. Check your clues and try again.'),
@@ -593,7 +606,9 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
       player[index] = puzzle.solution[index];
       hintsUsed++;
     });
-    HapticFeedback.selectionClick();
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      HapticFeedback.selectionClick();
+    }
     _saveProgress();
   }
 
@@ -632,9 +647,38 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
 
   void _handleKey(KeyEvent event) {
     if (event is! KeyDownEvent) return;
-    final key = event.logicalKey.keyLabel.toLowerCase();
-    if (key == 'x') setState(() => markMode = !markMode);
-    if (key == 'h') _useHint();
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.keyX) {
+      setState(() => markMode = !markMode);
+      return;
+    }
+    if (key == LogicalKeyboardKey.keyH) {
+      _useHint();
+      return;
+    }
+    var next = focusedIndex;
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      next = focusedIndex % puzzle.size == 0 ? focusedIndex : focusedIndex - 1;
+    } else if (key == LogicalKeyboardKey.arrowRight) {
+      next = (focusedIndex + 1) % puzzle.size == 0
+          ? focusedIndex
+          : focusedIndex + 1;
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      next = focusedIndex >= puzzle.size
+          ? focusedIndex - puzzle.size
+          : focusedIndex;
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      next = focusedIndex + puzzle.size < player.length
+          ? focusedIndex + puzzle.size
+          : focusedIndex;
+    } else if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.space) {
+      _cycleCell(focusedIndex);
+      return;
+    } else {
+      return;
+    }
+    setState(() => focusedIndex = next);
   }
 
   @override
@@ -646,7 +690,6 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
       Color(0xFFF4A261),
       Color(0xFF6C63FF),
     ];
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gridset'),
@@ -660,7 +703,7 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
       ),
       body: KeyboardListener(
         autofocus: true,
-        focusNode: FocusNode(),
+        focusNode: _boardFocusNode,
         onKeyEvent: _handleKey,
         child: SafeArea(
           child: LayoutBuilder(
@@ -836,6 +879,7 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                   player: player,
                   variant: variant,
                   markMode: markMode,
+                  focusedIndex: focusedIndex,
                   rowComplete: _rowComplete,
                   columnComplete: _columnComplete,
                   onTap: _cycleCell,
@@ -884,6 +928,7 @@ class _GridsetBoard extends StatelessWidget {
     required this.player,
     required this.variant,
     required this.markMode,
+    required this.focusedIndex,
     required this.rowComplete,
     required this.columnComplete,
     required this.onTap,
@@ -896,6 +941,7 @@ class _GridsetBoard extends StatelessWidget {
   final List<int> player;
   final GridsetVariant variant;
   final bool markMode;
+  final int focusedIndex;
   final bool Function(int) rowComplete;
   final bool Function(int) columnComplete;
   final void Function(int) onTap;
@@ -906,7 +952,7 @@ class _GridsetBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clueWidth = puzzle.size >= 15 ? 46.0 : 38.0;
-    final topHeight = puzzle.size >= 15 ? 52.0 : 44.0;
+    final topHeight = puzzle.size >= 15 ? 56.0 : 52.0;
     return Column(
       children: [
         SizedBox(
@@ -1013,26 +1059,41 @@ class _GridsetBoard extends StatelessWidget {
                               ? palette[value]
                               : const Color(0xFF17202A);
                         }
-                        return GestureDetector(
+                        final row = index ~/ puzzle.size;
+                        final column = index % puzzle.size;
+                        final state = value == -1
+                            ? 'marked'
+                            : value > 0
+                            ? 'filled'
+                            : 'empty';
+                        return Semantics(
+                          button: true,
+                          label: 'Row ${row + 1}, column ${column + 1}, $state',
                           onTap: () => onTap(index),
                           onLongPress: () => onLongPress(index),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: fill ?? const Color(0xFFFDFBF6),
-                              border: Border.all(
-                                color: const Color(0xFF9AABAA),
-                                width: 0.7,
+                          child: GestureDetector(
+                            onTap: () => onTap(index),
+                            onLongPress: () => onLongPress(index),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: fill ?? const Color(0xFFFDFBF6),
+                                border: Border.all(
+                                  color: index == focusedIndex
+                                      ? const Color(0xFF6C63FF)
+                                      : const Color(0xFF9AABAA),
+                                  width: index == focusedIndex ? 2 : 0.7,
+                                ),
                               ),
+                              child: value == -1
+                                  ? const Center(
+                                      child: Icon(
+                                        Icons.close,
+                                        size: 16,
+                                        color: Color(0xFF73817F),
+                                      ),
+                                    )
+                                  : null,
                             ),
-                            child: value == -1
-                                ? const Center(
-                                    child: Icon(
-                                      Icons.close,
-                                      size: 16,
-                                      color: Color(0xFF73817F),
-                                    ),
-                                  )
-                                : null,
                           ),
                         );
                       },

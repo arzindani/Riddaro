@@ -9,6 +9,8 @@ applyTo: "**"
   `test/<issue>-<short-name>`, or `docs/<issue>-<short-name>`.
 - Read the issue first and use its number in the branch name.
 - Create or confirm an issue before starting untracked work.
+- Create implementation branches through the issue's GitHub Development/linked-branch feature.
+- Set the linked issue's planning status to In progress while implementation is active.
 - Include `Closes #<issue>` in the PR description and keep issue status visible.
 - Push every branch to `origin` immediately after creation.
 - Verify upstream tracking before coding.
