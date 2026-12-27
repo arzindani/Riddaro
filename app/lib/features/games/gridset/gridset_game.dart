@@ -9,6 +9,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/game_star_rating.dart';
+
 enum GridsetDifficulty { easy, medium, hard, expert }
 
 extension GridsetDifficultyDetails on GridsetDifficulty {
@@ -809,14 +811,7 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                 const SizedBox(height: 16),
                 GridsetPictureReveal(puzzle: puzzle, variant: variant),
                 const SizedBox(height: 12),
-                Text(
-                  '${List.filled(stars, '★').join()}  •  $hintsUsed hints',
-                  style: const TextStyle(
-                    color: Color(0xFF17202A),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                GameStarRating(stars: stars, trailing: '$hintsUsed hints'),
                 const SizedBox(height: 16),
                 Row(
                   children: [

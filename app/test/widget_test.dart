@@ -9,6 +9,9 @@ import 'package:riddaro_app/guest_session.dart';
 import 'package:riddaro_app/legal.dart';
 import 'package:riddaro_app/main.dart';
 import 'package:riddaro_app/features/games/snake/snake_game.dart';
+import 'package:riddaro_app/features/games/widgets/game_score_banner.dart';
+import 'package:riddaro_app/features/games/widgets/game_status_overlay.dart';
+import 'package:riddaro_app/features/games/widgets/game_star_rating.dart';
 import 'package:riddaro_app/features/auth/sign_in_page.dart';
 import 'package:riddaro_app/features/auth/sign_up_page.dart';
 import 'package:riddaro_app/features/archive/archive_page.dart';
@@ -147,6 +150,34 @@ void main() {
 
     expect(find.byType(SignUpPage), findsOneWidget);
     expect(find.text('Join Riddaro'), findsOneWidget);
+  });
+
+  testWidgets('shared game score, status, and star components render', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              GameScoreBanner(score: 1250, best: 2000, trailing: '3 HP'),
+              GameStatusOverlay(
+                title: 'Paused',
+                details: 'Score 1250',
+                actionLabel: 'Resume',
+              ),
+              GameStarRating(stars: 3, trailing: '0 hints'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('1250'), findsOneWidget);
+    expect(find.text('Best 2000'), findsOneWidget);
+    expect(find.text('3 HP'), findsOneWidget);
+    expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('★★★  •  0 hints'), findsOneWidget);
   });
 
   testWidgets('archive and rankings navigation opens dedicated pages', (
