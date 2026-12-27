@@ -299,7 +299,14 @@ void main() {
     );
     for (final game in RiddaroHome.fallbackGames) {
       if (game.id == 'skybound' || game.id == 'snake') continue;
-      await tester.pumpWidget(RiddaroApp(catalogStream: Stream.value([game])));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RiddaroHome(
+            catalogStream: Stream.value([game]),
+            economy: RiddaroEconomyState(),
+          ),
+        ),
+      );
       await tester.pump();
       await tester.ensureVisible(find.text(game.title));
       await tester.tap(find.text(game.title));
@@ -360,20 +367,23 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      RiddaroApp(
-        catalogStream: Stream.value(const [
-          ManagedGame(
-            id: 'gridset',
-            title: 'Gridset',
-            status: ManagedGameStatus.live,
-            schedule: {},
-            platform: ['web'],
-            minimumAppVersion: '1.0.0',
-            featured: true,
-            rollout: 100,
-            premium: false,
-          ),
-        ]),
+      MaterialApp(
+        home: RiddaroHome(
+          catalogStream: Stream.value(const [
+            ManagedGame(
+              id: 'gridset',
+              title: 'Gridset',
+              status: ManagedGameStatus.live,
+              schedule: {},
+              platform: ['web'],
+              minimumAppVersion: '1.0.0',
+              featured: true,
+              rollout: 100,
+              premium: false,
+            ),
+          ]),
+          economy: RiddaroEconomyState(),
+        ),
       ),
     );
     await tester.pump();
@@ -384,23 +394,26 @@ void main() {
 
   testWidgets('tapping Snake opens the game', (tester) async {
     await tester.pumpWidget(
-      RiddaroApp(
-        catalogStream: Stream.value(const [
-          ManagedGame(
-            id: 'snake',
-            title: 'Snake',
-            status: ManagedGameStatus.live,
-            schedule: {},
-            platform: ['web'],
-            minimumAppVersion: '1.0.0',
-            featured: true,
-            rollout: 100,
-            premium: false,
-          ),
-        ]),
+      MaterialApp(
+        home: RiddaroHome(
+          catalogStream: Stream.value(const [
+            ManagedGame(
+              id: 'snake',
+              title: 'Snake',
+              status: ManagedGameStatus.live,
+              schedule: {},
+              platform: ['web'],
+              minimumAppVersion: '1.0.0',
+              featured: true,
+              rollout: 100,
+              premium: false,
+            ),
+          ]),
+          economy: RiddaroEconomyState(),
+        ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.tap(find.text('Snake'));
     await tester.pumpAndSettle();
 
@@ -545,22 +558,27 @@ void main() {
 
   testWidgets('tapping Nova Squadron opens the arcade game', (tester) async {
     await tester.pumpWidget(
-      RiddaroApp(
-        catalogStream: Stream.value(const [
-          ManagedGame(
-            id: 'nova-squadron',
-            title: 'Nova Squadron',
-            status: ManagedGameStatus.live,
-            schedule: {},
-            platform: ['web'],
-            minimumAppVersion: '1.0.0',
-            featured: true,
-            rollout: 100,
-            premium: false,
-          ),
-        ]),
+      MaterialApp(
+        home: RiddaroHome(
+          catalogStream: Stream.value(const [
+            ManagedGame(
+              id: 'nova-squadron',
+              title: 'Nova Squadron',
+              status: ManagedGameStatus.live,
+              schedule: {},
+              platform: ['web'],
+              minimumAppVersion: '1.0.0',
+              featured: true,
+              rollout: 100,
+              premium: false,
+            ),
+          ]),
+          economy: RiddaroEconomyState(),
+        ),
       ),
     );
+    await tester.pump();
+    await tester.ensureVisible(find.text('Nova Squadron'));
     await tester.pump();
     await tester.tap(find.text('Nova Squadron'));
     await tester.pump();
@@ -573,22 +591,27 @@ void main() {
 
   testWidgets('tapping Duelwing opens the dogfight game', (tester) async {
     await tester.pumpWidget(
-      RiddaroApp(
-        catalogStream: Stream.value(const [
-          ManagedGame(
-            id: 'duelwing',
-            title: 'Duelwing',
-            status: ManagedGameStatus.live,
-            schedule: {},
-            platform: ['web'],
-            minimumAppVersion: '1.0.0',
-            featured: true,
-            rollout: 100,
-            premium: false,
-          ),
-        ]),
+      MaterialApp(
+        home: RiddaroHome(
+          catalogStream: Stream.value(const [
+            ManagedGame(
+              id: 'duelwing',
+              title: 'Duelwing',
+              status: ManagedGameStatus.live,
+              schedule: {},
+              platform: ['web'],
+              minimumAppVersion: '1.0.0',
+              featured: true,
+              rollout: 100,
+              premium: false,
+            ),
+          ]),
+          economy: RiddaroEconomyState(),
+        ),
       ),
     );
+    await tester.pump();
+    await tester.ensureVisible(find.text('Duelwing'));
     await tester.pump();
     await tester.tap(find.text('Duelwing'));
     await tester.pump();

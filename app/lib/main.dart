@@ -701,7 +701,7 @@ class RiddaroHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 720;
+    final compact = MediaQuery.sizeOf(context).width < 920;
 
     return StreamBuilder<List<ManagedGame>>(
       stream: catalogStream ?? defaultCatalogStream,
@@ -750,22 +750,24 @@ class RiddaroHome extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
-                        Container(
-                          margin: const EdgeInsets.only(right: 8),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE7EFE9),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            '${economy.coins} Coins  •  ${economy.gems} Gems',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                        ),
                         if (!compact) ...[
+                          Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE7EFE9),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              '${economy.coins} Coins  •  ${economy.gems} Gems',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
                           IconButton(
                             tooltip: 'Settings',
                             onPressed: () => Navigator.of(context).push<void>(
