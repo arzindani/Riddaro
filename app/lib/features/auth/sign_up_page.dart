@@ -17,6 +17,23 @@ class _SignUpPageState extends State<SignUpPage> {
   final confirmPassword = TextEditingController();
   bool loading = false;
   String? message;
+  bool passwordEnabled = false;
+  bool providersLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProviders();
+  }
+
+  Future<void> _loadProviders() async {
+    final providers = await GuestSession.instance.loadEnabledSignInProviders();
+    if (!mounted) return;
+    setState(() {
+      passwordEnabled = providers.contains('password');
+      providersLoaded = true;
+    });
+  }
 
   @override
   void dispose() {
@@ -44,7 +61,12 @@ class _SignUpPageState extends State<SignUpPage> {
         email.text.trim(),
         password.text,
       );
-      if (mounted) Navigator.of(context).pop();
+      await GuestSession.instance.sendEmailVerification();
+      if (mounted) {
+        setState(() {
+          message = 'Account created. Verification email sent.';
+        });
+      }
     } on FirebaseAuthException catch (exception) {
       if (mounted) {
         setState(
@@ -53,6 +75,19 @@ class _SignUpPageState extends State<SignUpPage> {
       }
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _resendVerification() async {
+    try {
+      await GuestSession.instance.sendEmailVerification();
+      if (mounted) setState(() => message = 'Verification email sent.');
+    } on FirebaseAuthException catch (exception) {
+      if (mounted) {
+        setState(
+          () => message = exception.message ?? 'Could not resend verification.',
+        );
+      }
     }
   }
 
@@ -81,58 +116,72 @@ class _SignUpPageState extends State<SignUpPage> {
                   'Create an account to sync progress, rankings, and preferences.',
                 ),
                 const SizedBox(height: 20),
-                TextField(
-                  controller: email,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    border: OutlineInputBorder(),
+                if (!providersLoaded)
+                  const Center(child: CircularProgressIndicator())
+                else if (!passwordEnabled)
+                  const Text('Email and password account creation is disabled.')
+                else ...[
+                  TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      border: OutlineInputBorder(),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: password,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Password',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: confirmPassword,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm password',
-                    border: OutlineInputBorder(),
-                  ),
-                  onSubmitted: (_) => loading ? null : _createAccount(),
-                ),
-                const SizedBox(height: 14),
-                FilledButton(
-                  onPressed: loading ? null : _createAccount,
-                  child: loading
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Create account'),
-                ),
-                if (message != null) ...[
                   const SizedBox(height: 12),
-                  Text(
-                    message!,
-                    style: const TextStyle(color: Color(0xFF9A4D43)),
+                  TextField(
+                    controller: password,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Password',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: confirmPassword,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm password',
+                      border: OutlineInputBorder(),
+                    ),
+                    onSubmitted: (_) => loading ? null : _createAccount(),
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    onPressed: loading ? null : _createAccount,
+                    child: loading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Create account'),
+                  ),
+                  if (message != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      message!,
+                      style: const TextStyle(color: Color(0xFF9A4D43)),
+                    ),
+                    if (FirebaseAuth.instance.currentUser?.emailVerified ==
+                        false)
+                      TextButton(
+                        onPressed: loading ? null : _resendVerification,
+                        child: const Text('Resend verification email'),
+                      ),
+                  ],
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SignInPage(),
+                      ),
+                    ),
+                    child: const Text('Already have an account? Sign in'),
                   ),
                 ],
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(builder: (_) => const SignInPage()),
-                  ),
-                  child: const Text('Already have an account? Sign in'),
-                ),
               ],
             ),
           ),

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../gridset_game.dart';
+
 class ArchivePage extends StatelessWidget {
   const ArchivePage({super.key});
 
@@ -12,13 +14,18 @@ class ArchivePage extends StatelessWidget {
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
-        children: const [
+        children: [
           Card(
             child: ListTile(
-              leading: Icon(Icons.grid_on_rounded),
-              title: Text('Gridset'),
-              subtitle: Text('Daily puzzles with date-based history'),
-              trailing: Icon(Icons.chevron_right),
+              leading: const Icon(Icons.grid_on_rounded),
+              title: const Text('Gridset'),
+              subtitle: const Text('Daily puzzles with date-based history'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const GridsetGamePage(initialArchiveMode: true),
+                ),
+              ),
             ),
           ),
         ],

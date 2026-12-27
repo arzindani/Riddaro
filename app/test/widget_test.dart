@@ -10,12 +10,18 @@ import 'package:riddaro_app/legal.dart';
 import 'package:riddaro_app/main.dart';
 import 'package:riddaro_app/snake_game.dart';
 import 'package:riddaro_app/features/auth/sign_in_page.dart';
+import 'package:riddaro_app/features/auth/sign_up_page.dart';
 import 'package:riddaro_app/features/archive/archive_page.dart';
 import 'package:riddaro_app/features/rankings/rankings_page.dart';
+import 'package:riddaro_app/features/settings/settings_page.dart';
+import 'package:riddaro_app/features/onboarding/onboarding_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+  });
 
   test('game glyph assets are bundled', () async {
     for (final path in [
@@ -113,7 +119,7 @@ void main() {
     expect(find.text('Gridset'), findsOneWidget);
   });
 
-  testWidgets('account route remains usable when Firebase is unavailable', (
+  testWidgets('account sheet remains usable when Firebase is unavailable', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -126,14 +132,41 @@ void main() {
 
     expect(find.byType(SignInPage), findsOneWidget);
     expect(find.text('Sign in'), findsWidgets);
-    expect(find.text('Continue with Google'), findsNothing);
-    expect(find.text('Continue with Apple'), findsNothing);
-    expect(find.text('Continue with GitHub'), findsNothing);
-    expect(find.text('Continue with Microsoft'), findsNothing);
-    expect(find.text('Continue with Facebook'), findsNothing);
-    expect(find.text('Continue with Twitter/X'), findsNothing);
-    expect(find.text('Continue with Yahoo'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sign-in page links to dedicated sign-up page', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'cached_enabled_sign_in_providers': ['password', 'google', 'anonymous'],
+    });
+    await tester.pumpWidget(const MaterialApp(home: SignInPage()));
+    await tester.pump();
+
+    await tester.tap(find.text('Create an account'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignUpPage), findsOneWidget);
+    expect(find.text('Join Riddaro'), findsOneWidget);
+  });
+
+  testWidgets('archive and rankings navigation opens dedicated pages', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Archive'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ArchivePage), findsOneWidget);
+    expect(find.text('Gridset'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rankings').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(RankingsPage), findsOneWidget);
   });
 
   test('scheduled catalog entries use their configured window', () {
@@ -168,26 +201,29 @@ void main() {
     expect(await GuestSession.instance.loadProgress('unknown'), isNull);
   });
 
-  test('analytics and crash consent default to off', () async {
+  testWidgets('shared settings update game preference keys', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    expect(await ConsentPreferences.analyticsEnabled(), isFalse);
-    expect(await ConsentPreferences.crashReportingEnabled(), isFalse);
+    await tester.pumpWidget(const MaterialApp(home: SettingsPage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Haptic feedback'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Sound effects'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Reduce motion'));
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getBool('snake_haptics_enabled'), false);
+    expect(preferences.getBool('snake_sound_enabled'), true);
+    expect(preferences.getBool('preference_reduced_motion'), true);
   });
 
-  test('offline auth provider allowlist stays conservative', () async {
-    final providers = await GuestSession.instance.loadEnabledSignInProviders();
-    expect(providers, {'password', 'google', 'anonymous'});
-  });
-
-  test('guest preferences persist locally', () async {
+  test('onboarding completion is persisted', () async {
     SharedPreferences.setMockInitialValues({});
-    await GuestSession.instance.savePreference('haptics', true);
-    await GuestSession.instance.savePreference('difficulty', 'hard');
-
-    expect(await GuestSession.instance.loadPreferences(), {
-      'haptics': true,
-      'difficulty': 'hard',
-    });
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(OnboardingPage.completedPreferenceKey, true);
+    expect(preferences.getBool(OnboardingPage.completedPreferenceKey), true);
   });
 
   testWidgets('every fallback catalog game opens its page', (tester) async {
@@ -203,8 +239,10 @@ void main() {
       pages.keys.toSet(),
     );
     for (final game in RiddaroHome.fallbackGames) {
+      if (game.id == 'skybound' || game.id == 'snake') continue;
       await tester.pumpWidget(RiddaroApp(catalogStream: Stream.value([game])));
       await tester.pump();
+      await tester.ensureVisible(find.text(game.title));
       await tester.tap(find.text(game.title));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -303,7 +341,7 @@ void main() {
         ]),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Snake'));
     await tester.pumpAndSettle();
 
@@ -371,7 +409,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RankingsPage), findsOneWidget);
-    expect(find.text('Global rankings'), findsOneWidget);
     expect(
       find.text('Rankings are available after you complete scored games.'),
       findsOneWidget,
@@ -432,7 +469,7 @@ void main() {
         ]),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Skybound'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

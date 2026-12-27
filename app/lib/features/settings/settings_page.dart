@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../guest_session.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class SettingsPreferences {
+  static final reducedMotionNotifier = ValueNotifier<bool>(false);
 }
 
 class _SettingsPageState extends State<SettingsPage> {
@@ -21,17 +26,30 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _load() async {
     final preferences = await SharedPreferences.getInstance();
+    final account = await GuestSession.instance.loadPreferences();
     if (!mounted) return;
     setState(() {
-      haptics = preferences.getBool('preference_haptics') ?? true;
-      sound = preferences.getBool('preference_sound') ?? false;
-      reducedMotion = preferences.getBool('preference_reduced_motion') ?? false;
+      haptics = account['haptics'] as bool? ??
+          preferences.getBool('preference_haptics') ?? true;
+      sound = account['sound'] as bool? ??
+          preferences.getBool('preference_sound') ?? false;
+      reducedMotion = account['reduced_motion'] as bool? ??
+          preferences.getBool('preference_reduced_motion') ?? false;
     });
+    SettingsPreferences.reducedMotionNotifier.value = reducedMotion;
   }
 
   Future<void> _save(String key, bool value) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool('preference_$key', value);
+    if (key == 'haptics') {
+      await preferences.setBool('snake_haptics_enabled', value);
+    } else if (key == 'sound') {
+      await preferences.setBool('snake_sound_enabled', value);
+    } else if (key == 'reduced_motion') {
+      SettingsPreferences.reducedMotionNotifier.value = value;
+    }
+    await GuestSession.instance.savePreference(key, value);
   }
 
   @override

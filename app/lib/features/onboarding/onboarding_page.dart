@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key});
+  static const completedPreferenceKey = 'onboarding_completed';
+  static final completedNotifier = ValueNotifier<bool>(false);
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +29,14 @@ class OnboardingPage extends StatelessWidget {
             ),
             const Spacer(),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () async {
+                final preferences = await SharedPreferences.getInstance();
+                await preferences.setBool(completedPreferenceKey, true);
+                completedNotifier.value = true;
+                if (context.mounted) {
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                }
+              },
               child: const Text('Start playing'),
             ),
           ],

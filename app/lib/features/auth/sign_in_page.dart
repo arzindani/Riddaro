@@ -16,8 +16,9 @@ class _SignInPageState extends State<SignInPage> {
   final email = TextEditingController();
   final password = TextEditingController();
   bool loading = false;
+  bool providersLoaded = false;
   String? message;
-  Set<String> providers = const {'password', 'google', 'anonymous'};
+  Set<String> providers = const {};
 
   @override
   void initState() {
@@ -35,7 +36,10 @@ class _SignInPageState extends State<SignInPage> {
   Future<void> _loadProviders() async {
     final enabled = await GuestSession.instance.loadEnabledSignInProviders();
     if (!mounted) return;
-    setState(() => providers = enabled);
+    setState(() {
+      providers = enabled;
+      providersLoaded = true;
+    });
   }
 
   Future<void> _signIn() async {
@@ -126,6 +130,9 @@ class _SignInPageState extends State<SignInPage> {
                   'Sign in to keep your account, preferences, and rankings across devices.',
                 ),
                 const SizedBox(height: 20),
+                if (!providersLoaded)
+                  const Center(child: CircularProgressIndicator())
+                else ...[
                 if (providers.contains('password')) ...[
                   TextField(
                     controller: email,
@@ -256,12 +263,14 @@ class _SignInPageState extends State<SignInPage> {
                   ),
                 ],
                 const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(builder: (_) => const SignUpPage()),
+                if (providers.contains('password'))
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(builder: (_) => const SignUpPage()),
+                    ),
+                    child: const Text('Create an account'),
                   ),
-                  child: const Text('Create an account'),
-                ),
+                ],
               ],
             ),
           ),

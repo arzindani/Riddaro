@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 
 enum LegalDocument { privacy, terms }
 
@@ -26,11 +28,17 @@ class ConsentPreferences {
   static Future<void> setAnalytics(bool value) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(analyticsKey, value);
+    try {
+      await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(value);
+    } catch (_) {}
   }
 
   static Future<void> setCrashReporting(bool value) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(crashReportingKey, value);
+    try {
+      await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(value);
+    } catch (_) {}
   }
 
   static Future<void> setPersonalized(bool value) async {
