@@ -111,3 +111,14 @@ Permanent source identifiers are now:
 
 Changing these identifiers after registering Firebase, Google, Apple, or store
 applications requires corresponding console configuration updates.
+
+Additional provider code is prepared for Facebook, GitHub, Microsoft, Twitter/X,
+and Yahoo. Each provider must be enabled in Firebase Authentication and
+configured with credentials from that provider's developer console. Provider
+credentials must be supplied through environment variables or native platform
+configuration, never committed to source.
+
+The app attempts to link provider credentials to an existing anonymous or
+signed-in Firebase account. A provider cannot be removed if it is the user's
+last remaining sign-in method. The profile sheet displays provider identities,
+allows display-name updates, and can unlink additional providers.

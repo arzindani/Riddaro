@@ -122,6 +122,11 @@ void main() {
     expect(find.text('Save your progress'), findsOneWidget);
     expect(find.text('Google'), findsOneWidget);
     expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('GitHub'), findsOneWidget);
+    expect(find.text('Microsoft'), findsOneWidget);
+    expect(find.text('Facebook'), findsOneWidget);
+    expect(find.text('Twitter/X'), findsOneWidget);
+    expect(find.text('Yahoo'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

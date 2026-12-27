@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:crypto/crypto.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 
 class GuestSession {
   GuestSession._();
@@ -162,6 +163,7 @@ class GuestSession {
         message: 'Apple sign-in is unavailable while offline.',
       );
     }
+
     if (!await SignInWithApple.isAvailable()) {
       throw FirebaseAuthException(
         code: 'unsupported-provider',
@@ -198,6 +200,116 @@ class GuestSession {
         'apple.com',
       ).credential(idToken: idToken, rawNonce: rawNonce),
     );
+  }
+
+  Future<void> signInWithFacebook() async {
+    if (Firebase.apps.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'unavailable',
+        message: 'Facebook sign-in is unavailable while offline.',
+      );
+    }
+    final result = await FacebookAuth.instance.login(
+      permissions: const ['email', 'public_profile'],
+    );
+    if (result.status != LoginStatus.success || result.accessToken == null) {
+      throw FirebaseAuthException(
+        code: result.status.name,
+        message: result.message ?? 'Facebook sign-in failed.',
+      );
+    }
+    await _linkOrSignIn(
+      FacebookAuthProvider.credential(result.accessToken!.tokenString),
+    );
+  }
+
+  Future<void> signInWithGitHub() async {
+    final provider = GithubAuthProvider()..addScope('read:user');
+    await _signInWithAuthProvider(provider);
+  }
+
+  Future<void> signInWithMicrosoft() async {
+    final provider = OAuthProvider('microsoft.com')
+      ..addScope('openid')
+      ..addScope('profile')
+      ..addScope('email');
+    await _signInWithAuthProvider(provider);
+  }
+
+  Future<void> signInWithTwitter() async {
+    await _signInWithAuthProvider(OAuthProvider('twitter.com'));
+  }
+
+  Future<void> signInWithYahoo() async {
+    await _signInWithAuthProvider(OAuthProvider('yahoo.com'));
+  }
+
+  Future<void> _signInWithAuthProvider(AuthProvider provider) async {
+    if (Firebase.apps.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'unavailable',
+        message: 'This sign-in provider is unavailable while offline.',
+      );
+    }
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await user.linkWithProvider(provider);
+    } else {
+      await FirebaseAuth.instance.signInWithProvider(provider);
+    }
+    await syncLocalProgressToAccount();
+  }
+
+  Future<void> updateProfile({required String displayName}) async {
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    await user.updateDisplayName(displayName.trim());
+    await saveProfile({
+      'displayName': displayName.trim(),
+      'email': user.email,
+      'providerIds': user.providerData
+          .map((provider) => provider.providerId)
+          .toList(growable: false),
+    });
+  }
+
+  Future<Map<String, dynamic>?> loadProfile() async {
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    if (user == null) return null;
+    final snapshot = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('profile')
+        .doc('data')
+        .get();
+    return snapshot.data();
+  }
+
+  List<String> linkedProviderIds() {
+    if (Firebase.apps.isEmpty) return const [];
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return const [];
+    return user.providerData
+        .map((provider) => provider.providerId)
+        .toList(growable: false);
+  }
+
+  Future<void> unlinkProvider(String providerId) async {
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    if (user.providerData.length <= 1) {
+      throw FirebaseAuthException(
+        code: 'last-provider',
+        message: 'Keep at least one sign-in method linked.',
+      );
+    }
+    await user.unlink(providerId);
   }
 
   Future<void> _linkOrSignIn(AuthCredential credential) async {
