@@ -35,6 +35,12 @@ void main() {
       'assets/games/snake-128.png',
       'assets/games/archive-128.png',
       'assets/games/rankings-128.png',
+      'assets/onboarding/onboarding-hero.png',
+      'assets/empty-states/archive-empty.png',
+      'assets/empty-states/rankings-empty.png',
+      'assets/achievements/first-run.png',
+      'assets/achievements/gridset-solver.png',
+      'assets/achievements/streak.png',
     ]) {
       final asset = await rootBundle.load(path);
       expect(asset.lengthInBytes, greaterThan(0), reason: path);

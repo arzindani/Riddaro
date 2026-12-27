@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import '../../design/riddaro_components.dart';
+import '../../design/riddaro_theme.dart';
+import '../../asset_registry.dart';
+
 class RankingsPage extends StatefulWidget {
   const RankingsPage({super.key});
 
@@ -57,47 +61,89 @@ class _RankingsPageState extends State<RankingsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Rankings'),
-        backgroundColor: const Color(0xFFF7F2E8),
+        backgroundColor: RiddaroColors.paper,
       ),
       body: Column(
         children: [
-          const SizedBox(height: 12),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'easy', label: Text('Easy')),
-              ButtonSegment(value: 'medium', label: Text('Medium')),
-              ButtonSegment(value: 'hard', label: Text('Hard')),
-            ],
-            selected: {difficulty},
-            onSelectionChanged: (value) {
-              setState(() {
-                difficulty = value.first;
-                loading = true;
-                entries = [];
-              });
-              _load();
-            },
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
+              RiddaroSpacing.lg,
+              RiddaroSpacing.lg,
+              RiddaroSpacing.lg,
+              RiddaroSpacing.sm,
+            ),
+            child: RiddaroPageHeader(
+              title: 'Leaderboard',
+              subtitle: 'Snake run scores by difficulty.',
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: RiddaroSpacing.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: RiddaroSpacing.lg),
+            child: SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'easy', label: Text('Easy')),
+                ButtonSegment(value: 'medium', label: Text('Medium')),
+                ButtonSegment(value: 'hard', label: Text('Hard')),
+              ],
+              selected: {difficulty},
+              onSelectionChanged: (value) {
+                setState(() {
+                  difficulty = value.first;
+                  loading = true;
+                  entries = [];
+                });
+                _load();
+              },
+            ),
+          ),
+          const SizedBox(height: RiddaroSpacing.md),
           Expanded(
             child: loading
                 ? const Center(child: CircularProgressIndicator())
                 : message != null
                 ? Center(child: Text(message!))
                 : entries.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Rankings are available after you complete scored games.',
-                      textAlign: TextAlign.center,
+                ? Center(
+                    child: RiddaroCard(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            AppAssets.rankingsEmpty,
+                            width: 180,
+                            height: 180,
+                          ),
+                          const Text(
+                            'Rankings are available after you complete scored games.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
                   )
                 : ListView.builder(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: RiddaroSpacing.lg,
+                    ),
                     itemCount: entries.length,
                     itemBuilder: (context, index) {
                       final entry = entries[index];
-                      return ListTile(
-                        leading: CircleAvatar(child: Text('${index + 1}')),
-                        title: Text('Score ${entry['score'] ?? 0}'),
+                      return Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: RiddaroSpacing.sm,
+                        ),
+                        child: RiddaroCard(
+                          padding: EdgeInsets.zero,
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: RiddaroColors.tealLight,
+                              foregroundColor: RiddaroColors.tealDark,
+                              child: Text('${index + 1}'),
+                            ),
+                            title: Text('Score ${entry['score'] ?? 0}'),
+                          ),
+                        ),
                       );
                     },
                   ),

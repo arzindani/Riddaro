@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../design/riddaro_components.dart';
 import '../../design/riddaro_theme.dart';
+import '../../asset_registry.dart';
 
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key});
@@ -26,18 +27,18 @@ class OnboardingPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      width: 56,
-                      height: 56,
+                      width: 96,
+                      height: 96,
                       decoration: BoxDecoration(
-                        color: RiddaroColors.teal,
+                        color: RiddaroColors.surface,
                         borderRadius: BorderRadius.circular(
                           RiddaroRadii.medium,
                         ),
                       ),
-                      child: const Icon(
-                        Icons.extension_rounded,
-                        color: Colors.white,
-                        size: 30,
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.asset(
+                        AppAssets.onboardingHero,
+                        fit: BoxFit.cover,
                       ),
                     ),
                     const SizedBox(height: RiddaroSpacing.lg),
