@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riddaro_app/features/games/duelwing/duelwing.dart';
+import 'package:riddaro_app/economy.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -136,6 +137,53 @@ void main() {
 
     expect(game.shots.single.x, greaterThan(initialX));
   });
+
+  test('daily rewards grant Coins and are only claimed once per UTC day', () {
+    final state = RiddaroEconomyState();
+    final random = Random(1);
+
+    final first = RiddaroEconomy.claimDaily(
+      state,
+      DateTime.utc(2026, 1, 1, 12),
+      random,
+    );
+    final duplicate = RiddaroEconomy.claimDaily(
+      state,
+      DateTime.utc(2026, 1, 1, 18),
+      random,
+    );
+
+    expect(first.claimed, isTrue);
+    expect(first.coins, 100);
+    expect(state.coins, 100);
+    expect(duplicate.claimed, isFalse);
+  });
+
+  test('consecutive daily rewards increase streak and coin reward', () {
+    final state = RiddaroEconomyState(lastRewardDate: '2026-01-01', streak: 1);
+
+    final reward = RiddaroEconomy.claimDaily(
+      state,
+      DateTime.utc(2026, 1, 2),
+      Random(1),
+    );
+
+    expect(reward.streak, 2);
+    expect(reward.coins, 125);
+  });
+
+  test(
+    'provider-neutral purchase adapter remains disabled until configured',
+    () async {
+      final adapter = DisabledRiddaroPurchaseAdapter();
+      final offers = await adapter.getOffers();
+      final purchase = await adapter.purchase('gems-100');
+
+      expect(offers, hasLength(3));
+      expect(purchase.success, isFalse);
+      expect(purchase.message, contains('not enabled'));
+    },
+  );
 
   test('held diagonal input accelerates continuously and normalizes speed', () {
     final game = SkystrikeGameState(random: Random(1))..start();

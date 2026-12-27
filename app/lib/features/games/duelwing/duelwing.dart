@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../asset_registry.dart';
+import '../../../economy.dart';
+import '../../../guest_session.dart';
 import '../widgets/game_status_overlay.dart';
 
 enum SkystrikeTheme { dawn, dusk, arctic }
@@ -118,6 +120,8 @@ class SkystrikeGameState {
   int kills = 0;
   int score = 0;
   int currency = 0;
+  int coins = 0;
+  int gems = 0;
   int health = 100;
   bool hasStarted = false;
   bool isPaused = false;
@@ -406,6 +410,7 @@ class SkystrikePage extends StatefulWidget {
 class _SkystrikePageState extends State<SkystrikePage>
     with SingleTickerProviderStateMixin {
   late final SkystrikeGameState game;
+  RiddaroEconomyState economy = RiddaroEconomyState();
   late final Ticker ticker;
   Duration? previousTick;
   final FocusNode focusNode = FocusNode();
@@ -422,12 +427,56 @@ class _SkystrikePageState extends State<SkystrikePage>
 
   Future<void> _loadProgress() async {
     final preferences = await SharedPreferences.getInstance();
+    final account = await GuestSession.instance.loadPreferences();
     if (!mounted) return;
     setState(() {
       bestScore = preferences.getInt('skystrike_best_score') ?? 0;
       unlocked = (preferences.getStringList('skystrike_unlocked') ?? ['kite'])
           .toSet();
       game.currency = preferences.getInt('skystrike_currency') ?? 0;
+      economy = RiddaroEconomyState(
+        coins:
+            account['duelwing_coins'] as int? ??
+            preferences.getInt('duelwing_coins') ??
+            0,
+        gems:
+            account['duelwing_gems'] as int? ??
+            preferences.getInt('duelwing_gems') ??
+            0,
+        streak:
+            account['duelwing_daily_streak'] as int? ??
+            preferences.getInt('duelwing_daily_streak') ??
+            0,
+        lastRewardDate:
+            account['duelwing_last_reward_date'] as String? ??
+            preferences.getString('duelwing_last_reward_date'),
+      );
+      final daily = RiddaroEconomy.claimDaily(
+        economy,
+        DateTime.now(),
+        Random.secure(),
+      );
+      game.coins = economy.coins;
+      game.gems = economy.gems;
+      if (daily.claimed) {
+        preferences.setInt('duelwing_coins', economy.coins);
+        preferences.setInt('duelwing_gems', economy.gems);
+        preferences.setInt('duelwing_daily_streak', economy.streak);
+        preferences.setString(
+          'duelwing_last_reward_date',
+          economy.lastRewardDate!,
+        );
+        GuestSession.instance.savePreference('duelwing_coins', economy.coins);
+        GuestSession.instance.savePreference('duelwing_gems', economy.gems);
+        GuestSession.instance.savePreference(
+          'duelwing_daily_streak',
+          economy.streak,
+        );
+        GuestSession.instance.savePreference(
+          'duelwing_last_reward_date',
+          economy.lastRewardDate!,
+        );
+      }
       final weaponName = preferences.getString('skystrike_weapon');
       game.weapon = SkystrikeWeapon.values.firstWhere(
         (weapon) => weapon.name == weaponName,
@@ -459,6 +508,10 @@ class _SkystrikePageState extends State<SkystrikePage>
     await preferences.setStringList('skystrike_unlocked', unlocked.toList());
     await preferences.setString('skystrike_theme', game.theme.name);
     await preferences.setString('skystrike_pilot', game.pilot.name);
+    await preferences.setInt('duelwing_coins', game.coins);
+    await preferences.setInt('duelwing_gems', game.gems);
+    await GuestSession.instance.savePreference('duelwing_coins', game.coins);
+    await GuestSession.instance.savePreference('duelwing_gems', game.gems);
   }
 
   void _tick(Duration elapsed) {
@@ -636,7 +689,10 @@ class _SkystrikePageState extends State<SkystrikePage>
             Positioned(
               top: 12,
               right: 12,
-              child: _hud('${game.health} HP', '${game.currency} credits'),
+              child: _hud(
+                '${game.health} HP',
+                '${game.coins} Coins • ${game.gems} Gems',
+              ),
             ),
             if (!game.hasStarted) Center(child: _startScreen()),
             if (game.isPaused)

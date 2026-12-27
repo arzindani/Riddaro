@@ -6,7 +6,29 @@
   const W = canvas.width;
   const H = canvas.height;
   const M = window.FrightFlightMechanics;
+  const economy = window.RiddaroEconomy;
   const difficultySelect = document.getElementById("difficulty");
+
+  const economyState = (() => {
+    try {
+      return {
+        coins: Number(localStorage.getItem("riddaroCoins") || 0),
+        gems: Number(localStorage.getItem("riddaroGems") || 0),
+        streak: Number(localStorage.getItem("riddaroDailyStreak") || 0),
+        lastRewardDate: localStorage.getItem("riddaroLastDailyReward"),
+      };
+    } catch {
+      return { coins: 0, gems: 0, streak: 0, lastRewardDate: null };
+    }
+  })();
+
+  const dailyReward = economy.claimDailyReward(economyState);
+  if (dailyReward.claimed) {
+    localStorage.setItem("riddaroCoins", String(economyState.coins));
+    localStorage.setItem("riddaroGems", String(economyState.gems));
+    localStorage.setItem("riddaroDailyStreak", String(economyState.streak));
+    localStorage.setItem("riddaroLastDailyReward", economyState.lastRewardDate);
+  }
 
   const keys = new Set();
   const state = {
@@ -629,6 +651,7 @@
     ctx.font = "19px Impact, sans-serif";
     ctx.fillText(`${state.kills} / ${state.targetKills} intercepted`, 34, 78);
     ctx.fillText(`${state.credits} credits`, 34, 103);
+    ctx.fillText(`${economyState.coins} Coins  •  ${economyState.gems} Gems`, 34, 124);
 
     ctx.fillStyle = "#081822bd";
     ctx.beginPath();
@@ -696,6 +719,15 @@
     ctx.fillStyle = "#102f43";
     ctx.font = "32px Impact, sans-serif";
     ctx.fillText("ENTER TO START", W / 2, 432);
+    if (dailyReward.claimed) {
+      ctx.fillStyle = "#ffd45a";
+      ctx.font = "18px Impact, sans-serif";
+      ctx.fillText(
+        `DAILY REWARD: +${dailyReward.coins} Coins${dailyReward.gems ? ` • +${dailyReward.gems} Gems` : ""}`,
+        W / 2,
+        370,
+      );
+    }
     ctx.restore();
   }
 
