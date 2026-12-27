@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:riddaro_app/nova_squadron.dart';
+import 'package:riddaro_app/features/games/nova-squadron/nova_squadron.dart';
 
 void main() {
   test('waits for explicit start', () {

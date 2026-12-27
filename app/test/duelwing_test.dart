@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:riddaro_app/duelwing.dart';
+import 'package:riddaro_app/features/games/duelwing/duelwing.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

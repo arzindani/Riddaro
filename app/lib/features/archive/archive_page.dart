@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../gridset_game.dart';
+import '../games/gridset/gridset_game.dart';
 
 class ArchivePage extends StatelessWidget {
   const ArchivePage({super.key});
