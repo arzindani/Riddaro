@@ -40,7 +40,8 @@ functions/.nyc_output/
 
 # IDE and editor
 .idea/
-.vscode/
+.vscode/*
+!.vscode/launch.json
 *.iml
 .DS_Store
 Thumbs.db
