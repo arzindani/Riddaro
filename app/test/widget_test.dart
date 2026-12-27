@@ -123,6 +123,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Save your progress'), findsOneWidget);
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Apple'), findsNothing);
+    expect(find.text('GitHub'), findsNothing);
+    expect(find.text('Microsoft'), findsNothing);
+    expect(find.text('Facebook'), findsNothing);
+    expect(find.text('Twitter/X'), findsNothing);
+    expect(find.text('Yahoo'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -156,6 +163,28 @@ void main() {
 
     expect(await GuestSession.instance.loadProgress('snake'), progress);
     expect(await GuestSession.instance.loadProgress('unknown'), isNull);
+  });
+
+  test('analytics and crash consent default to off', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await ConsentPreferences.analyticsEnabled(), isFalse);
+    expect(await ConsentPreferences.crashReportingEnabled(), isFalse);
+  });
+
+  test('offline auth provider allowlist stays conservative', () async {
+    final providers = await GuestSession.instance.loadEnabledSignInProviders();
+    expect(providers, {'password', 'google', 'anonymous'});
+  });
+
+  test('guest preferences persist locally', () async {
+    SharedPreferences.setMockInitialValues({});
+    await GuestSession.instance.savePreference('haptics', true);
+    await GuestSession.instance.savePreference('difficulty', 'hard');
+
+    expect(await GuestSession.instance.loadPreferences(), {
+      'haptics': true,
+      'difficulty': 'hard',
+    });
   });
 
   testWidgets('every fallback catalog game opens its page', (tester) async {

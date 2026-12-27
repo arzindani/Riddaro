@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>330646057129-c252147ffsqfn2vbp0oe52ikbjmf2kht.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.330646057129-c252147ffsqfn2vbp0oe52ikbjmf2kht</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>330646057129-m3bjft6lhlmi56883758u0kee98v2gdh.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyAQ1TnuZBBSY4Bp1ixv7lDkBo3Gtm0TIC8</string>
+	<key>GCM_SENDER_ID</key>
+	<string>330646057129</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.riddaro.app</string>
+	<key>PROJECT_ID</key>
+	<string>riddaro</string>
+	<key>STORAGE_BUCKET</key>
+	<string>riddaro.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:330646057129:ios:53d7eb6125d783a1f779b8</string>
+</dict>
+</plist>

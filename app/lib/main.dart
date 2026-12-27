@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'firebase_options.dart';
 import 'nova_squadron.dart';
@@ -11,6 +14,7 @@ import 'snake_game.dart';
 import 'gridset_game.dart';
 import 'legal.dart';
 import 'guest_session.dart';
+import 'telemetry.dart';
 import 'asset_registry.dart';
 import 'archive_rankings.dart';
 
@@ -23,6 +27,23 @@ Future<void> main() async {
   } catch (_) {
     // The catalog can still use fallback local entries without Firebase.
   }
+  const facebookAppId = String.fromEnvironment('FACEBOOK_APP_ID');
+  if (kIsWeb && facebookAppId.isNotEmpty) {
+    await FacebookAuth.instance.webAndDesktopInitialize(
+      appId: facebookAppId,
+      cookie: true,
+      xfbml: true,
+      version: 'v21.0',
+    );
+  }
+  if (Firebase.apps.isNotEmpty) {
+    const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+    await GoogleSignIn.instance.initialize(
+      clientId: googleClientId.isEmpty ? null : googleClientId,
+    );
+  }
+  await AppTelemetry.applyConsent();
+  AppTelemetry.installErrorHandlers();
   runApp(const RiddaroApp());
 }
 
@@ -280,6 +301,7 @@ class RiddaroHome extends StatelessWidget {
                     value: analytics,
                     onChanged: (value) async {
                       await ConsentPreferences.setAnalytics(value);
+                      await AppTelemetry.applyConsent();
                       setSheetState(() => analytics = value);
                     },
                   ),
@@ -292,6 +314,7 @@ class RiddaroHome extends StatelessWidget {
                     value: crashReporting,
                     onChanged: (value) async {
                       await ConsentPreferences.setCrashReporting(value);
+                      await AppTelemetry.applyConsent();
                       setSheetState(() => crashReporting = value);
                     },
                   ),
@@ -346,6 +369,8 @@ class RiddaroHome extends StatelessWidget {
   }
 
   void _openAccountSheet(BuildContext context) {
+    final providerAvailability = GuestSession.instance
+        .loadEnabledSignInProviders();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -366,6 +391,7 @@ class RiddaroHome extends StatelessWidget {
                   ? null
                   : FirebaseAuth.instance.currentUser;
               final signedIn = user != null && !user.isAnonymous;
+              bool createAccountMode = false;
               String? error;
               Future<void> submit(bool create) async {
                 try {
@@ -391,17 +417,204 @@ class RiddaroHome extends StatelessWidget {
               }
 
               if (signedIn) {
+                final linkedProviders = GuestSession.instance
+                    .linkedProviderIds();
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundImage: user.photoURL == null
+                              ? null
+                              : NetworkImage(user.photoURL!),
+                          backgroundColor: const Color(0xFF6D9F96),
+                          foregroundColor: const Color(0xFF17202A),
+                          child: user.photoURL == null
+                              ? Text(
+                                  (user.displayName?.isNotEmpty == true
+                                          ? user.displayName![0]
+                                          : 'R')
+                                      .toUpperCase(),
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.displayName?.isNotEmpty == true
+                                    ? user.displayName!
+                                    : 'Riddaro player',
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(user.email ?? 'Signed in'),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Edit display name',
+                          onPressed: () async {
+                            final controller = TextEditingController(
+                              text: user.displayName ?? '',
+                            );
+                            final name = await showDialog<String>(
+                              context: sheetContext,
+                              builder: (dialogContext) => AlertDialog(
+                                title: const Text('Display name'),
+                                content: TextField(
+                                  controller: controller,
+                                  autofocus: true,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Name',
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () => Navigator.of(
+                                      dialogContext,
+                                    ).pop(controller.text),
+                                    child: const Text('Save'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (name == null || name.trim().isEmpty) return;
+                            await GuestSession.instance.updateProfile(
+                              displayName: name,
+                            );
+                            setSheetState(() {});
+                          },
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
                     const Text(
-                      'Your account',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF17202A),
-                      ),
+                      'Linked sign-in methods',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: linkedProviders
+                          .map(
+                            (providerId) => Chip(
+                              label: Text(_providerLabel(providerId)),
+                              onDeleted: linkedProviders.length > 1
+                                  ? () async {
+                                      try {
+                                        await GuestSession.instance
+                                            .unlinkProvider(providerId);
+                                        setSheetState(() {});
+                                      } on FirebaseAuthException catch (
+                                        exception
+                                      ) {
+                                        setSheetState(() {
+                                          error =
+                                              exception.message ??
+                                              'Could not unlink provider.';
+                                        });
+                                      }
+                                    }
+                                  : null,
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Add sign-in method',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 8),
+                    FutureBuilder<Set<String>>(
+                      future: providerAvailability,
+                      builder: (context, snapshot) {
+                        final enabled =
+                            snapshot.data ??
+                            const {'password', 'google', 'anonymous'};
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if (enabled.contains('google'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance
+                                      .signInWithGoogle();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Google'),
+                              ),
+                            if (enabled.contains('apple'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance.signInWithApple();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Apple'),
+                              ),
+                            if (enabled.contains('github'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance
+                                      .signInWithGitHub();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('GitHub'),
+                              ),
+                            if (enabled.contains('microsoft'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance
+                                      .signInWithMicrosoft();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Microsoft'),
+                              ),
+                            if (enabled.contains('facebook'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance
+                                      .signInWithFacebook();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Facebook'),
+                              ),
+                            if (enabled.contains('twitter'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance
+                                      .signInWithTwitter();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Twitter/X'),
+                              ),
+                            if (enabled.contains('yahoo'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance.signInWithYahoo();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Yahoo'),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 8),
                     Text(user.email ?? 'Signed in'),
@@ -497,6 +710,24 @@ class RiddaroHome extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Sign in'),
+                        selected: !createAccountMode,
+                        onSelected: (_) =>
+                            setSheetState(() => createAccountMode = false),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Create account'),
+                        selected: createAccountMode,
+                        onSelected: (_) =>
+                            setSheetState(() => createAccountMode = true),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   const Text(
                     'Save your progress',
                     style: TextStyle(
@@ -532,18 +763,121 @@ class RiddaroHome extends StatelessWidget {
                           style: FilledButton.styleFrom(
                             backgroundColor: const Color(0xFF356B64),
                           ),
-                          onPressed: () => submit(false),
-                          child: const Text('Sign in'),
+                          onPressed: () => submit(createAccountMode),
+                          child: Text(
+                            createAccountMode ? 'Create account' : 'Sign in',
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () => submit(true),
-                          child: const Text('Create account'),
+                          onPressed: () =>
+                              setSheetState(() => createAccountMode = false),
+                          child: const Text('Continue as guest'),
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  FutureBuilder<Set<String>>(
+                    future: providerAvailability,
+                    builder: (context, snapshot) {
+                      final enabled =
+                          snapshot.data ??
+                          const {'password', 'google', 'anonymous'};
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (enabled.contains('google'))
+                            OutlinedButton.icon(
+                              onPressed: Firebase.apps.isEmpty
+                                  ? null
+                                  : () async {
+                                      await GuestSession.instance
+                                          .signInWithGoogle();
+                                      if (sheetContext.mounted) {
+                                        Navigator.of(sheetContext).pop();
+                                      }
+                                    },
+                              icon: const Icon(Icons.account_circle_outlined),
+                              label: const Text('Google'),
+                            ),
+                          if (enabled.contains('apple'))
+                            OutlinedButton.icon(
+                              onPressed: Firebase.apps.isEmpty
+                                  ? null
+                                  : () async {
+                                      await GuestSession.instance
+                                          .signInWithApple();
+                                      if (sheetContext.mounted) {
+                                        Navigator.of(sheetContext).pop();
+                                      }
+                                    },
+                              icon: const Icon(Icons.apple),
+                              label: const Text('Apple'),
+                            ),
+                          if (enabled.contains('github'))
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await GuestSession.instance.signInWithGitHub();
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              },
+                              icon: const Icon(Icons.code_rounded),
+                              label: const Text('GitHub'),
+                            ),
+                          if (enabled.contains('microsoft'))
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await GuestSession.instance
+                                    .signInWithMicrosoft();
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              },
+                              icon: const Icon(Icons.window_rounded),
+                              label: const Text('Microsoft'),
+                            ),
+                          if (enabled.contains('facebook'))
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await GuestSession.instance
+                                    .signInWithFacebook();
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              },
+                              icon: const Icon(Icons.facebook_rounded),
+                              label: const Text('Facebook'),
+                            ),
+                          if (enabled.contains('twitter'))
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await GuestSession.instance.signInWithTwitter();
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              },
+                              icon: const Icon(Icons.alternate_email_rounded),
+                              label: const Text('Twitter/X'),
+                            ),
+                          if (enabled.contains('yahoo'))
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await GuestSession.instance.signInWithYahoo();
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              },
+                              icon: const Icon(Icons.mail_outline_rounded),
+                              label: const Text('Yahoo'),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               );
@@ -727,6 +1061,29 @@ class RiddaroHome extends StatelessWidget {
     );
   }
 
+  static String _providerLabel(String providerId) {
+    switch (providerId) {
+      case 'google.com':
+        return 'Google';
+      case 'apple.com':
+        return 'Apple';
+      case 'facebook.com':
+        return 'Facebook';
+      case 'github.com':
+        return 'GitHub';
+      case 'microsoft.com':
+        return 'Microsoft';
+      case 'twitter.com':
+        return 'Twitter/X';
+      case 'yahoo.com':
+        return 'Yahoo';
+      case 'password':
+        return 'Email';
+      default:
+        return providerId;
+    }
+  }
+
   static Color _gameColor(int index) {
     const colors = [Color(0xFF6D9F96), Color(0xFFD18A70), Color(0xFFD2B36B)];
     return colors[index % colors.length];
@@ -738,6 +1095,7 @@ class RiddaroHome extends StatelessWidget {
 
   void _openGame(BuildContext context, ManagedGame game) {
     final id = game.id.toLowerCase();
+    AppTelemetry.gameSelected(id);
     if (id == 'nova-squadron' || game.title.toLowerCase() == 'nova squadron') {
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(builder: (_) => const NovaSquadronPage()),

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "330646057129",
+    "project_id": "riddaro",
+    "storage_bucket": "riddaro.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:330646057129:android:885262106dfd7d42f779b8",
+        "android_client_info": {
+          "package_name": "com.riddaro.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBG8jpne8JCpCC-9MKsIAi9anG1-oRpZEc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
