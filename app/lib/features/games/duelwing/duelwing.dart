@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../asset_registry.dart';
+import '../widgets/game_status_overlay.dart';
 
 enum SkystrikeTheme { dawn, dusk, arctic }
 
@@ -568,27 +569,10 @@ class _SkystrikePageState extends State<SkystrikePage>
   }
 
   Widget _overlay(String title, String action, VoidCallback onAction) {
-    return Center(
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 300),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF7F2E8),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: onAction, child: Text(action)),
-          ],
-        ),
-      ),
+    return GameStatusOverlay(
+      title: title,
+      actionLabel: action,
+      onAction: onAction,
     );
   }
 

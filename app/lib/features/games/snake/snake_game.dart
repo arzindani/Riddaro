@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../guest_session.dart';
+import '../widgets/game_score_banner.dart';
+import '../widgets/game_status_overlay.dart';
 
 enum SnakeDirection { up, down, left, right }
 
@@ -493,20 +495,7 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '${game.score}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
-                    ),
-                  ),
-                  Text('Best $bestScore', style: const TextStyle(fontSize: 11)),
-                ],
-              ),
+              child: GameScoreBanner(score: game.score, best: bestScore),
             ),
           ),
         ],
@@ -582,40 +571,12 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
 
   Widget _buildBoardOverlay(BuildContext context) {
     if (game.isGameOver) {
-      return Center(
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF7F2E8),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Game over',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF17202A),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Score: ${game.score}  •  Best: $bestScore\nRuns: $runsPlayed  •  Streak: $bestStreak',
-                style: const TextStyle(color: Color(0xFF17202A)),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF356B64),
-                ),
-                onPressed: _restart,
-                child: const Text('Play again'),
-              ),
-            ],
-          ),
-        ),
+      return GameStatusOverlay(
+        title: 'Game over',
+        details:
+            'Score ${game.score}  •  Best $bestScore\nRuns $runsPlayed  •  Streak $bestStreak',
+        actionLabel: 'Play again',
+        onAction: _restart,
       );
     }
 
@@ -645,61 +606,42 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
     required VoidCallback onAction,
     bool difficultySelector = false,
   }) {
-    return Center(
-      child: Container(
-        margin: const EdgeInsets.all(24),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF7F2E8),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF17202A),
-              ),
-            ),
-            if (difficultySelector) ...[
-              const SizedBox(height: 12),
-              SegmentedButton<SnakeDifficulty>(
-                segments: SnakeDifficulty.values
-                    .map(
-                      (value) =>
-                          ButtonSegment(value: value, label: Text(value.label)),
-                    )
-                    .toList(),
-                selected: {difficulty},
-                onSelectionChanged: (values) => _chooseDifficulty(values.first),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'Move: arrows/WASD or swipe',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Enter to start',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12),
-              ),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF356B64),
-              ),
-              onPressed: onAction,
-              child: Text(actionLabel),
-            ),
-          ],
-        ),
-      ),
+    return GameStatusOverlay(
+      title: title,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      child: difficultySelector
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SegmentedButton<SnakeDifficulty>(
+                  segments: SnakeDifficulty.values
+                      .map(
+                        (value) => ButtonSegment(
+                          value: value,
+                          label: Text(value.label),
+                        ),
+                      )
+                      .toList(),
+                  selected: {difficulty},
+                  onSelectionChanged: (values) =>
+                      _chooseDifficulty(values.first),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Move: arrows/WASD or swipe',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Enter to start',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12),
+                ),
+              ],
+            )
+          : null,
     );
   }
 

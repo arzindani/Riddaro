@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/game_score_banner.dart';
+import '../widgets/game_status_overlay.dart';
+
 class FlappyPipe {
   const FlappyPipe({
     required this.x,
@@ -236,10 +239,7 @@ class _FlappyGamePageState extends State<FlappyGamePage>
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
-              child: Text(
-                '${game.score}  Best $bestScore',
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
+              child: GameScoreBanner(score: game.score, best: bestScore),
             ),
           ),
         ],
@@ -343,69 +343,19 @@ class _FlappyGamePageState extends State<FlappyGamePage>
   }
 
   Widget _overlay(String title, String action, VoidCallback onAction) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F2E8),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF17202A),
-            ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF356B64),
-            ),
-            onPressed: onAction,
-            child: Text(action),
-          ),
-        ],
-      ),
+    return GameStatusOverlay(
+      title: title,
+      actionLabel: action,
+      onAction: onAction,
     );
   }
 
   Widget _gameOverOverlay() {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F2E8),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            'Run complete',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF17202A),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Score ${game.score}  •  Best $bestScore',
-            style: const TextStyle(color: Color(0xFF17202A)),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF356B64),
-            ),
-            onPressed: _restart,
-            child: const Text('Fly again'),
-          ),
-        ],
-      ),
+    return GameStatusOverlay(
+      title: 'Run complete',
+      details: 'Score ${game.score}  •  Best $bestScore',
+      actionLabel: 'Fly again',
+      onAction: _restart,
     );
   }
 }
