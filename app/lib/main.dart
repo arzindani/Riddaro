@@ -794,6 +794,7 @@ class RiddaroHome extends StatelessWidget {
                         },
                         child: RiddaroCard(
                           onTap: () => _openGame(context, game),
+                          semanticLabel: '${game.title}. ${game.description}',
                           color: _gameColor(index),
                           padding: const EdgeInsets.all(22),
                           child: Column(

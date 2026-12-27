@@ -30,6 +30,8 @@
 - Analytics and crash reporting consent defaults to off.
 - Guest preferences persist locally and are restorable.
 - The account sheet exposes Google and Apple sign-in options.
+- Shared UI semantics cover score, status, and star-rating components.
+- Large text and reduced-motion states render the catalog without exceptions.
 
 ## CI gates
 

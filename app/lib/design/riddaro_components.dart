@@ -9,12 +9,14 @@ class RiddaroCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(RiddaroSpacing.lg),
     this.onTap,
     this.color,
+    this.semanticLabel,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final Color? color;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -28,18 +30,22 @@ class RiddaroCard extends StatelessWidget {
       ),
     );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(RiddaroRadii.large),
-        boxShadow: const [
-          BoxShadow(
-            color: RiddaroColors.shadow,
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
+    return Semantics(
+      button: onTap != null,
+      label: semanticLabel,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(RiddaroRadii.large),
+          boxShadow: const [
+            BoxShadow(
+              color: RiddaroColors.shadow,
+              blurRadius: 18,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: surface,
       ),
-      child: surface,
     );
   }
 }

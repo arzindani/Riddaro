@@ -163,6 +163,7 @@ void main() {
   testWidgets('shared game score, status, and star components render', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -186,6 +187,36 @@ void main() {
     expect(find.text('3 HP'), findsOneWidget);
     expect(find.text('Paused'), findsOneWidget);
     expect(find.text('★★★  •  0 hints'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byType(GameScoreBanner)).label,
+      'Score 1250, best 2000, 3 HP',
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('large text and reduced motion remain usable', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(360, 800),
+          textScaler: TextScaler.linear(1.5),
+          disableAnimations: true,
+        ),
+        child: RiddaroApp(
+          catalogStream: Stream.value(RiddaroHome.fallbackGames),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('A little challenge\nevery day.'), findsOneWidget);
   });
 
   testWidgets('archive and rankings navigation opens dedicated pages', (
