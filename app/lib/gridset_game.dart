@@ -448,9 +448,11 @@ class GridsetGamePage extends StatefulWidget {
   const GridsetGamePage({
     super.key,
     this.initialDifficulty = GridsetDifficulty.medium,
+    this.initialArchiveMode = false,
   });
 
   final GridsetDifficulty initialDifficulty;
+  final bool initialArchiveMode;
 
   @override
   State<GridsetGamePage> createState() => _GridsetGamePageState();
@@ -481,6 +483,7 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     super.initState();
     _boardFocusNode = FocusNode();
     difficulty = widget.initialDifficulty;
+    dailyMode = !widget.initialArchiveMode;
     selectedDate = DateTime.utc(
       DateTime.now().toUtc().year,
       DateTime.now().toUtc().month,

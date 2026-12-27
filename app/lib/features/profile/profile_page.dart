@@ -17,6 +17,18 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   String? message;
+  Set<String> providersEnabled = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProviders();
+  }
+
+  Future<void> _loadProviders() async {
+    final enabled = await GuestSession.instance.loadEnabledSignInProviders();
+    if (mounted) setState(() => providersEnabled = enabled);
+  }
 
   Future<void> _editName(User user) async {
     final controller = TextEditingController(text: user.displayName ?? '');
@@ -52,6 +64,97 @@ class _ProfilePageState extends State<ProfilePage> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  Future<void> _linkEmail() async {
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Link email and password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: emailController, decoration: const InputDecoration(labelText: 'Email')),
+            TextField(controller: passwordController, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Link')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final linkedProviders = GuestSession.instance.linkedProviderIds();
+    if (linkedProviders.contains('password')) {
+      final emailController = TextEditingController(
+        text: FirebaseAuth.instance.currentUser?.email ?? '',
+      );
+      final passwordController = TextEditingController();
+      final reauth = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Confirm your password'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: emailController,
+                decoration: const InputDecoration(labelText: 'Email'),
+              ),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Password'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      );
+      if (reauth != true) return;
+      try {
+        await GuestSession.instance.reauthenticateWithPassword(
+          emailController.text,
+          passwordController.text,
+        );
+      } on FirebaseAuthException catch (exception) {
+        if (mounted) {
+          setState(
+            () => message = exception.message ?? 'Could not reauthenticate.',
+          );
+        }
+        return;
+      }
+    }
+    try {
+      await GuestSession.instance.linkEmailPassword(emailController.text, passwordController.text);
+      if (mounted) setState(() {});
+    } on FirebaseAuthException catch (exception) {
+      if (mounted) setState(() => message = exception.message ?? 'Could not link email.');
+    }
+  }
+
+  Future<void> _linkProvider(String providerId) async {
+    try {
+      await GuestSession.instance.linkProvider(providerId);
+      if (mounted) setState(() {});
+    } on FirebaseAuthException catch (exception) {
+      if (mounted) setState(() => message = exception.message ?? 'Could not link provider.');
+    } catch (_) {
+      if (mounted) setState(() => message = 'Could not link provider.');
+    }
+  }
+
   Future<void> _deleteAccount() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -73,8 +176,48 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
     if (confirmed != true) return;
-    await GuestSession.instance.deleteAccountAndLocalProgress();
-    if (mounted) Navigator.of(context).pop();
+    try {
+      await GuestSession.instance.deleteAccountAndLocalProgress();
+      if (mounted) Navigator.of(context).pop();
+    } on FirebaseAuthException catch (exception) {
+      if (exception.code == 'requires-recent-login') {
+        final emailController = TextEditingController(text: FirebaseAuth.instance.currentUser?.email ?? '');
+        final passwordController = TextEditingController();
+        final reauth = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Confirm your password'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(controller: emailController, decoration: const InputDecoration(labelText: 'Email')),
+                TextField(controller: passwordController, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+              FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Continue')),
+            ],
+          ),
+        );
+        if (reauth == true) {
+          try {
+            await GuestSession.instance.reauthenticateWithPassword(
+              emailController.text,
+              passwordController.text,
+            );
+            await GuestSession.instance.deleteAccountAndLocalProgress();
+            if (mounted) Navigator.of(context).pop();
+          } on FirebaseAuthException catch (reauthException) {
+            if (mounted) setState(() => message = reauthException.message ?? 'Could not reauthenticate.');
+          }
+        }
+      } else if (mounted) {
+        setState(() => message = exception.message ?? 'Could not delete account.');
+      }
+    } catch (_) {
+      if (mounted) setState(() => message = 'Could not delete account or cloud progress.');
+    }
   }
 
   @override
@@ -177,6 +320,34 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     )
                     .toList(),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (providersEnabled.contains('password') &&
+                      !providers.contains('password'))
+                    OutlinedButton(
+                      onPressed: _linkEmail,
+                      child: const Text('Link email'),
+                    ),
+                  for (final entry in const {
+                    'google': 'google.com',
+                    'apple': 'apple.com',
+                    'facebook': 'facebook.com',
+                    'github': 'github.com',
+                    'microsoft': 'microsoft.com',
+                    'twitter': 'twitter.com',
+                    'yahoo': 'yahoo.com',
+                  }.entries)
+                    if (providersEnabled.contains(entry.key) &&
+                        !providers.contains(entry.value))
+                      OutlinedButton(
+                        onPressed: () => _linkProvider(entry.value),
+                        child: Text('Link ${entry.key}'),
+                      ),
+                ],
               ),
               if (message != null) ...[
                 const SizedBox(height: 10),

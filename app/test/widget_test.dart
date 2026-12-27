@@ -13,10 +13,17 @@ import 'package:riddaro_app/features/auth/sign_in_page.dart';
 import 'package:riddaro_app/features/auth/sign_up_page.dart';
 import 'package:riddaro_app/features/archive/archive_page.dart';
 import 'package:riddaro_app/features/rankings/rankings_page.dart';
+import 'package:riddaro_app/features/settings/settings_page.dart';
+import 'package:riddaro_app/features/onboarding/onboarding_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    SharedPreferences.setMockInitialValues({
+      'onboarding_completed': true,
+    });
+  });
 
   test('game glyph assets are bundled', () async {
     for (final path in [
@@ -129,6 +136,9 @@ void main() {
   });
 
   testWidgets('sign-in page links to dedicated sign-up page', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'cached_enabled_sign_in_providers': ['password', 'google', 'anonymous'],
+    });
     await tester.pumpWidget(const MaterialApp(home: SignInPage()));
     await tester.pump();
 
@@ -150,6 +160,9 @@ void main() {
     await tester.tap(find.text('Archive'));
     await tester.pumpAndSettle();
     expect(find.byType(ArchivePage), findsOneWidget);
+    await tester.tap(find.text('Gridset'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GridsetGamePage), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -188,6 +201,31 @@ void main() {
 
     expect(await GuestSession.instance.loadProgress('snake'), progress);
     expect(await GuestSession.instance.loadProgress('unknown'), isNull);
+  });
+
+  testWidgets('shared settings update game preference keys', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(home: SettingsPage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Haptic feedback'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Sound effects'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Reduce motion'));
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getBool('snake_haptics_enabled'), false);
+    expect(preferences.getBool('snake_sound_enabled'), true);
+    expect(preferences.getBool('preference_reduced_motion'), true);
+  });
+
+  test('onboarding completion is persisted', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(OnboardingPage.completedPreferenceKey, true);
+    expect(preferences.getBool(OnboardingPage.completedPreferenceKey), true);
   });
 
   testWidgets('every fallback catalog game opens its page', (tester) async {

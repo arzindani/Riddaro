@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'guest_session.dart';
+
 enum SnakeDirection { up, down, left, right }
 
 enum SnakeDifficulty { easy, medium, hard }
@@ -196,8 +198,14 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
     if (!mounted) return;
     setState(() {
       bestScore = preferences.getInt(_bestScoreKey) ?? 0;
-      hapticsEnabled = preferences.getBool('snake_haptics_enabled') ?? true;
-      soundEnabled = preferences.getBool('snake_sound_enabled') ?? false;
+      hapticsEnabled =
+          preferences.getBool('snake_haptics_enabled') ??
+          preferences.getBool('preference_haptics') ??
+          true;
+      soundEnabled =
+          preferences.getBool('snake_sound_enabled') ??
+          preferences.getBool('preference_sound') ??
+          false;
       runsPlayed = preferences.getInt('snake_runs_played') ?? 0;
       bestStreak = preferences.getInt('snake_best_streak') ?? 0;
       topScores =
@@ -318,12 +326,16 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
   Future<void> _toggleHaptics(bool value) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool('snake_haptics_enabled', value);
+    await preferences.setBool('preference_haptics', value);
+    await GuestSession.instance.savePreference('haptics', value);
     setState(() => hapticsEnabled = value);
   }
 
   Future<void> _toggleSound(bool value) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool('snake_sound_enabled', value);
+    await preferences.setBool('preference_sound', value);
+    await GuestSession.instance.savePreference('sound', value);
     setState(() => soundEnabled = value);
   }
 

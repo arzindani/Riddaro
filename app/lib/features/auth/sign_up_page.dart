@@ -17,6 +17,23 @@ class _SignUpPageState extends State<SignUpPage> {
   final confirmPassword = TextEditingController();
   bool loading = false;
   String? message;
+  bool passwordEnabled = false;
+  bool providersLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProviders();
+  }
+
+  Future<void> _loadProviders() async {
+    final providers = await GuestSession.instance.loadEnabledSignInProviders();
+    if (!mounted) return;
+    setState(() {
+      passwordEnabled = providers.contains('password');
+      providersLoaded = true;
+    });
+  }
 
   @override
   void dispose() {
@@ -31,6 +48,17 @@ class _SignUpPageState extends State<SignUpPage> {
       setState(() => message = 'Use at least 6 characters.');
       return;
     }
+
+    Future<void> _resendVerification() async {
+      try {
+        await GuestSession.instance.sendEmailVerification();
+        if (mounted) setState(() => message = 'Verification email sent.');
+      } on FirebaseAuthException catch (exception) {
+        if (mounted) {
+          setState(() => message = exception.message ?? 'Could not resend verification.');
+        }
+      }
+    }
     if (password.text != confirmPassword.text) {
       setState(() => message = 'Passwords do not match.');
       return;
@@ -44,7 +72,12 @@ class _SignUpPageState extends State<SignUpPage> {
         email.text.trim(),
         password.text,
       );
-      if (mounted) Navigator.of(context).pop();
+      await GuestSession.instance.sendEmailVerification();
+      if (mounted) {
+        setState(() {
+          message = 'Account created. Verification email sent.';
+        });
+      }
     } on FirebaseAuthException catch (exception) {
       if (mounted) {
         setState(
@@ -81,6 +114,11 @@ class _SignUpPageState extends State<SignUpPage> {
                   'Create an account to sync progress, rankings, and preferences.',
                 ),
                 const SizedBox(height: 20),
+                if (!providersLoaded)
+                  const Center(child: CircularProgressIndicator())
+                else if (!passwordEnabled)
+                  const Text('Email and password account creation is disabled.')
+                else ...[
                 TextField(
                   controller: email,
                   keyboardType: TextInputType.emailAddress,
@@ -125,6 +163,11 @@ class _SignUpPageState extends State<SignUpPage> {
                     message!,
                     style: const TextStyle(color: Color(0xFF9A4D43)),
                   ),
+                  if (FirebaseAuth.instance.currentUser?.emailVerified == false)
+                    TextButton(
+                      onPressed: loading ? null : _resendVerification,
+                      child: const Text('Resend verification email'),
+                    ),
                 ],
                 const SizedBox(height: 12),
                 TextButton(
@@ -133,6 +176,7 @@ class _SignUpPageState extends State<SignUpPage> {
                   ),
                   child: const Text('Already have an account? Sign in'),
                 ),
+                ],
               ],
             ),
           ),
