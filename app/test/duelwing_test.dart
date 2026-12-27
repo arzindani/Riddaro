@@ -100,10 +100,48 @@ void main() {
     game.theme = SkystrikeTheme.arctic;
     game.wingId = 'falcon';
     game.hullId = 'bastion';
+    game.tailId = 'comet-tail';
 
     expect(game.theme, SkystrikeTheme.arctic);
     expect(game.wingId, 'falcon');
     expect(game.hullId, 'bastion');
+    expect(game.tailId, 'comet-tail');
+  });
+
+  test('playable pilots use Nova Lyra Atlas identities', () {
+    final game = SkystrikeGameState(random: Random(1));
+
+    game.pilot = SkystrikePilot.nova;
+    expect(game.pilot.name, 'nova');
+
+    game.pilot = SkystrikePilot.lyra;
+    expect(game.pilot.name, 'lyra');
+
+    game.pilot = SkystrikePilot.atlas;
+    expect(game.pilot.name, 'atlas');
+  });
+
+  test('catalog exposes mixed modular hull wing tail and nose parts', () {
+    expect(
+      skystrikeParts.map((part) => part.type).toSet(),
+      containsAll([
+        SkystrikePartType.hull,
+        SkystrikePartType.wings,
+        SkystrikePartType.tail,
+        SkystrikePartType.nose,
+      ]),
+    );
+    expect(
+      [
+        SkystrikePartType.hull,
+        SkystrikePartType.wings,
+        SkystrikePartType.tail,
+        SkystrikePartType.nose,
+      ].every(
+        (type) => skystrikeParts.where((part) => part.type == type).length == 6,
+      ),
+      isTrue,
+    );
   });
 
   test('dogfight arena uses horizontal enemy entry', () {
