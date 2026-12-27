@@ -15,6 +15,8 @@ import 'gridset_game.dart';
 import 'legal.dart';
 import 'guest_session.dart';
 import 'telemetry.dart';
+import 'asset_registry.dart';
+import 'archive_rankings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1028,6 +1030,17 @@ class RiddaroHome extends StatelessWidget {
           ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: 0,
+            onDestinationSelected: (index) {
+              if (index == 1) {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(builder: (_) => const ArchivePage()),
+                );
+              } else if (index == 2) {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(builder: (_) => const RankingsPage()),
+                );
+              }
+            },
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.grid_view_rounded),
@@ -1039,7 +1052,7 @@ class RiddaroHome extends StatelessWidget {
               ),
               NavigationDestination(
                 icon: Icon(Icons.bar_chart_rounded),
-                label: 'Stats',
+                label: 'Rankings',
               ),
             ],
           ),
@@ -1077,21 +1090,7 @@ class RiddaroHome extends StatelessWidget {
   }
 
   static String _gameGlyphAsset(String gameId) {
-    switch (gameId.toLowerCase()) {
-      case 'nova-squadron':
-        return 'assets/games/nova-squadron-128.png';
-      case 'duelwing':
-      case 'skystrike':
-        return 'assets/games/duelwing-128.png';
-      case 'skybound':
-        return 'assets/games/skybound-128.png';
-      case 'snake':
-        return 'assets/games/snake-128.png';
-      case 'gridset':
-        return 'assets/games/gridset-128.png';
-      default:
-        return 'assets/games/gridset-128.png';
-    }
+    return AppAssets.gameGlyph(gameId);
   }
 
   void _openGame(BuildContext context, ManagedGame game) {
