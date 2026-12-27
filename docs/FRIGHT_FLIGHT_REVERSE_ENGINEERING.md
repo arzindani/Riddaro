@@ -13,6 +13,31 @@ The live game was identified as a Ruffle-hosted compressed Flash SWF:
 
 No original SWF source or assets are copied into Riddaro.
 
+## Independent Tool Confirmation
+
+REA 7.2.0 inspected the artifact and confirmed:
+
+- Format: SWF
+- Signature: `CWS`
+- SWF version: 6
+- Normalized decompressed bytes: 1,030,279
+- Stage: 540x400 pixels
+- Frame rate: 35 FPS
+- Main timeline: 19 frames
+- Source inventory is complete for the top-level container view
+
+JPEXS FFDec independently exported:
+
+- 220 ActionScript source files
+- 19 main timeline frames
+- 12 JPEG/bitmap image assets
+- 4062 PNG/SVG-derived export items
+- 455 SVG shape exports
+- 178 text exports
+- 24 MP3 exports
+- 5 FLV exports
+- 1 WAV export
+
 ## Verified Mechanics
 
 ### Runtime and Stage
