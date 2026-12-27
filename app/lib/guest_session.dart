@@ -128,17 +128,12 @@ class GuestSession {
         message: 'Account sign-in is unavailable while offline.',
       );
     }
-    final user = FirebaseAuth.instance.currentUser;
     final credential = EmailAuthProvider.credential(
       email: email,
       password: password,
     );
 
-    if (user != null && user.isAnonymous) {
-      await user.linkWithCredential(credential);
-    } else {
-      await FirebaseAuth.instance.signInWithCredential(credential);
-    }
+    await _linkOrSignIn(credential);
     await syncLocalProgressToAccount();
   }
 
@@ -207,15 +202,18 @@ class GuestSession {
 
   Future<void> _linkOrSignIn(AuthCredential credential) async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user != null && user.isAnonymous) {
-      try {
-        await user.linkWithCredential(credential);
-      } on FirebaseAuthException catch (exception) {
-        if (exception.code != 'credential-already-in-use') rethrow;
-        await FirebaseAuth.instance.signInWithCredential(credential);
-      }
-    } else {
+    if (user == null) {
       await FirebaseAuth.instance.signInWithCredential(credential);
+    } else {
+      final providerId = credential.providerId;
+      if (user.providerData.any(
+        (provider) => provider.providerId == providerId,
+      )) {
+        await syncLocalProgressToAccount();
+        return;
+      } else {
+        await user.linkWithCredential(credential);
+      }
     }
     await syncLocalProgressToAccount();
   }
@@ -237,17 +235,9 @@ class GuestSession {
         message: 'Account creation is unavailable while offline.',
       );
     }
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null && user.isAnonymous) {
-      await user.linkWithCredential(
-        EmailAuthProvider.credential(email: email, password: password),
-      );
-    } else {
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-    }
+    await _linkOrSignIn(
+      EmailAuthProvider.credential(email: email, password: password),
+    );
     await syncLocalProgressToAccount();
   }
 
