@@ -1,5 +1,15 @@
 # Riddaro repository instructions
 
+## Coding agent skills
+
+- Use repository-local workflow guidance in `docs/AI_SKILLS.md`.
+- Use Graphify first for broad architecture, relationship, or codebase-history questions.
+- Use GStack-style planning and review checkpoints for non-trivial changes.
+- Apply UI/UX design rules through UI UX Pro Max for visual or interaction work.
+- Use ECC principles for research-first, memory-safe, security-aware implementation.
+- Apply Andrej Karpathy's coding pitfalls checklist to reduce speculative changes.
+- Preserve Riddaro's issue, branch, testing, formatting, and PR requirements.
+
 - Keep all work traceable to a GitHub issue or pull request.
 - Create implementation branches through the issue's GitHub Development/linked-branch feature.
 - Set the linked issue's planning status to In progress while implementation is active.
