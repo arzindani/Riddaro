@@ -1,0 +1,287 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../guest_session.dart';
+import 'sign_up_page.dart';
+
+class SignInPage extends StatefulWidget {
+  const SignInPage({super.key});
+
+  @override
+  State<SignInPage> createState() => _SignInPageState();
+}
+
+class _SignInPageState extends State<SignInPage> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  bool loading = false;
+  bool providersLoaded = false;
+  String? message;
+  Set<String> providers = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProviders();
+  }
+
+  @override
+  void dispose() {
+    email.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadProviders() async {
+    final enabled = await GuestSession.instance.loadEnabledSignInProviders();
+    if (!mounted) return;
+    setState(() {
+      providers = enabled;
+      providersLoaded = true;
+    });
+  }
+
+  Future<void> _signIn() async {
+    setState(() {
+      loading = true;
+      message = null;
+    });
+    try {
+      await GuestSession.instance.signInWithEmail(
+        email.text.trim(),
+        password.text,
+      );
+      if (mounted) Navigator.of(context).pop();
+    } on FirebaseAuthException catch (exception) {
+      if (mounted) {
+        setState(() => message = exception.message ?? 'Sign-in failed.');
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _resetPassword() async {
+    final target = email.text.trim();
+    if (target.isEmpty) {
+      setState(() => message = 'Enter your email first.');
+      return;
+    }
+    try {
+      await GuestSession.instance.sendPasswordResetEmail(target);
+      if (mounted) {
+        setState(() => message = 'Password reset email sent.');
+      }
+    } on FirebaseAuthException catch (exception) {
+      if (mounted) {
+        setState(
+          () => message = exception.message ?? 'Could not send reset email.',
+        );
+      }
+    }
+  }
+
+  Future<void> _provider(Future<void> Function() action) async {
+    setState(() {
+      loading = true;
+      message = null;
+    });
+    try {
+      await action();
+      if (mounted) Navigator.of(context).pop();
+    } on FirebaseAuthException catch (exception) {
+      if (mounted) {
+        setState(() => message = exception.message ?? 'Sign-in failed.');
+      }
+    } catch (_) {
+      if (mounted) setState(() => message = 'Sign-in was cancelled.');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 720;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Sign in'),
+        backgroundColor: const Color(0xFFF7F2E8),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(compact ? 20 : 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Save your progress',
+                  style: TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF17202A),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Sign in to keep your account, preferences, and rankings across devices.',
+                ),
+                const SizedBox(height: 20),
+                if (!providersLoaded)
+                  const Center(child: CircularProgressIndicator())
+                else ...[
+                  if (providers.contains('password')) ...[
+                    TextField(
+                      controller: email,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: password,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Password',
+                        border: OutlineInputBorder(),
+                      ),
+                      onSubmitted: (_) => loading ? null : _signIn(),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: loading ? null : _signIn,
+                      child: loading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Sign in'),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: loading ? null : _resetPassword,
+                        child: const Text('Forgot password?'),
+                      ),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty && providers.contains('google'))
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithGoogle,
+                            ),
+                      icon: const Icon(Icons.account_circle_outlined),
+                      label: const Text('Continue with Google'),
+                    ),
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('apple')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithApple,
+                            ),
+                      icon: const Icon(Icons.apple),
+                      label: const Text('Continue with Apple'),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('facebook')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithFacebook,
+                            ),
+                      icon: const Icon(Icons.facebook_rounded),
+                      label: const Text('Continue with Facebook'),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('github')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithGitHub,
+                            ),
+                      icon: const Icon(Icons.code_rounded),
+                      label: const Text('Continue with GitHub'),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('microsoft')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithMicrosoft,
+                            ),
+                      icon: const Icon(Icons.window_rounded),
+                      label: const Text('Continue with Microsoft'),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('twitter')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithTwitter,
+                            ),
+                      icon: const Icon(Icons.alternate_email_rounded),
+                      label: const Text('Continue with Twitter/X'),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('yahoo')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithYahoo,
+                            ),
+                      icon: const Icon(Icons.mail_outline_rounded),
+                      label: const Text('Continue with Yahoo'),
+                    ),
+                  ],
+                  if (message != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      message!,
+                      style: const TextStyle(color: Color(0xFF9A4D43)),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  if (providers.contains('password'))
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SignUpPage(),
+                        ),
+                      ),
+                      child: const Text('Create an account'),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
