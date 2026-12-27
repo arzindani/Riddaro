@@ -12,6 +12,7 @@ import 'package:riddaro_app/features/games/snake/snake_game.dart';
 import 'package:riddaro_app/features/games/widgets/game_score_banner.dart';
 import 'package:riddaro_app/features/games/widgets/game_status_overlay.dart';
 import 'package:riddaro_app/features/games/widgets/game_star_rating.dart';
+import 'package:riddaro_app/features/achievements/achievement_catalog.dart';
 import 'package:riddaro_app/features/auth/sign_in_page.dart';
 import 'package:riddaro_app/features/auth/sign_up_page.dart';
 import 'package:riddaro_app/features/archive/archive_page.dart';
@@ -223,6 +224,30 @@ void main() {
 
     expect(game.isPlayableAt(DateTime.utc(2026, 12, 26, 12)), isTrue);
     expect(game.isPlayableAt(DateTime.utc(2026, 12, 27)), isFalse);
+  });
+
+  test('achievement catalog thresholds remain stable', () {
+    const progress = AchievementProgress(
+      snakeRuns: 10,
+      snakeBest: 100,
+      gridsetCompleted: 1,
+      gamesPlayed: 3,
+    );
+    expect(AchievementCatalog.definitions.length, 6);
+    expect(
+      AchievementCatalog.definitions
+          .where((achievement) => achievement.isEarned(progress))
+          .map((achievement) => achievement.id)
+          .toSet(),
+      {
+        'first-run',
+        'snake-sprinter',
+        'puzzle-solver',
+        'explorer',
+        'high-score',
+        'arcade-ready',
+      },
+    );
   });
 
   test('local progress preferences can be saved and loaded', () async {

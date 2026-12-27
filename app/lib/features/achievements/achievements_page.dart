@@ -3,7 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../design/riddaro_components.dart';
 import '../../design/riddaro_theme.dart';
-import '../../asset_registry.dart';
+import 'achievement_catalog.dart';
+import '../../guest_session.dart';
 
 class AchievementsPage extends StatefulWidget {
   const AchievementsPage({super.key});
@@ -13,9 +14,13 @@ class AchievementsPage extends StatefulWidget {
 }
 
 class _AchievementsPageState extends State<AchievementsPage> {
-  int snakeRuns = 0;
-  int snakeBest = 0;
-  int gridsetCompleted = 0;
+  AchievementProgress progress = const AchievementProgress(
+    snakeRuns: 0,
+    snakeBest: 0,
+    gridsetCompleted: 0,
+    gamesPlayed: 0,
+  );
+  Set<String> cloudUnlocks = {};
 
   @override
   void initState() {
@@ -35,16 +40,46 @@ class _AchievementsPageState extends State<AchievementsPage> {
         if (data['completed'] == true) completed++;
       } catch (_) {}
     }
+    final snakeRuns = preferences.getInt('snake_runs_played') ?? 0;
+    final snakeBest =
+        preferences.getInt('snake_best_score_hard') ??
+        preferences.getInt('snake_best_score_medium') ??
+        preferences.getInt('snake_best_score_easy') ??
+        0;
+    final keys = preferences.getKeys();
+    final gameIds = <String>{};
+    for (final key in keys) {
+      if (key.startsWith('progress_gridset') || key.startsWith('gridset_')) {
+        gameIds.add('gridset');
+      }
+      if (key.startsWith('progress_snake') || key.startsWith('snake_')) {
+        gameIds.add('snake');
+      }
+      if (key.startsWith('progress_nova-squadron')) {
+        gameIds.add('nova-squadron');
+      }
+      if (key.startsWith('progress_skystrike') ||
+          key.startsWith('skystrike_')) {
+        gameIds.add('skystrike');
+      }
+      if (key.startsWith('progress_skybound')) {
+        gameIds.add('skybound');
+      }
+    }
+    final nextProgress = AchievementProgress(
+      snakeRuns: snakeRuns,
+      snakeBest: snakeBest,
+      gridsetCompleted: completed,
+      gamesPlayed: gameIds.length,
+    );
     if (!mounted) return;
     setState(() {
-      snakeRuns = preferences.getInt('snake_runs_played') ?? 0;
-      snakeBest =
-          preferences.getInt('snake_best_score_hard') ??
-          preferences.getInt('snake_best_score_medium') ??
-          preferences.getInt('snake_best_score_easy') ??
-          0;
-      gridsetCompleted = completed;
+      progress = nextProgress;
     });
+    await GuestSession.instance.syncAchievements(nextProgress);
+    final unlocks = await GuestSession.instance.loadAchievementUnlocks();
+    if (!mounted) return;
+    setState(() => cloudUnlocks = unlocks);
   }
 
   Widget _achievement({
@@ -96,27 +131,16 @@ class _AchievementsPageState extends State<AchievementsPage> {
             subtitle: 'Progress is saved automatically on this device.',
           ),
           const SizedBox(height: RiddaroSpacing.lg),
-          _achievement(
-            title: 'First run',
-            subtitle: 'Complete one Snake run',
-            earned: snakeRuns >= 1,
-            progress: '${snakeRuns.clamp(0, 1)} / 1',
-            asset: AppAssets.achievementFirstRun,
-          ),
-          _achievement(
-            title: 'Snake sprinter',
-            subtitle: 'Score 25 or more in Snake',
-            earned: snakeBest >= 25,
-            progress: '$snakeBest / 25',
-            asset: AppAssets.achievementStreak,
-          ),
-          _achievement(
-            title: 'Puzzle solver',
-            subtitle: 'Complete one Gridset puzzle',
-            earned: gridsetCompleted >= 1,
-            progress: '${gridsetCompleted.clamp(0, 1)} / 1',
-            asset: AppAssets.achievementGridset,
-          ),
+          for (final achievement in AchievementCatalog.definitions)
+            _achievement(
+              title: achievement.title,
+              subtitle: achievement.subtitle,
+              earned:
+                  achievement.isEarned(progress) ||
+                  cloudUnlocks.contains(achievement.id),
+              progress: achievement.progressText(progress),
+              asset: achievement.asset,
+            ),
         ],
       ),
     );

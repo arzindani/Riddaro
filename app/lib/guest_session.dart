@@ -11,6 +11,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import 'features/achievements/achievement_catalog.dart';
+
 class GuestSession {
   GuestSession._();
 
@@ -475,6 +477,48 @@ class GuestSession {
     await operation;
   }
 
+  Future<void> syncAchievements(AchievementProgress progress) async {
+    if (Firebase.apps.isEmpty) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    final batch = FirebaseFirestore.instance.batch();
+    for (final achievement in AchievementCatalog.definitions) {
+      if (!achievement.isEarned(progress)) continue;
+      batch.set(
+        FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('achievements')
+            .doc(achievement.id),
+        {
+          'unlocked': true,
+          'progress': achievement.progressValue(progress),
+          'target': achievement.target,
+          'unlockedAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+    }
+    await batch.commit();
+  }
+
+  Future<Set<String>> loadAchievementUnlocks() async {
+    if (Firebase.apps.isEmpty) return const {};
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return const {};
+    final snapshot = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('achievements')
+        .get();
+    return snapshot.docs
+        .where((document) => document.data()['unlocked'] == true)
+        .map((document) => document.id)
+        .toSet();
+  }
+
   Future<void> syncLocalProgressToAccount() async {
     if (Firebase.apps.isEmpty) return;
     final user = FirebaseAuth.instance.currentUser;
@@ -588,6 +632,14 @@ class GuestSession {
             .collection('preferences')
             .get();
         for (final document in preferenceDocuments.docs) {
+          batch.delete(document.reference);
+        }
+        final achievementDocuments = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('achievements')
+            .get();
+        for (final document in achievementDocuments.docs) {
           batch.delete(document.reference);
         }
         final leaderboardEntries = await FirebaseFirestore.instance

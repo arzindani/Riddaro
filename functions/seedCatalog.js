@@ -59,6 +59,18 @@ const games = [
 
 async function seedCatalog() {
   const batch = db.batch();
+  const achievements = db.collection("config").doc("achievements");
+  batch.set(achievements, {
+    definitions: [
+      { id: "first-run", target: 1 },
+      { id: "snake-sprinter", target: 25 },
+      { id: "puzzle-solver", target: 1 },
+      { id: "explorer", target: 3 },
+      { id: "high-score", target: 100 },
+      { id: "arcade-ready", target: 10 }
+    ],
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  }, { merge: true });
   const authProviders = db.collection("config").doc("authProviders");
   const authProvidersSnapshot = await authProviders.get();
   if (!authProvidersSnapshot.exists) {
