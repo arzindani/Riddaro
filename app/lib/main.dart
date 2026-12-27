@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -26,6 +28,7 @@ import 'features/onboarding/onboarding_page.dart';
 import 'asset_registry.dart';
 import 'design/riddaro_theme.dart';
 import 'design/riddaro_components.dart';
+import 'economy.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,6 +65,8 @@ class _RiddaroAppState extends State<RiddaroApp> {
   bool _reducedMotion = false;
   bool _onboardingComplete = false;
   bool _onboardingLoaded = false;
+  RiddaroEconomyState _economy = RiddaroEconomyState();
+  RiddaroDailyReward? _dailyReward;
 
   @override
   void initState() {
@@ -70,6 +75,7 @@ class _RiddaroAppState extends State<RiddaroApp> {
     OnboardingPage.completedNotifier.addListener(_updateOnboarding);
     _loadMotion();
     _loadOnboarding();
+    _loadEconomy();
   }
 
   Future<void> _loadMotion() async {
@@ -102,6 +108,35 @@ class _RiddaroAppState extends State<RiddaroApp> {
     }
   }
 
+  Future<void> _loadEconomy() async {
+    final data = await GuestSession.instance.loadEconomy();
+    if (!mounted) return;
+    final economy = RiddaroEconomyState(
+      coins: data['coins'] as int? ?? 0,
+      gems: data['gems'] as int? ?? 0,
+      streak: data['dailyStreak'] as int? ?? 0,
+      lastRewardDate: data['lastRewardDate'] as String?,
+    );
+    final reward = RiddaroEconomy.claimDaily(
+      economy,
+      DateTime.now(),
+      Random.secure(),
+    );
+    if (reward.claimed) {
+      await GuestSession.instance.saveEconomy(
+        coins: economy.coins,
+        gems: economy.gems,
+        dailyStreak: economy.streak,
+        lastRewardDate: economy.lastRewardDate,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _economy = economy;
+      _dailyReward = reward.claimed ? reward : null;
+    });
+  }
+
   void _updateOnboarding() {
     if (mounted) {
       setState(() {
@@ -129,7 +164,11 @@ class _RiddaroAppState extends State<RiddaroApp> {
         home: !_onboardingLoaded
             ? const Scaffold(body: Center(child: CircularProgressIndicator()))
             : _onboardingComplete
-            ? RiddaroHome(catalogStream: widget.catalogStream)
+            ? RiddaroHome(
+                catalogStream: widget.catalogStream,
+                economy: _economy,
+                dailyReward: _dailyReward,
+              )
             : const OnboardingPage(),
       ),
     );
@@ -218,9 +257,16 @@ class ManagedGame {
 }
 
 class RiddaroHome extends StatelessWidget {
-  const RiddaroHome({super.key, this.catalogStream});
+  const RiddaroHome({
+    super.key,
+    this.catalogStream,
+    required this.economy,
+    this.dailyReward,
+  });
 
   final Stream<List<ManagedGame>>? catalogStream;
+  final RiddaroEconomyState economy;
+  final RiddaroDailyReward? dailyReward;
 
   static const fallbackGames = [
     ManagedGame(
@@ -655,7 +701,7 @@ class RiddaroHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 720;
+    final compact = MediaQuery.sizeOf(context).width < 920;
 
     return StreamBuilder<List<ManagedGame>>(
       stream: catalogStream ?? defaultCatalogStream,
@@ -705,6 +751,23 @@ class RiddaroHome extends StatelessWidget {
                         ),
                         const Spacer(),
                         if (!compact) ...[
+                          Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE7EFE9),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              '${economy.coins} Coins  •  ${economy.gems} Gems',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
                           IconButton(
                             tooltip: 'Settings',
                             onPressed: () => Navigator.of(context).push<void>(
@@ -747,6 +810,38 @@ class RiddaroHome extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (dailyReward != null)
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      compact ? 20 : 48,
+                      12,
+                      compact ? 20 : 48,
+                      0,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: RiddaroCard(
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.calendar_today_rounded,
+                              color: Color(0xFF356B64),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Daily streak ${dailyReward!.streak}: '
+                                '+${dailyReward!.coins} Coins'
+                                '${dailyReward!.gems > 0 ? ' and +${dailyReward!.gems} Gems' : ''}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
                     compact ? 20 : 48,
