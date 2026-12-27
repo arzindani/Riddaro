@@ -21,6 +21,8 @@ class AppAssets {
       case 'duelwing':
       case 'skystrike':
         return 'assets/games/duelwing-128.png';
+      case 'fright-flight-clone':
+        return 'assets/games/duelwing-128.png';
       case 'skybound':
         return 'assets/games/skybound-128.png';
       case 'snake':

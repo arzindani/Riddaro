@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fright Flight - Original Recreation</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <canvas id="game" width="540" height="400" aria-label="Fright Flight game"></canvas>
+      <button id="open-builder" class="open-builder" type="button">Customize ship</button>
+      <section id="builder" class="builder" aria-label="Ship customization" hidden>
+        <div class="builder-panel">
+          <div class="builder-header">
+            <div>
+              <p class="eyebrow">RIDDARO HANGAR</p>
+              <h1>Build your aircraft</h1>
+            </div>
+            <button id="close-builder" type="button" aria-label="Close ship builder">×</button>
+          </div>
+          <div class="builder-grid">
+            <div class="builder-preview">
+              <canvas id="preview" width="360" height="270" aria-label="Aircraft preview"></canvas>
+            </div>
+            <div class="builder-controls">
+              <fieldset>
+                <legend>Pilot</legend>
+                <div id="pilot-options" class="choice-row"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Pilot palette</legend>
+                <div id="palette-options" class="choice-row"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Palette colors</legend>
+                <div class="color-row">
+                  <label>Primary <input id="palette-primary" type="color"></label>
+                  <label>Accent <input id="palette-accent" type="color"></label>
+                  <label>Trim <input id="palette-trim" type="color"></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Hull</legend>
+                <div id="hull-options" class="choice-grid"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Wing</legend>
+                <div id="wing-options" class="choice-grid"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Tail</legend>
+                <div id="tail-options" class="choice-grid"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Nose</legend>
+                <div id="nose-options" class="choice-grid"></div>
+              </fieldset>
+            </div>
+          </div>
+          <div class="builder-footer">
+            <button id="cancel-builder" class="secondary" type="button">Cancel</button>
+            <button id="save-builder" type="button">Save loadout</button>
+          </div>
+        </div>
+      </section>
+      <label class="difficulty-picker">
+        CPU difficulty
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+      <div class="touch-controls" aria-label="Touch controls">
+        <div class="dpad">
+          <button data-key="ArrowUp" aria-label="Move up">▲</button>
+          <button data-key="ArrowLeft" aria-label="Move left">◀</button>
+          <button data-key="ArrowDown" aria-label="Move down">▼</button>
+          <button data-key="ArrowRight" aria-label="Move right">▶</button>
+        </div>
+        <div class="weapons">
+          <button data-key="KeyZ">Star Mine</button>
+          <button data-key="KeyX">Seeker</button>
+          <button data-key="KeyC">Pulse Cannon</button>
+          <button data-key="Space">Nitro</button>
+        </div>
+      </div>
+    </main>
+    <script src="mechanics.js"></script>
+    <script src="economy.js"></script>
+    <script src="builder.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
