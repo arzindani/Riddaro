@@ -92,6 +92,100 @@ class GuestSession {
     return data;
   }
 
+  Future<Map<String, Object?>> loadEconomy() async {
+    final preferences = await SharedPreferences.getInstance();
+    final values = <String, Object?>{
+      'coins': preferences.getInt('riddaro_coins') ?? 0,
+      'gems': preferences.getInt('riddaro_gems') ?? 0,
+      'dailyStreak': preferences.getInt('riddaro_daily_streak') ?? 0,
+      'lastRewardDate': preferences.getString('riddaro_last_reward_date'),
+    };
+    if (Firebase.apps.isNotEmpty) {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        try {
+          final snapshot = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .get();
+          final economy = snapshot.data()?['economy'];
+          if (economy is Map) {
+            final cloudCoins = economy['coins'];
+            final cloudGems = economy['gems'];
+            final cloudStreak = economy['dailyStreak'];
+            final cloudRewardDate = economy['lastRewardDate'];
+            if (cloudCoins is int) {
+              values['coins'] = max(cloudCoins, values['coins'] as int);
+            }
+            if (cloudGems is int) {
+              values['gems'] = max(cloudGems, values['gems'] as int);
+            }
+            if (cloudStreak is int) {
+              values['dailyStreak'] = max(
+                cloudStreak,
+                values['dailyStreak'] as int,
+              );
+            }
+            if (cloudRewardDate is String) {
+              final localDate = values['lastRewardDate'] as String?;
+              if (localDate == null ||
+                  DateTime.parse(
+                    '${cloudRewardDate}T00:00:00Z',
+                  ).isAfter(DateTime.parse('${localDate}T00:00:00Z'))) {
+                values['lastRewardDate'] = cloudRewardDate;
+              }
+            }
+          }
+        } catch (_) {
+          // Keep local values when the cloud profile is temporarily unavailable.
+        }
+      }
+    }
+    await preferences.setInt('riddaro_coins', values['coins'] as int);
+    await preferences.setInt('riddaro_gems', values['gems'] as int);
+    await preferences.setInt(
+      'riddaro_daily_streak',
+      values['dailyStreak'] as int,
+    );
+    if (values['lastRewardDate'] is String) {
+      await preferences.setString(
+        'riddaro_last_reward_date',
+        values['lastRewardDate'] as String,
+      );
+    }
+    return values;
+  }
+
+  Future<void> saveEconomy({
+    required int coins,
+    required int gems,
+    required int dailyStreak,
+    String? lastRewardDate,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt('riddaro_coins', coins);
+    await preferences.setInt('riddaro_gems', gems);
+    await preferences.setInt('riddaro_daily_streak', dailyStreak);
+    if (lastRewardDate != null) {
+      await preferences.setString('riddaro_last_reward_date', lastRewardDate);
+    }
+    if (Firebase.apps.isNotEmpty) {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+          'economy': {
+            'coins': coins,
+            'gems': gems,
+            'dailyStreak': dailyStreak,
+            'lastRewardDate': lastRewardDate,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+    }
+  }
+
   Future<void> savePreference(String key, Object value) async {
     final preferences = await SharedPreferences.getInstance();
     if (value is bool) {

@@ -44,15 +44,24 @@ Gems rewardable and persistence-safe without claiming live billing support.
 ## Storage
 
 Signed-in Riddaro profiles use the existing `users/{uid}` document/profile
-pattern. The implementation stores loadouts and currencies through preference
-sync keys:
+pattern. The app-wide economy is stored in the profile's `economy` map:
 
-- `duelwing_coins`
-- `duelwing_gems`
-- `duelwing_daily_streak`
-- `duelwing_last_reward_date`
-- `duelwing_loadout`
-- `duelwing_loadout_updated_at`
+- `coins`
+- `gems`
+- `dailyStreak`
+- `lastRewardDate`
+
+Local mirrors use app-wide keys:
+
+- `riddaro_coins`
+- `riddaro_gems`
+- `riddaro_daily_streak`
+- `riddaro_last_reward_date`
+
+Game-specific unlocks and achievements remain in
+`users/{uid}/progress/{gameId}` documents and `progress_{gameId}` local
+progress values. This prevents a Duelwing unlock from becoming an app-wide
+economy entitlement.
 
 For signed-in users:
 

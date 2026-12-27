@@ -427,7 +427,7 @@ class _SkystrikePageState extends State<SkystrikePage>
 
   Future<void> _loadProgress() async {
     final preferences = await SharedPreferences.getInstance();
-    final account = await GuestSession.instance.loadPreferences();
+    final economyAccount = await GuestSession.instance.loadEconomy();
     if (!mounted) return;
     setState(() {
       bestScore = preferences.getInt('skystrike_best_score') ?? 0;
@@ -435,21 +435,10 @@ class _SkystrikePageState extends State<SkystrikePage>
           .toSet();
       game.currency = preferences.getInt('skystrike_currency') ?? 0;
       economy = RiddaroEconomyState(
-        coins:
-            account['duelwing_coins'] as int? ??
-            preferences.getInt('duelwing_coins') ??
-            0,
-        gems:
-            account['duelwing_gems'] as int? ??
-            preferences.getInt('duelwing_gems') ??
-            0,
-        streak:
-            account['duelwing_daily_streak'] as int? ??
-            preferences.getInt('duelwing_daily_streak') ??
-            0,
-        lastRewardDate:
-            account['duelwing_last_reward_date'] as String? ??
-            preferences.getString('duelwing_last_reward_date'),
+        coins: economyAccount['coins'] as int? ?? 0,
+        gems: economyAccount['gems'] as int? ?? 0,
+        streak: economyAccount['dailyStreak'] as int? ?? 0,
+        lastRewardDate: economyAccount['lastRewardDate'] as String?,
       );
       final daily = RiddaroEconomy.claimDaily(
         economy,
@@ -459,22 +448,11 @@ class _SkystrikePageState extends State<SkystrikePage>
       game.coins = economy.coins;
       game.gems = economy.gems;
       if (daily.claimed) {
-        preferences.setInt('duelwing_coins', economy.coins);
-        preferences.setInt('duelwing_gems', economy.gems);
-        preferences.setInt('duelwing_daily_streak', economy.streak);
-        preferences.setString(
-          'duelwing_last_reward_date',
-          economy.lastRewardDate!,
-        );
-        GuestSession.instance.savePreference('duelwing_coins', economy.coins);
-        GuestSession.instance.savePreference('duelwing_gems', economy.gems);
-        GuestSession.instance.savePreference(
-          'duelwing_daily_streak',
-          economy.streak,
-        );
-        GuestSession.instance.savePreference(
-          'duelwing_last_reward_date',
-          economy.lastRewardDate!,
+        GuestSession.instance.saveEconomy(
+          coins: economy.coins,
+          gems: economy.gems,
+          dailyStreak: economy.streak,
+          lastRewardDate: economy.lastRewardDate,
         );
       }
       final weaponName = preferences.getString('skystrike_weapon');
@@ -508,10 +486,12 @@ class _SkystrikePageState extends State<SkystrikePage>
     await preferences.setStringList('skystrike_unlocked', unlocked.toList());
     await preferences.setString('skystrike_theme', game.theme.name);
     await preferences.setString('skystrike_pilot', game.pilot.name);
-    await preferences.setInt('duelwing_coins', game.coins);
-    await preferences.setInt('duelwing_gems', game.gems);
-    await GuestSession.instance.savePreference('duelwing_coins', game.coins);
-    await GuestSession.instance.savePreference('duelwing_gems', game.gems);
+    await GuestSession.instance.saveEconomy(
+      coins: game.coins,
+      gems: game.gems,
+      dailyStreak: economy.streak,
+      lastRewardDate: economy.lastRewardDate,
+    );
   }
 
   void _tick(Duration elapsed) {
