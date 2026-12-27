@@ -122,3 +122,9 @@ The app attempts to link provider credentials to an existing anonymous or
 signed-in Firebase account. A provider cannot be removed if it is the user's
 last remaining sign-in method. The profile sheet displays provider identities,
 allows display-name updates, and can unlink additional providers.
+
+Provider availability is public configuration stored at
+`config/authProviders.enabled`. The app only renders providers in that list.
+The seed script enables `password`, `google`, and `anonymous` by default.
+Add `apple`, `facebook`, `github`, `microsoft`, `twitter`, or `yahoo` only
+after the corresponding Firebase provider and OAuth credentials are configured.

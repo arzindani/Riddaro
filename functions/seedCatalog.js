@@ -59,6 +59,10 @@ const games = [
 
 async function seedCatalog() {
   const batch = db.batch();
+  batch.set(db.collection("config").doc("authProviders"), {
+    enabled: ["password", "google", "anonymous"],
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  }, { merge: true });
   for (const game of games) {
     const { id, ...data } = game;
     batch.set(db.collection("catalog").doc(id), data, { merge: true });

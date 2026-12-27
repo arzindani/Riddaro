@@ -121,12 +121,12 @@ void main() {
 
     expect(find.text('Save your progress'), findsOneWidget);
     expect(find.text('Google'), findsOneWidget);
-    expect(find.text('Apple'), findsOneWidget);
-    expect(find.text('GitHub'), findsOneWidget);
-    expect(find.text('Microsoft'), findsOneWidget);
-    expect(find.text('Facebook'), findsOneWidget);
-    expect(find.text('Twitter/X'), findsOneWidget);
-    expect(find.text('Yahoo'), findsOneWidget);
+    expect(find.text('Apple'), findsNothing);
+    expect(find.text('GitHub'), findsNothing);
+    expect(find.text('Microsoft'), findsNothing);
+    expect(find.text('Facebook'), findsNothing);
+    expect(find.text('Twitter/X'), findsNothing);
+    expect(find.text('Yahoo'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -166,6 +166,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     expect(await ConsentPreferences.analyticsEnabled(), isFalse);
     expect(await ConsentPreferences.crashReportingEnabled(), isFalse);
+  });
+
+  test('offline auth provider allowlist stays conservative', () async {
+    final providers = await GuestSession.instance.loadEnabledSignInProviders();
+    expect(providers, {'password', 'google', 'anonymous'});
   });
 
   test('guest preferences persist locally', () async {

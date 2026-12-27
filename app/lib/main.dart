@@ -367,6 +367,8 @@ class RiddaroHome extends StatelessWidget {
   }
 
   void _openAccountSheet(BuildContext context) {
+    final providerAvailability = GuestSession.instance
+        .loadEnabledSignInProviders();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -537,60 +539,80 @@ class RiddaroHome extends StatelessWidget {
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton(
-                          onPressed: () async {
-                            await GuestSession.instance.signInWithGoogle();
-                            setSheetState(() {});
-                          },
-                          child: const Text('Google'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            await GuestSession.instance.signInWithApple();
-                            setSheetState(() {});
-                          },
-                          child: const Text('Apple'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            await GuestSession.instance.signInWithGitHub();
-                            setSheetState(() {});
-                          },
-                          child: const Text('GitHub'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            await GuestSession.instance.signInWithMicrosoft();
-                            setSheetState(() {});
-                          },
-                          child: const Text('Microsoft'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            await GuestSession.instance.signInWithFacebook();
-                            setSheetState(() {});
-                          },
-                          child: const Text('Facebook'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            await GuestSession.instance.signInWithTwitter();
-                            setSheetState(() {});
-                          },
-                          child: const Text('Twitter/X'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            await GuestSession.instance.signInWithYahoo();
-                            setSheetState(() {});
-                          },
-                          child: const Text('Yahoo'),
-                        ),
-                      ],
+                    FutureBuilder<Set<String>>(
+                      future: providerAvailability,
+                      builder: (context, snapshot) {
+                        final enabled =
+                            snapshot.data ??
+                            const {'password', 'google', 'anonymous'};
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if (enabled.contains('google'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance
+                                      .signInWithGoogle();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Google'),
+                              ),
+                            if (enabled.contains('apple'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance.signInWithApple();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Apple'),
+                              ),
+                            if (enabled.contains('github'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance
+                                      .signInWithGitHub();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('GitHub'),
+                              ),
+                            if (enabled.contains('microsoft'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance
+                                      .signInWithMicrosoft();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Microsoft'),
+                              ),
+                            if (enabled.contains('facebook'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance
+                                      .signInWithFacebook();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Facebook'),
+                              ),
+                            if (enabled.contains('twitter'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance
+                                      .signInWithTwitter();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Twitter/X'),
+                              ),
+                            if (enabled.contains('yahoo'))
+                              OutlinedButton(
+                                onPressed: () async {
+                                  await GuestSession.instance.signInWithYahoo();
+                                  setSheetState(() {});
+                                },
+                                child: const Text('Yahoo'),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 8),
                     Text(user.email ?? 'Signed in'),
@@ -756,168 +778,104 @@ class RiddaroHome extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: Firebase.apps.isEmpty
-                            ? null
-                            : () async {
-                                try {
-                                  await GuestSession.instance
-                                      .signInWithGoogle();
-                                  if (sheetContext.mounted) {
-                                    Navigator.of(sheetContext).pop();
-                                  }
-                                } on FirebaseAuthException catch (exception) {
-                                  setSheetState(() {
-                                    error =
-                                        exception.message ??
-                                        'Google sign-in failed.';
-                                  });
-                                } catch (_) {
-                                  setSheetState(() {
-                                    error = 'Google sign-in was cancelled.';
-                                  });
+                  FutureBuilder<Set<String>>(
+                    future: providerAvailability,
+                    builder: (context, snapshot) {
+                      final enabled =
+                          snapshot.data ??
+                          const {'password', 'google', 'anonymous'};
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (enabled.contains('google'))
+                            OutlinedButton.icon(
+                              onPressed: Firebase.apps.isEmpty
+                                  ? null
+                                  : () async {
+                                      await GuestSession.instance
+                                          .signInWithGoogle();
+                                      if (sheetContext.mounted) {
+                                        Navigator.of(sheetContext).pop();
+                                      }
+                                    },
+                              icon: const Icon(Icons.account_circle_outlined),
+                              label: const Text('Google'),
+                            ),
+                          if (enabled.contains('apple'))
+                            OutlinedButton.icon(
+                              onPressed: Firebase.apps.isEmpty
+                                  ? null
+                                  : () async {
+                                      await GuestSession.instance
+                                          .signInWithApple();
+                                      if (sheetContext.mounted) {
+                                        Navigator.of(sheetContext).pop();
+                                      }
+                                    },
+                              icon: const Icon(Icons.apple),
+                              label: const Text('Apple'),
+                            ),
+                          if (enabled.contains('github'))
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await GuestSession.instance.signInWithGitHub();
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
                                 }
                               },
-                        icon: const Icon(Icons.account_circle_outlined),
-                        label: const Text('Google'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: Firebase.apps.isEmpty
-                            ? null
-                            : () async {
-                                try {
-                                  await GuestSession.instance.signInWithApple();
-                                  if (sheetContext.mounted) {
-                                    Navigator.of(sheetContext).pop();
-                                  }
-                                } on FirebaseAuthException catch (exception) {
-                                  setSheetState(() {
-                                    error =
-                                        exception.message ??
-                                        'Apple sign-in failed.';
-                                  });
-                                } catch (_) {
-                                  setSheetState(() {
-                                    error = 'Sign in with Apple was cancelled.';
-                                  });
+                              icon: const Icon(Icons.code_rounded),
+                              label: const Text('GitHub'),
+                            ),
+                          if (enabled.contains('microsoft'))
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await GuestSession.instance
+                                    .signInWithMicrosoft();
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
                                 }
                               },
-                        icon: const Icon(Icons.apple),
-                        label: const Text('Apple'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          try {
-                            await GuestSession.instance.signInWithGitHub();
-                            if (sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop();
-                            }
-                          } on FirebaseAuthException catch (exception) {
-                            setSheetState(() {
-                              error =
-                                  exception.message ?? 'GitHub sign-in failed.';
-                            });
-                          } catch (_) {
-                            setSheetState(() {
-                              error = 'GitHub sign-in was cancelled.';
-                            });
-                          }
-                        },
-                        icon: const Icon(Icons.code_rounded),
-                        label: const Text('GitHub'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          try {
-                            await GuestSession.instance.signInWithMicrosoft();
-                            if (sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop();
-                            }
-                          } on FirebaseAuthException catch (exception) {
-                            setSheetState(() {
-                              error =
-                                  exception.message ??
-                                  'Microsoft sign-in failed.';
-                            });
-                          } catch (_) {
-                            setSheetState(() {
-                              error = 'Microsoft sign-in was cancelled.';
-                            });
-                          }
-                        },
-                        icon: const Icon(Icons.window_rounded),
-                        label: const Text('Microsoft'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          try {
-                            await GuestSession.instance.signInWithFacebook();
-                            if (sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop();
-                            }
-                          } on FirebaseAuthException catch (exception) {
-                            setSheetState(() {
-                              error =
-                                  exception.message ??
-                                  'Facebook sign-in failed.';
-                            });
-                          } catch (_) {
-                            setSheetState(() {
-                              error = 'Facebook sign-in was cancelled.';
-                            });
-                          }
-                        },
-                        icon: const Icon(Icons.facebook_rounded),
-                        label: const Text('Facebook'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          try {
-                            await GuestSession.instance.signInWithTwitter();
-                            if (sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop();
-                            }
-                          } on FirebaseAuthException catch (exception) {
-                            setSheetState(() {
-                              error =
-                                  exception.message ??
-                                  'Twitter/X sign-in failed.';
-                            });
-                          } catch (_) {
-                            setSheetState(() {
-                              error = 'Twitter/X sign-in was cancelled.';
-                            });
-                          }
-                        },
-                        icon: const Icon(Icons.alternate_email_rounded),
-                        label: const Text('Twitter/X'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          try {
-                            await GuestSession.instance.signInWithYahoo();
-                            if (sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop();
-                            }
-                          } on FirebaseAuthException catch (exception) {
-                            setSheetState(() {
-                              error =
-                                  exception.message ?? 'Yahoo sign-in failed.';
-                            });
-                          } catch (_) {
-                            setSheetState(() {
-                              error = 'Yahoo sign-in was cancelled.';
-                            });
-                          }
-                        },
-                        icon: const Icon(Icons.mail_outline_rounded),
-                        label: const Text('Yahoo'),
-                      ),
-                    ],
+                              icon: const Icon(Icons.window_rounded),
+                              label: const Text('Microsoft'),
+                            ),
+                          if (enabled.contains('facebook'))
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await GuestSession.instance
+                                    .signInWithFacebook();
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              },
+                              icon: const Icon(Icons.facebook_rounded),
+                              label: const Text('Facebook'),
+                            ),
+                          if (enabled.contains('twitter'))
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await GuestSession.instance.signInWithTwitter();
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              },
+                              icon: const Icon(Icons.alternate_email_rounded),
+                              label: const Text('Twitter/X'),
+                            ),
+                          if (enabled.contains('yahoo'))
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await GuestSession.instance.signInWithYahoo();
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              },
+                              icon: const Icon(Icons.mail_outline_rounded),
+                              label: const Text('Yahoo'),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               );

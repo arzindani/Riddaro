@@ -244,6 +244,24 @@ class GuestSession {
     await _signInWithAuthProvider(OAuthProvider('yahoo.com'));
   }
 
+  Future<Set<String>> loadEnabledSignInProviders() async {
+    const fallback = {'password', 'google', 'anonymous'};
+    if (Firebase.apps.isEmpty) return fallback;
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('config')
+          .doc('authProviders')
+          .get();
+      final data = snapshot.data();
+      if (data == null) return fallback;
+      final enabled = data['enabled'];
+      if (enabled is! List) return fallback;
+      return enabled.map((value) => value.toString()).toSet();
+    } catch (_) {
+      return fallback;
+    }
+  }
+
   Future<void> _signInWithAuthProvider(AuthProvider provider) async {
     if (Firebase.apps.isEmpty) {
       throw FirebaseAuthException(
