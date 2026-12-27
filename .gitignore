@@ -58,3 +58,6 @@ serviceAccount*.json
 
 # Generated asset drafts
 app/assets/generated/
+
+# Graphify generated knowledge graph
+graphify-out/
