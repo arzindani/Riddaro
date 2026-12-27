@@ -623,7 +623,6 @@ class _SkystrikePageState extends State<SkystrikePage>
 
   Future<void> _loadProgress() async {
     final preferences = await SharedPreferences.getInstance();
-    final economyAccount = await GuestSession.instance.loadEconomy();
     if (!mounted) return;
     setState(() {
       bestScore = preferences.getInt('skystrike_best_score') ?? 0;
