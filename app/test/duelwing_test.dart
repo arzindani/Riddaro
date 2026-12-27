@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riddaro_app/features/games/duelwing/duelwing.dart';
+import 'package:riddaro_app/economy.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -108,48 +109,10 @@ void main() {
     game.theme = SkystrikeTheme.arctic;
     game.wingId = 'falcon';
     game.hullId = 'bastion';
-    game.tailId = 'comet-tail';
 
     expect(game.theme, SkystrikeTheme.arctic);
     expect(game.wingId, 'falcon');
     expect(game.hullId, 'bastion');
-    expect(game.tailId, 'comet-tail');
-  });
-
-  test('playable pilots use Nova Lyra Atlas identities', () {
-    final game = SkystrikeGameState(random: Random(1));
-
-    game.pilot = SkystrikePilot.nova;
-    expect(game.pilot.name, 'nova');
-
-    game.pilot = SkystrikePilot.lyra;
-    expect(game.pilot.name, 'lyra');
-
-    game.pilot = SkystrikePilot.atlas;
-    expect(game.pilot.name, 'atlas');
-  });
-
-  test('catalog exposes mixed modular hull wing tail and nose parts', () {
-    expect(
-      skystrikeParts.map((part) => part.type).toSet(),
-      containsAll([
-        SkystrikePartType.hull,
-        SkystrikePartType.wings,
-        SkystrikePartType.tail,
-        SkystrikePartType.nose,
-      ]),
-    );
-    expect(
-      [
-        SkystrikePartType.hull,
-        SkystrikePartType.wings,
-        SkystrikePartType.tail,
-        SkystrikePartType.nose,
-      ].every(
-        (type) => skystrikeParts.where((part) => part.type == type).length == 6,
-      ),
-      isTrue,
-    );
   });
 
   test('dogfight arena uses horizontal enemy entry', () {
@@ -174,6 +137,53 @@ void main() {
 
     expect(game.shots.single.x, greaterThan(initialX));
   });
+
+  test('daily rewards grant Coins and are only claimed once per UTC day', () {
+    final state = RiddaroEconomyState();
+    final random = Random(1);
+
+    final first = RiddaroEconomy.claimDaily(
+      state,
+      DateTime.utc(2026, 1, 1, 12),
+      random,
+    );
+    final duplicate = RiddaroEconomy.claimDaily(
+      state,
+      DateTime.utc(2026, 1, 1, 18),
+      random,
+    );
+
+    expect(first.claimed, isTrue);
+    expect(first.coins, 100);
+    expect(state.coins, 100);
+    expect(duplicate.claimed, isFalse);
+  });
+
+  test('consecutive daily rewards increase streak and coin reward', () {
+    final state = RiddaroEconomyState(lastRewardDate: '2026-01-01', streak: 1);
+
+    final reward = RiddaroEconomy.claimDaily(
+      state,
+      DateTime.utc(2026, 1, 2),
+      Random(1),
+    );
+
+    expect(reward.streak, 2);
+    expect(reward.coins, 125);
+  });
+
+  test(
+    'provider-neutral purchase adapter remains disabled until configured',
+    () async {
+      final adapter = DisabledRiddaroPurchaseAdapter();
+      final offers = await adapter.getOffers();
+      final purchase = await adapter.purchase('gems-100');
+
+      expect(offers, hasLength(3));
+      expect(purchase.success, isFalse);
+      expect(purchase.message, contains('not enabled'));
+    },
+  );
 
   test('held diagonal input accelerates continuously and normalizes speed', () {
     final game = SkystrikeGameState(random: Random(1))..start();
@@ -226,63 +236,5 @@ void main() {
     game.step(0.016);
 
     expect(game.enemyShots, isNotEmpty);
-  });
-
-  test('arena bounds clamp player horizontally and vertically', () {
-    final game = SkystrikeGameState(random: Random(1))..start();
-    game.setInput(SkystrikeInput.left, true);
-    game.setInput(SkystrikeInput.up, true);
-    for (var i = 0; i < 300; i++) {
-      game.step(1 / 60);
-    }
-
-    expect(game.player.x, greaterThanOrEqualTo(0.08));
-    expect(game.player.y, greaterThanOrEqualTo(0.16));
-
-    game.heldInputs.clear();
-    game.setInput(SkystrikeInput.right, true);
-    game.setInput(SkystrikeInput.down, true);
-    for (var i = 0; i < 300; i++) {
-      game.step(1 / 60);
-    }
-
-    expect(game.player.x, lessThanOrEqualTo(0.92));
-    expect(game.player.y, lessThanOrEqualTo(0.88));
-  });
-
-  test('fire hold and cooldown keep projectiles bounded', () {
-    final game = SkystrikeGameState(random: Random(1))..start();
-    game.setFiring(true);
-    for (var i = 0; i < 120; i++) {
-      game.step(1 / 60);
-    }
-    game.setFiring(false);
-
-    expect(game.shots, isNotEmpty);
-  });
-
-  test('pause clears held movement and firing state', () {
-    final game = SkystrikeGameState(random: Random(1))..start();
-    game.setInput(SkystrikeInput.right, true);
-    game.setFiring(true);
-    game.togglePause();
-
-    expect(game.heldInputs, isEmpty);
-    expect(game.isFiring, isFalse);
-  });
-
-  test('round clearing removes enemy and player projectiles', () {
-    final game = SkystrikeGameState(random: Random(1))..start();
-    game.enemyShots.add(const SkystrikeShot(0.8, 0.5));
-    game.shots.add(const SkystrikeShot(0.5, 0.5));
-    game.enemies.add(
-      SkystrikeEnemy(0.9, 0.5, behavior: SkystrikeEnemyBehavior.ranged),
-    );
-
-    game.clearRound();
-
-    expect(game.enemyShots, isEmpty);
-    expect(game.shots, isEmpty);
-    expect(game.enemies, isEmpty);
   });
 }

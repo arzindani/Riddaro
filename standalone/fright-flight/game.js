@@ -795,27 +795,4 @@
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-
-  window.FrightFlightDebug = {
-    getState: () => ({
-      mode: state.mode,
-      score: state.score,
-      round: state.round,
-      kills: state.kills,
-      targetKills: state.targetKills,
-      player: {
-        x: player.x,
-        y: player.y,
-        health: player.health,
-        nitro: player.nitro,
-        shield: player.shield,
-      },
-      enemies: enemies.map((enemy) => ({
-        type: enemy.type,
-        x: enemy.x,
-        y: enemy.y,
-        health: enemy.health,
-      })),
-    }),
-  };
 })();

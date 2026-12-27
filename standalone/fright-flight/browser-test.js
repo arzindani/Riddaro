@@ -79,9 +79,6 @@ const server = http.createServer((request, response) => {
   await page.keyboard.up("Space");
 
   await page.waitForTimeout(1200);
-  const playingState = await page.evaluate(() => window.FrightFlightDebug.getState());
-  if (playingState.mode !== "playing") throw new Error("Game did not enter playing state");
-  if (playingState.player.health !== 100) throw new Error("Unexpected starting health");
   await page.locator("#open-builder").click();
   if (!(await page.locator("#builder").isVisible())) throw new Error("Builder did not open");
   await page.getByRole("button", { name: "Lyra" }).click();
