@@ -141,7 +141,13 @@ class _RankingsPageState extends State<RankingsPage> {
                               foregroundColor: RiddaroColors.tealDark,
                               child: Text('${index + 1}'),
                             ),
-                            title: Text('Score ${entry['score'] ?? 0}'),
+                            title: Text(
+                              entry['displayName'] is String &&
+                                      (entry['displayName'] as String)
+                                          .isNotEmpty
+                                  ? '${entry['displayName']} — ${entry['score'] ?? 0}'
+                                  : 'Score ${entry['score'] ?? 0}',
+                            ),
                           ),
                         ),
                       );

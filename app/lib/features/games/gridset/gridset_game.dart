@@ -4,12 +4,12 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/game_star_rating.dart';
+import '../../rankings/ranking_service.dart';
 
 enum GridsetDifficulty { easy, medium, hard, expert }
 
@@ -737,22 +737,15 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     if (Firebase.apps.isEmpty) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || finalScore <= 0) return;
-    await FirebaseFirestore.instance
-        .collection('leaderboards')
-        .doc('gridset')
-        .collection(difficulty.name)
-        .doc('scores')
-        .collection('entries')
-        .doc(user.uid)
-        .set({
-          'uid': user.uid,
-          'score': finalScore,
-          'difficulty': difficulty.name,
-          'variant': variant.name,
-          'dailyKey':
-              '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+    await RankingService.submit(
+      game: 'gridset',
+      difficulty: difficulty.name,
+      score: finalScore,
+      elapsedSeconds: elapsedSeconds,
+      hintsUsed: hintsUsed,
+      dailyKey:
+          '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
+    );
   }
 
   void _useHint() {

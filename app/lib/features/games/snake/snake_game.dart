@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../guest_session.dart';
+import '../../rankings/ranking_service.dart';
 import '../widgets/game_score_banner.dart';
 import '../widgets/game_status_overlay.dart';
 
@@ -265,22 +266,14 @@ class _SnakeGamePageState extends State<SnakeGamePage> {
   Future<void> _submitGlobalScore() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || game.score <= 0) return;
-    await FirebaseFirestore.instance
-        .collection('leaderboards')
-        .doc('snake')
-        .collection(difficulty.name)
-        .doc('scores')
-        .collection('entries')
-        .doc(user.uid)
-        .set({
-          'uid': user.uid,
-          'score': game.score,
-          'difficulty': difficulty.name,
-          'dailyKey': dailyChallenge
-              ? '${DateTime.now().year}-${DateTime.now().month}-${DateTime.now().day}'
-              : null,
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+    await RankingService.submit(
+      game: 'snake',
+      difficulty: difficulty.name,
+      score: game.score,
+      dailyKey: dailyChallenge
+          ? '${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0')}'
+          : null,
+    );
   }
 
   Future<List<Map<String, dynamic>>> _loadGlobalScores() async {
