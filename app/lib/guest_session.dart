@@ -92,6 +92,75 @@ class GuestSession {
     return data;
   }
 
+  Future<Map<String, Object?>> loadEconomy() async {
+    final preferences = await SharedPreferences.getInstance();
+    final values = <String, Object?>{
+      'coins': preferences.getInt('riddaro_coins') ?? 0,
+      'gems': preferences.getInt('riddaro_gems') ?? 0,
+      'dailyStreak': preferences.getInt('riddaro_daily_streak') ?? 0,
+      'lastRewardDate': preferences.getString('riddaro_last_reward_date'),
+    };
+    if (Firebase.apps.isNotEmpty) {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        try {
+          final snapshot = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .get();
+          final economy = snapshot.data()?['economy'];
+          if (economy is Map) {
+            final cloudCoins = economy['coins'];
+            final cloudGems = economy['gems'];
+            if (cloudCoins is int) {
+              values['coins'] = cloudCoins > (values['coins'] as int)
+                  ? cloudCoins
+                  : values['coins'];
+            }
+            if (cloudGems is int) {
+              values['gems'] = cloudGems > (values['gems'] as int)
+                  ? cloudGems
+                  : values['gems'];
+            }
+          }
+        } catch (_) {}
+      }
+    }
+    await preferences.setInt('riddaro_coins', values['coins'] as int);
+    await preferences.setInt('riddaro_gems', values['gems'] as int);
+    return values;
+  }
+
+  Future<void> saveEconomy({
+    required int coins,
+    required int gems,
+    required int dailyStreak,
+    String? lastRewardDate,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt('riddaro_coins', coins);
+    await preferences.setInt('riddaro_gems', gems);
+    await preferences.setInt('riddaro_daily_streak', dailyStreak);
+    if (lastRewardDate != null) {
+      await preferences.setString('riddaro_last_reward_date', lastRewardDate);
+    }
+    if (Firebase.apps.isNotEmpty) {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+          'economy': {
+            'coins': coins,
+            'gems': gems,
+            'dailyStreak': dailyStreak,
+            'lastRewardDate': lastRewardDate,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+    }
+  }
+
   Future<void> savePreference(String key, Object value) async {
     final preferences = await SharedPreferences.getInstance();
     if (value is bool) {

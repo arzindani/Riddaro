@@ -19,11 +19,33 @@ import 'package:riddaro_app/features/rankings/rankings_page.dart';
 import 'package:riddaro_app/features/settings/settings_page.dart';
 import 'package:riddaro_app/features/onboarding/onboarding_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:riddaro_app/economy.dart';
+
+import 'dart:math';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+  });
+
+  test('app-wide daily economy claims once per UTC day', () {
+    final state = RiddaroEconomyState();
+    final first = RiddaroEconomy.claimDaily(
+      state,
+      DateTime.utc(2026, 1, 1, 12),
+      Random(1),
+    );
+    final duplicate = RiddaroEconomy.claimDaily(
+      state,
+      DateTime.utc(2026, 1, 1, 18),
+      Random(1),
+    );
+
+    expect(first.claimed, isTrue);
+    expect(first.coins, 100);
+    expect(state.coins, 100);
+    expect(duplicate.claimed, isFalse);
   });
 
   test('game glyph assets are bundled', () async {
