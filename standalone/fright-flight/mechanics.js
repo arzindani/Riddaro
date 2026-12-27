@@ -97,6 +97,19 @@
     hard: Object.freeze({ speed: 1.18, health: 1.25, reaction: 0.82, fireRate: 0.82 }),
   });
 
+  const pilots = Object.freeze({
+    player: "Nova",
+    balanced: "Orion",
+    striker: "Comet",
+    heavy: "Titan",
+  });
+
+  const weapons = Object.freeze({
+    mine: "Star Mine",
+    missile: "Seeker",
+    cannon: "Pulse Cannon",
+  });
+
   return Object.freeze({
     frameRate: 35,
     arena: Object.freeze({ top: 0, bottom: 400, left: 0, right: 540 }),
@@ -133,5 +146,7 @@
     formatDuelTime,
     distortionFrames: 525,
     difficulties,
+    pilots,
+    weapons,
   });
 });

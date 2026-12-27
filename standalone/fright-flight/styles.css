@@ -27,10 +27,10 @@ body {
 }
 
 canvas {
-  width: min(100vw, 1280px);
-  height: min(100vh, 960px);
+  width: min(92vw, 1080px);
+  height: auto;
   max-height: 100vh;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 540 / 400;
   image-rendering: auto;
   background: #071423;
   box-shadow: 0 20px 80px #000a;

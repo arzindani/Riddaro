@@ -17,9 +17,9 @@ Then open `http://localhost:8080`.
 ## Controls
 
 - Arrow keys or WASD: fly
-- Z: mine
-- X: missile
-- C: cannon
+- Z: Star Mine
+- X: Seeker
+- C: Pulse Cannon
 - Space: nitro boost
 - Double-tap Space: evasive loop
 - Enter: start or restart

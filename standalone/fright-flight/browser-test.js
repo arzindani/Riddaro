@@ -82,7 +82,7 @@ const server = http.createServer((request, response) => {
     height: element.height,
     mechanicsLoaded: Boolean(window.FrightFlightMechanics),
   }));
-  if (canvas.width !== 960 || canvas.height !== 720) throw new Error("Canvas size changed");
+  if (canvas.width !== 540 || canvas.height !== 400) throw new Error("Canvas size changed");
   if (!canvas.mechanicsLoaded) throw new Error("Mechanics module did not load");
   if (consoleErrors.length) throw new Error(`Browser console errors: ${consoleErrors.join("; ")}`);
 

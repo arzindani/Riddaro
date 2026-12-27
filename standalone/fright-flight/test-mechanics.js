@@ -37,6 +37,13 @@ assert(mechanics.difficulties.easy.speed < mechanics.difficulties.normal.speed,
   "Easy difficulty should be slower");
 assert(mechanics.difficulties.hard.health > mechanics.difficulties.normal.health,
   "Hard difficulty should have more enemy health");
+assert(mechanics.pilots.player === "Nova", "Player pilot name is incorrect");
+assert(mechanics.pilots.balanced === "Orion", "Balanced CPU pilot name is incorrect");
+assert(mechanics.pilots.striker === "Comet", "Striker CPU pilot name is incorrect");
+assert(mechanics.pilots.heavy === "Titan", "Heavy CPU pilot name is incorrect");
+assert(mechanics.weapons.mine === "Star Mine", "Mine name is incorrect");
+assert(mechanics.weapons.missile === "Seeker", "Missile name is incorrect");
+assert(mechanics.weapons.cannon === "Pulse Cannon", "Cannon name is incorrect");
 assert(mechanics.hulls.reduce((min, hull) => Math.min(min, hull.energy * 20), Infinity) === 20,
   "Minimum hull energy is incorrect");
 assert(mechanics.hulls.reduce((max, hull) => Math.max(max, hull.movement * 2.5), 0) === 10,

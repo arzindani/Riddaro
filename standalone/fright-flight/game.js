@@ -11,6 +11,7 @@
   const keys = new Set();
   const state = {
     difficulty: difficultySelect?.value || "normal",
+    reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     mode: "menu",
     score: 0,
     highScore: Number(localStorage.getItem("frightFlightHighScore") || 0),
@@ -39,6 +40,7 @@
     cannonCooldown: 0,
     boostCooldown: 0,
     evasive: 0,
+    shield: 0,
   };
 
   const enemies = [];
@@ -87,6 +89,7 @@
     player.health = 100;
     player.nitro = 100;
     player.invulnerable = 0;
+    player.shield = 0;
     player.mineCooldown = 0;
     player.missileCooldown = 0;
     player.cannonCooldown = 0;
@@ -133,7 +136,7 @@
       : kindName === "PointBonus"
         ? "credits"
         : kindName === "ShapeDistorter"
-          ? "distorter"
+          ? "shield"
           : "nitro";
     powerups.push({
       x,
@@ -208,7 +211,7 @@
   }
 
   function damagePlayer(amount) {
-    if (player.invulnerable > 0 || player.evasive > 0) return;
+    if (player.invulnerable > 0 || player.evasive > 0 || player.shield > 0) return;
     player.health = clamp(player.health - amount, 0, 100);
     player.invulnerable = 0.75;
     state.damageFlash = 0.25;
@@ -312,6 +315,7 @@
     player.angle += ((player.vy / speed) - player.angle) * Math.min(1, dt * 7);
     player.invulnerable = Math.max(0, player.invulnerable - dt);
     player.evasive = Math.max(0, player.evasive - dt);
+    player.shield = Math.max(0, player.shield - dt);
     player.mineCooldown = Math.max(0, player.mineCooldown - dt);
     player.missileCooldown = Math.max(0, player.missileCooldown - dt);
     player.cannonCooldown = Math.max(0, player.cannonCooldown - dt);
@@ -467,6 +471,7 @@
         if (item.kind === "repair") player.health = clamp(player.health + 25, 0, 100);
         if (item.kind === "nitro") player.nitro = 100;
         if (item.kind === "credits") state.credits += 25;
+        if (item.kind === "shield") player.shield = 6;
         burst(item.x, item.y, "#76f2d2", 12);
         powerups.splice(i, 1);
       } else if (item.x < -40) {
@@ -583,7 +588,12 @@
   }
 
   function drawPowerup(item) {
-    const colors = { repair: "#74e28a", nitro: "#58d3ff", credits: "#ffd45a" };
+    const colors = {
+      repair: "#74e28a",
+      nitro: "#58d3ff",
+      credits: "#ffd45a",
+      shield: "#b69cff",
+    };
     ctx.save();
     ctx.translate(item.x, item.y);
     ctx.rotate(item.phase);
@@ -674,13 +684,13 @@
     ctx.shadowColor = "#061622";
     ctx.shadowBlur = 18;
     ctx.font = "92px Impact, sans-serif";
-    ctx.fillText("FRIGHT FLIGHT", W / 2, 220);
+    ctx.fillText("DUELWING", W / 2, 220);
     ctx.shadowBlur = 0;
     ctx.font = "30px Impact, sans-serif";
     ctx.fillStyle = "#cff5ff";
-    ctx.fillText("ORIGINAL STANDALONE RECREATION", W / 2, 270);
+    ctx.fillText(`${M.pilots.player} • ORIGINAL RIDDARO FLIGHT`, W / 2, 270);
     ctx.font = "22px Impact, sans-serif";
-    ctx.fillText("Arrows / WASD  •  Z Mine  •  X Missile  •  C Cannon  •  Space Nitro", W / 2, 330);
+    ctx.fillText(`Arrows / WASD  •  Z ${M.weapons.mine}  •  X ${M.weapons.missile}  •  C ${M.weapons.cannon}  •  Space Nitro`, W / 2, 330);
     ctx.fillStyle = "#d8f4ff";
     ctx.fillRect(W / 2 - 180, 390, 360, 64);
     ctx.fillStyle = "#102f43";
@@ -691,7 +701,7 @@
 
   function render() {
     ctx.save();
-    if (state.shake > 0) {
+    if (state.shake > 0 && !state.reducedMotion) {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
     drawBackground();
@@ -706,6 +716,17 @@
     for (const shot of projectiles) drawProjectile(shot, false);
     for (const enemy of enemies) {
       drawPlane(enemy.x, enemy.y, Math.sin(enemy.phase) * 0.12, enemy.type, enemy.hitFlash > 0);
+      const pilotName = enemy.type === "ace"
+        ? M.pilots.heavy
+        : enemy.type === "striker"
+          ? M.pilots.striker
+          : M.pilots.balanced;
+      ctx.save();
+      ctx.fillStyle = "#08202dcc";
+      ctx.font = "10px Impact, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(pilotName.toUpperCase(), enemy.x, enemy.y - 40);
+      ctx.restore();
     }
     if (state.mode !== "gameover" && !(player.invulnerable > 0 && Math.floor(player.invulnerable * 12) % 2 === 0)) {
       drawPlane(player.x, player.y, player.angle);
@@ -722,7 +743,7 @@
     drawHUD();
 
     if (state.damageFlash > 0) {
-      ctx.fillStyle = `rgba(255, 70, 60, ${state.damageFlash})`;
+      ctx.fillStyle = `rgba(255, 70, 60, ${state.reducedMotion ? 0.08 : state.damageFlash})`;
       ctx.fillRect(0, 0, W, H);
     }
     if (state.mode === "round") {
