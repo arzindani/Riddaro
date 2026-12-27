@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'firebase_options.dart';
 import 'nova_squadron.dart';
@@ -11,6 +12,10 @@ import 'snake_game.dart';
 import 'gridset_game.dart';
 import 'legal.dart';
 import 'guest_session.dart';
+import 'features/auth/sign_in_page.dart';
+import 'features/profile/profile_page.dart';
+import 'features/archive/archive_page.dart';
+import 'features/rankings/rankings_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +25,12 @@ Future<void> main() async {
     );
   } catch (_) {
     // The catalog can still use fallback local entries without Firebase.
+  }
+  if (Firebase.apps.isNotEmpty) {
+    const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+    await GoogleSignIn.instance.initialize(
+      clientId: googleClientId.isEmpty ? null : googleClientId,
+    );
   }
   runApp(const RiddaroApp());
 }
@@ -343,6 +354,20 @@ class RiddaroHome extends StatelessWidget {
     );
   }
 
+  void _openAccountPage(BuildContext context) {
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    final signedIn = user != null && !user.isAnonymous;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => signedIn ? const ProfilePage() : const SignInPage(),
+      ),
+    );
+  }
+
+  // Legacy in-app account sheet; retained temporarily during route migration.
+  // ignore: unused_element
   void _openAccountSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -610,7 +635,7 @@ class RiddaroHome extends StatelessWidget {
                         ),
                         IconButton(
                           tooltip: 'Account',
-                          onPressed: () => _openAccountSheet(context),
+                          onPressed: () => _openAccountPage(context),
                           icon: const Icon(Icons.person_outline_rounded),
                         ),
                       ],
@@ -694,6 +719,17 @@ class RiddaroHome extends StatelessWidget {
           ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: 0,
+            onDestinationSelected: (index) {
+              if (index == 1) {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(builder: (_) => const ArchivePage()),
+                );
+              } else if (index == 2) {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(builder: (_) => const RankingsPage()),
+                );
+              }
+            },
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.grid_view_rounded),
@@ -705,7 +741,7 @@ class RiddaroHome extends StatelessWidget {
               ),
               NavigationDestination(
                 icon: Icon(Icons.bar_chart_rounded),
-                label: 'Stats',
+                label: 'Rankings',
               ),
             ],
           ),

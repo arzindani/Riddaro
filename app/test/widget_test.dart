@@ -9,6 +9,10 @@ import 'package:riddaro_app/guest_session.dart';
 import 'package:riddaro_app/legal.dart';
 import 'package:riddaro_app/main.dart';
 import 'package:riddaro_app/snake_game.dart';
+import 'package:riddaro_app/features/auth/sign_in_page.dart';
+import 'package:riddaro_app/features/auth/sign_up_page.dart';
+import 'package:riddaro_app/features/archive/archive_page.dart';
+import 'package:riddaro_app/features/rankings/rankings_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -119,8 +123,39 @@ void main() {
     await tester.tap(find.byTooltip('Account'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(SignInPage), findsOneWidget);
     expect(find.text('Save your progress'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sign-in page links to dedicated sign-up page', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SignInPage()));
+    await tester.pump();
+
+    await tester.tap(find.text('Create an account'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignUpPage), findsOneWidget);
+    expect(find.text('Join Riddaro'), findsOneWidget);
+  });
+
+  testWidgets('archive and rankings navigation opens dedicated pages', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Archive'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ArchivePage), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rankings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RankingsPage), findsOneWidget);
   });
 
   test('scheduled catalog entries use their configured window', () {
