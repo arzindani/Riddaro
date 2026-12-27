@@ -46,7 +46,13 @@ void main() {
   test('enemy collision and missed enemies reduce health', () {
     final game = SkystrikeGameState(random: Random(1))..start();
     game.health = 20;
-    game.enemies.add(game.player);
+    game.enemies.add(
+      SkystrikeEnemy(
+        game.player.x,
+        game.player.y,
+        behavior: SkystrikeEnemyBehavior.pursuit,
+      ),
+    );
 
     game.step(0.016);
 
@@ -58,8 +64,10 @@ void main() {
     final game = SkystrikeGameState(random: Random(1))..start();
 
     for (var kill = 0; kill < game.targetKills; kill++) {
-      game.shots.add(SkystrikePoint(0.5, 0.75));
-      game.enemies.add(const SkystrikePoint(0.5, 0.75));
+      game.shots.add(const SkystrikeShot(0.5, 0.75));
+      game.enemies.add(
+        SkystrikeEnemy(0.5, 0.75, behavior: SkystrikeEnemyBehavior.pursuit),
+      );
       game.step(0.016);
     }
 
@@ -109,7 +117,9 @@ void main() {
   test('dogfight arena uses horizontal enemy entry', () {
     final game = SkystrikeGameState(random: Random(1))..start();
     game.enemies.clear();
-    game.enemies.add(const SkystrikePoint(0.9, 0.55));
+    game.enemies.add(
+      SkystrikeEnemy(0.9, 0.55, behavior: SkystrikeEnemyBehavior.pursuit),
+    );
 
     game.step(0.1);
 
@@ -125,5 +135,58 @@ void main() {
     game.step(0.1);
 
     expect(game.shots.single.x, greaterThan(initialX));
+  });
+
+  test('held diagonal input accelerates continuously and normalizes speed', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.setInput(SkystrikeInput.right, true);
+    game.setInput(SkystrikeInput.down, true);
+
+    for (var i = 0; i < 30; i++) {
+      game.step(1 / 60);
+    }
+
+    expect(game.player.x, greaterThan(0.22));
+    expect(game.player.y, greaterThan(0.55));
+    expect(game.velocityX.abs(), closeTo(game.velocityY.abs(), 0.02));
+  });
+
+  test('releasing held input eases movement to neutral', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.setInput(SkystrikeInput.right, true);
+    for (var i = 0; i < 30; i++) {
+      game.step(1 / 60);
+    }
+    game.setInput(SkystrikeInput.right, false);
+    final xAtRelease = game.player.x;
+    for (var i = 0; i < 30; i++) {
+      game.step(1 / 60);
+    }
+
+    expect(game.player.x, greaterThan(xAtRelease));
+    expect(game.velocityX, lessThan(0.34));
+  });
+
+  test('spread weapon creates three readable projectiles', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.weapon = SkystrikeWeapon.spread;
+    game.fire();
+
+    expect(game.shots, hasLength(3));
+    expect(
+      game.shots.map((shot) => shot.dy).toSet(),
+      containsAll([-0.12, 0, 0.12]),
+    );
+  });
+
+  test('ranged enemy fires a telegraphed projectile toward the player', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.enemies.add(
+      SkystrikeEnemy(0.8, 0.55, behavior: SkystrikeEnemyBehavior.ranged),
+    );
+
+    game.step(0.016);
+
+    expect(game.enemyShots, isNotEmpty);
   });
 }
