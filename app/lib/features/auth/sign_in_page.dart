@@ -133,143 +133,149 @@ class _SignInPageState extends State<SignInPage> {
                 if (!providersLoaded)
                   const Center(child: CircularProgressIndicator())
                 else ...[
-                if (providers.contains('password')) ...[
-                  TextField(
-                    controller: email,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      border: OutlineInputBorder(),
+                  if (providers.contains('password')) ...[
+                    TextField(
+                      controller: email,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        border: OutlineInputBorder(),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: password,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Password',
+                        border: OutlineInputBorder(),
+                      ),
+                      onSubmitted: (_) => loading ? null : _signIn(),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: loading ? null : _signIn,
+                      child: loading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Sign in'),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: loading ? null : _resetPassword,
+                        child: const Text('Forgot password?'),
+                      ),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty && providers.contains('google'))
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithGoogle,
+                            ),
+                      icon: const Icon(Icons.account_circle_outlined),
+                      label: const Text('Continue with Google'),
+                    ),
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('apple')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithApple,
+                            ),
+                      icon: const Icon(Icons.apple),
+                      label: const Text('Continue with Apple'),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('facebook')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithFacebook,
+                            ),
+                      icon: const Icon(Icons.facebook_rounded),
+                      label: const Text('Continue with Facebook'),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('github')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithGitHub,
+                            ),
+                      icon: const Icon(Icons.code_rounded),
+                      label: const Text('Continue with GitHub'),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('microsoft')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithMicrosoft,
+                            ),
+                      icon: const Icon(Icons.window_rounded),
+                      label: const Text('Continue with Microsoft'),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('twitter')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithTwitter,
+                            ),
+                      icon: const Icon(Icons.alternate_email_rounded),
+                      label: const Text('Continue with Twitter/X'),
+                    ),
+                  ],
+                  if (Firebase.apps.isNotEmpty &&
+                      providers.contains('yahoo')) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: loading
+                          ? null
+                          : () => _provider(
+                              GuestSession.instance.signInWithYahoo,
+                            ),
+                      icon: const Icon(Icons.mail_outline_rounded),
+                      label: const Text('Continue with Yahoo'),
+                    ),
+                  ],
+                  if (message != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      message!,
+                      style: const TextStyle(color: Color(0xFF9A4D43)),
+                    ),
+                  ],
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: password,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Password',
-                      border: OutlineInputBorder(),
+                  if (providers.contains('password'))
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SignUpPage(),
+                        ),
+                      ),
+                      child: const Text('Create an account'),
                     ),
-                    onSubmitted: (_) => loading ? null : _signIn(),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: loading ? null : _signIn,
-                    child: loading
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Sign in'),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: loading ? null : _resetPassword,
-                      child: const Text('Forgot password?'),
-                    ),
-                  ),
-                ],
-                if (Firebase.apps.isNotEmpty && providers.contains('google'))
-                  OutlinedButton.icon(
-                    onPressed: loading
-                        ? null
-                        : () =>
-                              _provider(GuestSession.instance.signInWithGoogle),
-                    icon: const Icon(Icons.account_circle_outlined),
-                    label: const Text('Continue with Google'),
-                  ),
-                if (Firebase.apps.isNotEmpty &&
-                    providers.contains('apple')) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: loading
-                        ? null
-                        : () =>
-                              _provider(GuestSession.instance.signInWithApple),
-                    icon: const Icon(Icons.apple),
-                    label: const Text('Continue with Apple'),
-                  ),
-                ],
-                if (Firebase.apps.isNotEmpty &&
-                    providers.contains('facebook')) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: loading
-                        ? null
-                        : () => _provider(
-                            GuestSession.instance.signInWithFacebook,
-                          ),
-                    icon: const Icon(Icons.facebook_rounded),
-                    label: const Text('Continue with Facebook'),
-                  ),
-                ],
-                if (Firebase.apps.isNotEmpty &&
-                    providers.contains('github')) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: loading
-                        ? null
-                        : () =>
-                              _provider(GuestSession.instance.signInWithGitHub),
-                    icon: const Icon(Icons.code_rounded),
-                    label: const Text('Continue with GitHub'),
-                  ),
-                ],
-                if (Firebase.apps.isNotEmpty &&
-                    providers.contains('microsoft')) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: loading
-                        ? null
-                        : () => _provider(
-                            GuestSession.instance.signInWithMicrosoft,
-                          ),
-                    icon: const Icon(Icons.window_rounded),
-                    label: const Text('Continue with Microsoft'),
-                  ),
-                ],
-                if (Firebase.apps.isNotEmpty &&
-                    providers.contains('twitter')) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: loading
-                        ? null
-                        : () => _provider(
-                            GuestSession.instance.signInWithTwitter,
-                          ),
-                    icon: const Icon(Icons.alternate_email_rounded),
-                    label: const Text('Continue with Twitter/X'),
-                  ),
-                ],
-                if (Firebase.apps.isNotEmpty &&
-                    providers.contains('yahoo')) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: loading
-                        ? null
-                        : () =>
-                              _provider(GuestSession.instance.signInWithYahoo),
-                    icon: const Icon(Icons.mail_outline_rounded),
-                    label: const Text('Continue with Yahoo'),
-                  ),
-                ],
-                if (message != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    message!,
-                    style: const TextStyle(color: Color(0xFF9A4D43)),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                if (providers.contains('password'))
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pushReplacement(
-                      MaterialPageRoute<void>(builder: (_) => const SignUpPage()),
-                    ),
-                    child: const Text('Create an account'),
-                  ),
                 ],
               ],
             ),

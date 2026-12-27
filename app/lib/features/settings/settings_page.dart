@@ -29,12 +29,18 @@ class _SettingsPageState extends State<SettingsPage> {
     final account = await GuestSession.instance.loadPreferences();
     if (!mounted) return;
     setState(() {
-      haptics = account['haptics'] as bool? ??
-          preferences.getBool('preference_haptics') ?? true;
-      sound = account['sound'] as bool? ??
-          preferences.getBool('preference_sound') ?? false;
-      reducedMotion = account['reduced_motion'] as bool? ??
-          preferences.getBool('preference_reduced_motion') ?? false;
+      haptics =
+          account['haptics'] as bool? ??
+          preferences.getBool('preference_haptics') ??
+          true;
+      sound =
+          account['sound'] as bool? ??
+          preferences.getBool('preference_sound') ??
+          false;
+      reducedMotion =
+          account['reduced_motion'] as bool? ??
+          preferences.getBool('preference_reduced_motion') ??
+          false;
     });
     SettingsPreferences.reducedMotionNotifier.value = reducedMotion;
   }

@@ -83,24 +83,24 @@ class _RankingsPageState extends State<RankingsPage> {
             child: loading
                 ? const Center(child: CircularProgressIndicator())
                 : message != null
-                    ? Center(child: Text(message!))
-                    : entries.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'Rankings are available after you complete scored games.',
-                              textAlign: TextAlign.center,
-                            ),
-                          )
-                        : ListView.builder(
-                            itemCount: entries.length,
-                            itemBuilder: (context, index) {
-                              final entry = entries[index];
-                              return ListTile(
-                                leading: CircleAvatar(child: Text('${index + 1}')),
-                                title: Text('Score ${entry['score'] ?? 0}'),
-                              );
-                            },
-                          ),
+                ? Center(child: Text(message!))
+                : entries.isEmpty
+                ? const Center(
+                    child: Text(
+                      'Rankings are available after you complete scored games.',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: entries.length,
+                    itemBuilder: (context, index) {
+                      final entry = entries[index];
+                      return ListTile(
+                        leading: CircleAvatar(child: Text('${index + 1}')),
+                        title: Text('Score ${entry['score'] ?? 0}'),
+                      );
+                    },
+                  ),
           ),
         ],
       ),

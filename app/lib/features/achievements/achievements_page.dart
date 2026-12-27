@@ -35,7 +35,8 @@ class _AchievementsPageState extends State<AchievementsPage> {
     if (!mounted) return;
     setState(() {
       snakeRuns = preferences.getInt('snake_runs_played') ?? 0;
-      snakeBest = preferences.getInt('snake_best_score_hard') ??
+      snakeBest =
+          preferences.getInt('snake_best_score_hard') ??
           preferences.getInt('snake_best_score_medium') ??
           preferences.getInt('snake_best_score_easy') ??
           0;
