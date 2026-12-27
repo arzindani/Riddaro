@@ -8,11 +8,11 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'firebase_options.dart';
-import 'nova_squadron.dart';
-import 'duelwing.dart';
-import 'flappy_game.dart';
-import 'snake_game.dart';
-import 'gridset_game.dart';
+import 'features/games/nova-squadron/nova_squadron.dart';
+import 'features/games/duelwing/duelwing.dart';
+import 'features/games/skybound/flappy_game.dart';
+import 'features/games/snake/snake_game.dart';
+import 'features/games/gridset/gridset_game.dart';
 import 'legal.dart';
 import 'guest_session.dart';
 import 'features/auth/sign_in_page.dart';

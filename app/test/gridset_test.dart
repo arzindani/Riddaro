@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:riddaro_app/gridset_game.dart';
+import 'package:riddaro_app/features/games/gridset/gridset_game.dart';
 
 void main() {
   test('generates deterministic boards and clues', () {

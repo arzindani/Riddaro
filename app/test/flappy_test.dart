@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:riddaro_app/flappy_game.dart';
+import 'package:riddaro_app/features/games/skybound/flappy_game.dart';
 
 void main() {
   test('waits for explicit start', () {

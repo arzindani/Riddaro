@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'asset_registry.dart';
+import '../../../asset_registry.dart';
 
 enum SkystrikeTheme { dawn, dusk, arctic }
 

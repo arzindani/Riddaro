@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:riddaro_app/snake_game.dart';
+import 'package:riddaro_app/features/games/snake/snake_game.dart';
 
 void main() {
   test('waits for explicit start', () {

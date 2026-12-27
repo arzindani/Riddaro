@@ -3,7 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'asset_registry.dart';
-import 'gridset_game.dart';
+import 'features/games/gridset/gridset_game.dart';
 
 class ArchivePage extends StatelessWidget {
   const ArchivePage({super.key});
