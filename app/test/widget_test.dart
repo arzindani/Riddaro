@@ -10,7 +10,6 @@ import 'package:riddaro_app/legal.dart';
 import 'package:riddaro_app/main.dart';
 import 'package:riddaro_app/snake_game.dart';
 import 'package:riddaro_app/features/auth/sign_in_page.dart';
-import 'package:riddaro_app/features/auth/sign_up_page.dart';
 import 'package:riddaro_app/features/archive/archive_page.dart';
 import 'package:riddaro_app/features/rankings/rankings_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +24,8 @@ void main() {
       'assets/games/duelwing-128.png',
       'assets/games/skybound-128.png',
       'assets/games/snake-128.png',
+      'assets/games/archive-128.png',
+      'assets/games/rankings-128.png',
     ]) {
       final asset = await rootBundle.load(path);
       expect(asset.lengthInBytes, greaterThan(0), reason: path);
@@ -112,7 +113,7 @@ void main() {
     expect(find.text('Gridset'), findsOneWidget);
   });
 
-  testWidgets('account sheet remains usable when Firebase is unavailable', (
+  testWidgets('account route remains usable when Firebase is unavailable', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -124,38 +125,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SignInPage), findsOneWidget);
-    expect(find.text('Save your progress'), findsOneWidget);
+    expect(find.text('Sign in'), findsWidgets);
+    expect(find.text('Continue with Google'), findsNothing);
+    expect(find.text('Continue with Apple'), findsNothing);
+    expect(find.text('Continue with GitHub'), findsNothing);
+    expect(find.text('Continue with Microsoft'), findsNothing);
+    expect(find.text('Continue with Facebook'), findsNothing);
+    expect(find.text('Continue with Twitter/X'), findsNothing);
+    expect(find.text('Continue with Yahoo'), findsNothing);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('sign-in page links to dedicated sign-up page', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: SignInPage()));
-    await tester.pump();
-
-    await tester.tap(find.text('Create an account'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SignUpPage), findsOneWidget);
-    expect(find.text('Join Riddaro'), findsOneWidget);
-  });
-
-  testWidgets('archive and rankings navigation opens dedicated pages', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
-    );
-    await tester.pump();
-
-    await tester.tap(find.text('Archive'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ArchivePage), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Rankings'));
-    await tester.pumpAndSettle();
-    expect(find.byType(RankingsPage), findsOneWidget);
   });
 
   test('scheduled catalog entries use their configured window', () {
@@ -188,6 +166,28 @@ void main() {
 
     expect(await GuestSession.instance.loadProgress('snake'), progress);
     expect(await GuestSession.instance.loadProgress('unknown'), isNull);
+  });
+
+  test('analytics and crash consent default to off', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await ConsentPreferences.analyticsEnabled(), isFalse);
+    expect(await ConsentPreferences.crashReportingEnabled(), isFalse);
+  });
+
+  test('offline auth provider allowlist stays conservative', () async {
+    final providers = await GuestSession.instance.loadEnabledSignInProviders();
+    expect(providers, {'password', 'google', 'anonymous'});
+  });
+
+  test('guest preferences persist locally', () async {
+    SharedPreferences.setMockInitialValues({});
+    await GuestSession.instance.savePreference('haptics', true);
+    await GuestSession.instance.savePreference('difficulty', 'hard');
+
+    expect(await GuestSession.instance.loadPreferences(), {
+      'haptics': true,
+      'difficulty': 'hard',
+    });
   });
 
   testWidgets('every fallback catalog game opens its page', (tester) async {
@@ -341,6 +341,39 @@ void main() {
       find.text(
         'Keyboard: Arrows move  •  Space/Enter fills  •  X marks  •  H hints',
       ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('archive tab opens Gridset archive browser', (tester) async {
+    await tester.pumpWidget(
+      RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Archive'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ArchivePage), findsOneWidget);
+    expect(find.text('Gridset'), findsOneWidget);
+    expect(find.text('Daily puzzles with date-based history'), findsOneWidget);
+  });
+
+  testWidgets('rankings tab renders clear empty and filter states', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Rankings').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RankingsPage), findsOneWidget);
+    expect(find.text('Global rankings'), findsOneWidget);
+    expect(
+      find.text('Rankings are available after you complete scored games.'),
       findsOneWidget,
     );
   });

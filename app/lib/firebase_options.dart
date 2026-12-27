@@ -52,7 +52,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBG8jpne8JCpCC-9MKsIAi9anG1-oRpZEc',
-    appId: '1:330646057129:android:a7adada9b778c285f779b8',
+    appId: '1:330646057129:android:885262106dfd7d42f779b8',
     messagingSenderId: '330646057129',
     projectId: 'riddaro',
     storageBucket: 'riddaro.firebasestorage.app',
@@ -60,20 +60,20 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAQ1TnuZBBSY4Bp1ixv7lDkBo3Gtm0TIC8',
-    appId: '1:330646057129:ios:4e40823b38388ca1f779b8',
+    appId: '1:330646057129:ios:53d7eb6125d783a1f779b8',
     messagingSenderId: '330646057129',
     projectId: 'riddaro',
     storageBucket: 'riddaro.firebasestorage.app',
-    iosBundleId: 'com.example.app',
+    iosBundleId: 'com.riddaro.app',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyAQ1TnuZBBSY4Bp1ixv7lDkBo3Gtm0TIC8',
-    appId: '1:330646057129:ios:4e40823b38388ca1f779b8',
+    appId: '1:330646057129:ios:53d7eb6125d783a1f779b8',
     messagingSenderId: '330646057129',
     projectId: 'riddaro',
     storageBucket: 'riddaro.firebasestorage.app',
-    iosBundleId: 'com.example.app',
+    iosBundleId: 'com.riddaro.app',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(

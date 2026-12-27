@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'firebase_options.dart';
@@ -16,6 +18,7 @@ import 'features/auth/sign_in_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/archive/archive_page.dart';
 import 'features/rankings/rankings_page.dart';
+import 'telemetry.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,12 +29,23 @@ Future<void> main() async {
   } catch (_) {
     // The catalog can still use fallback local entries without Firebase.
   }
+  const facebookAppId = String.fromEnvironment('FACEBOOK_APP_ID');
+  if (kIsWeb && facebookAppId.isNotEmpty) {
+    await FacebookAuth.instance.webAndDesktopInitialize(
+      appId: facebookAppId,
+      cookie: true,
+      xfbml: true,
+      version: 'v21.0',
+    );
+  }
   if (Firebase.apps.isNotEmpty) {
     const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
     await GoogleSignIn.instance.initialize(
       clientId: googleClientId.isEmpty ? null : googleClientId,
     );
   }
+  await AppTelemetry.applyConsent();
+  AppTelemetry.installErrorHandlers();
   runApp(const RiddaroApp());
 }
 

@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:crypto/crypto.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 
 class GuestSession {
   GuestSession._();
@@ -27,22 +27,13 @@ class GuestSession {
     }
   }
 
-  Future<void> sendPasswordResetEmail(String email) async {
-    if (Firebase.apps.isEmpty) {
-      throw FirebaseAuthException(
-        code: 'unavailable',
-        message: 'Password reset is unavailable while offline.',
-      );
-    }
-    await FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
-  }
-
   Future<void> saveProgress(
     String gameId,
     Map<String, dynamic> progress,
   ) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString('progress_$gameId', _encodeProgress(progress));
+
     final user = Firebase.apps.isEmpty
         ? null
         : FirebaseAuth.instance.currentUser;
@@ -63,6 +54,7 @@ class GuestSession {
     final preferences = await SharedPreferences.getInstance();
     final encoded = preferences.getString('progress_$gameId');
     if (encoded != null) return _decodeProgress(encoded);
+
     final user = Firebase.apps.isEmpty
         ? null
         : FirebaseAuth.instance.currentUser;
@@ -87,17 +79,57 @@ class GuestSession {
     } else {
       await preferences.setString('preference_$key', value.toString());
     }
+
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('profile')
+          .doc('preferences')
+          .set({
+            key: value,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+    }
   }
 
   Future<Map<String, Object?>> loadPreferences() async {
     final preferences = await SharedPreferences.getInstance();
     final values = <String, Object?>{};
     for (final key in preferences.getKeys()) {
-      if (key.startsWith('preference_')) {
-        values[key.substring('preference_'.length)] = preferences.get(key);
-      }
+      if (!key.startsWith('preference_')) continue;
+      values[key.substring('preference_'.length)] = preferences.get(key);
     }
     return values;
+  }
+
+  Future<void> saveProfile(Map<String, Object?> profile) async {
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('profile')
+        .doc('data')
+        .set({
+          ...profile,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+  }
+
+  Future<void> sendPasswordResetEmail(String email) async {
+    if (Firebase.apps.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'unavailable',
+        message: 'Password reset is unavailable while offline.',
+      );
+    }
+    await FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
   }
 
   Future<void> signInWithEmail(String email, String password) async {
@@ -107,21 +139,13 @@ class GuestSession {
         message: 'Account sign-in is unavailable while offline.',
       );
     }
-    await _linkOrSignIn(
-      EmailAuthProvider.credential(email: email.trim(), password: password),
+    final credential = EmailAuthProvider.credential(
+      email: email,
+      password: password,
     );
-  }
 
-  Future<void> createAccount(String email, String password) async {
-    if (Firebase.apps.isEmpty) {
-      throw FirebaseAuthException(
-        code: 'unavailable',
-        message: 'Account creation is unavailable while offline.',
-      );
-    }
-    await _linkOrSignIn(
-      EmailAuthProvider.credential(email: email.trim(), password: password),
-    );
+    await _linkOrSignIn(credential);
+    await syncLocalProgressToAccount();
   }
 
   Future<void> signInWithGoogle() async {
@@ -149,6 +173,7 @@ class GuestSession {
         message: 'Apple sign-in is unavailable while offline.',
       );
     }
+
     if (!await SignInWithApple.isAvailable()) {
       throw FirebaseAuthException(
         code: 'unsupported-provider',
@@ -158,7 +183,7 @@ class GuestSession {
     final rawNonce = _createNonce();
     final nonce = sha256.convert(utf8.encode(rawNonce)).toString();
     const appleServiceId = String.fromEnvironment('APPLE_SERVICE_ID');
-    final credential = await SignInWithApple.getAppleIDCredential(
+    final appleCredential = await SignInWithApple.getAppleIDCredential(
       scopes: [
         AppleIDAuthorizationScopes.email,
         AppleIDAuthorizationScopes.fullName,
@@ -173,7 +198,8 @@ class GuestSession {
               ),
             ),
     );
-    if (credential.identityToken == null) {
+    final idToken = appleCredential.identityToken;
+    if (idToken == null) {
       throw FirebaseAuthException(
         code: 'missing-id-token',
         message: 'Apple did not return an ID token.',
@@ -182,7 +208,7 @@ class GuestSession {
     await _linkOrSignIn(
       OAuthProvider(
         'apple.com',
-      ).credential(idToken: credential.identityToken, rawNonce: rawNonce),
+      ).credential(idToken: idToken, rawNonce: rawNonce),
     );
   }
 
@@ -208,16 +234,16 @@ class GuestSession {
   }
 
   Future<void> signInWithGitHub() async {
-    await _signInWithAuthProvider(GithubAuthProvider()..addScope('read:user'));
+    final provider = GithubAuthProvider()..addScope('read:user');
+    await _signInWithAuthProvider(provider);
   }
 
   Future<void> signInWithMicrosoft() async {
-    await _signInWithAuthProvider(
-      OAuthProvider('microsoft.com')
-        ..addScope('openid')
-        ..addScope('profile')
-        ..addScope('email'),
-    );
+    final provider = OAuthProvider('microsoft.com')
+      ..addScope('openid')
+      ..addScope('profile')
+      ..addScope('email');
+    await _signInWithAuthProvider(provider);
   }
 
   Future<void> signInWithTwitter() async {
@@ -226,6 +252,24 @@ class GuestSession {
 
   Future<void> signInWithYahoo() async {
     await _signInWithAuthProvider(OAuthProvider('yahoo.com'));
+  }
+
+  Future<Set<String>> loadEnabledSignInProviders() async {
+    const fallback = {'password', 'google', 'anonymous'};
+    if (Firebase.apps.isEmpty) return fallback;
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('config')
+          .doc('authProviders')
+          .get();
+      final data = snapshot.data();
+      if (data == null) return fallback;
+      final enabled = data['enabled'];
+      if (enabled is! List) return fallback;
+      return enabled.map((value) => value.toString()).toSet();
+    } catch (_) {
+      return fallback;
+    }
   }
 
   Future<void> _signInWithAuthProvider(AuthProvider provider) async {
@@ -244,45 +288,33 @@ class GuestSession {
     await syncLocalProgressToAccount();
   }
 
-  Future<void> _linkOrSignIn(AuthCredential credential) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      await FirebaseAuth.instance.signInWithCredential(credential);
-    } else {
-      final providerId = credential.providerId;
-      if (user.providerData.any(
-        (provider) => provider.providerId == providerId,
-      )) {
-        await syncLocalProgressToAccount();
-        return;
-      }
-      await user.linkWithCredential(credential);
-    }
-    await syncLocalProgressToAccount();
-  }
-
-  Future<Set<String>> loadEnabledSignInProviders() async {
-    const fallback = {'password', 'google', 'anonymous'};
-    if (Firebase.apps.isEmpty) return fallback;
-    try {
-      final snapshot = await FirebaseFirestore.instance
-          .collection('config')
-          .doc('authProviders')
-          .get();
-      final enabled = snapshot.data()?['enabled'];
-      if (enabled is! List) return fallback;
-      return enabled.map((value) => value.toString()).toSet();
-    } catch (_) {
-      return fallback;
-    }
-  }
-
   Future<void> updateProfile({required String displayName}) async {
     final user = Firebase.apps.isEmpty
         ? null
         : FirebaseAuth.instance.currentUser;
     if (user == null) return;
     await user.updateDisplayName(displayName.trim());
+    await saveProfile({
+      'displayName': displayName.trim(),
+      'email': user.email,
+      'providerIds': user.providerData
+          .map((provider) => provider.providerId)
+          .toList(growable: false),
+    });
+  }
+
+  Future<Map<String, dynamic>?> loadProfile() async {
+    final user = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    if (user == null) return null;
+    final snapshot = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('profile')
+        .doc('data')
+        .get();
+    return snapshot.data();
   }
 
   List<String> linkedProviderIds() {
@@ -308,10 +340,52 @@ class GuestSession {
     await user.unlink(providerId);
   }
 
+  Future<void> _linkOrSignIn(AuthCredential credential) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      await FirebaseAuth.instance.signInWithCredential(credential);
+    } else {
+      final providerId = credential.providerId;
+      if (user.providerData.any(
+        (provider) => provider.providerId == providerId,
+      )) {
+        await syncLocalProgressToAccount();
+        return;
+      } else {
+        await user.linkWithCredential(credential);
+      }
+    }
+    await syncLocalProgressToAccount();
+  }
+
+  String _createNonce([int length = 32]) {
+    const charset =
+        '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
+    final random = Random.secure();
+    return List.generate(
+      length,
+      (_) => charset[random.nextInt(charset.length)],
+    ).join();
+  }
+
+  Future<void> createAccount(String email, String password) async {
+    if (Firebase.apps.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'unavailable',
+        message: 'Account creation is unavailable while offline.',
+      );
+    }
+    await _linkOrSignIn(
+      EmailAuthProvider.credential(email: email, password: password),
+    );
+    await syncLocalProgressToAccount();
+  }
+
   Future<void> syncLocalProgressToAccount() async {
     if (Firebase.apps.isEmpty) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
+
     final preferences = await SharedPreferences.getInstance();
     final keys = preferences.getKeys().where(
       (key) => key.startsWith('progress_') || key.startsWith('preference_'),
@@ -321,15 +395,26 @@ class GuestSession {
       if (key.startsWith('progress_')) {
         final gameId = key.substring('progress_'.length);
         final progress = _decodeProgress(preferences.getString(key)!);
-        batch.set(
-          FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .collection('progress')
-              .doc(gameId),
-          {...progress, 'updatedAt': FieldValue.serverTimestamp()},
-          SetOptions(merge: true),
-        );
+        final ref = FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('progress')
+            .doc(gameId);
+        batch.set(ref, {
+          ...progress,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } else {
+        final preferenceName = key.substring('preference_'.length);
+        final ref = FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('profile')
+            .doc('preferences');
+        batch.set(ref, {
+          preferenceName: preferences.get(key),
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
       }
     }
     await batch.commit();
@@ -355,6 +440,7 @@ class GuestSession {
         await user.delete();
       }
     }
+
     final preferences = await SharedPreferences.getInstance();
     final keys = preferences
         .getKeys()
@@ -366,16 +452,6 @@ class GuestSession {
       await preferences.remove(key);
     }
     await ensureInitialized();
-  }
-
-  String _createNonce([int length = 32]) {
-    const charset =
-        '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
-    final random = Random.secure();
-    return List.generate(
-      length,
-      (_) => charset[random.nextInt(charset.length)],
-    ).join();
   }
 
   String _encodeProgress(Map<String, dynamic> progress) {
