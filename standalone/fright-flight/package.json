@@ -4,7 +4,7 @@
   "scripts": {
     "test": "node test-mechanics.js",
     "test:browser": "node browser-test.js",
-    "check": "node --check game.js && node --check mechanics.js",
+    "check": "node --check game.js && node --check mechanics.js && node --check builder.js",
     "start": "python -m http.server 8080"
   },
   "devDependencies": {

@@ -25,8 +25,8 @@ async function waitForServer(url, timeoutMs = 5000) {
 }
 
 const server = http.createServer((request, response) => {
-  const requestPath = request.url === "/" ? "/index.html" : request.url;
-  const filePath = path.join(__dirname, decodeURIComponent(requestPath));
+  const requestPath = request.url === "/" ? "/index.html" : request.url.split("?")[0];
+  const filePath = path.resolve(__dirname, `.${decodeURIComponent(requestPath)}`);
   fs.readFile(filePath, (error, data) => {
     if (error) {
       response.statusCode = 404;
@@ -59,7 +59,9 @@ const server = http.createServer((request, response) => {
   page.on("pageerror", (error) => consoleErrors.push(error.message));
 
   await page.goto("http://127.0.0.1:8123/", { waitUntil: "networkidle" });
-  if (await page.locator("canvas").count() !== 1) throw new Error("Canvas missing");
+  if (await page.locator("#game").count() !== 1) {
+    throw new Error(`Canvas missing; title=${await page.title()}; url=${page.url()}; body=${await page.locator("body").innerText()}`);
+  }
   if (await page.locator("[data-key]").count() !== 8) throw new Error("Touch controls missing");
 
   await page.keyboard.press("Enter");
@@ -77,7 +79,17 @@ const server = http.createServer((request, response) => {
   await page.keyboard.up("Space");
 
   await page.waitForTimeout(1200);
-  const canvas = await page.locator("canvas").evaluate((element) => ({
+  await page.locator("#open-builder").click();
+  if (!(await page.locator("#builder").isVisible())) throw new Error("Builder did not open");
+  await page.getByRole("button", { name: "Lyra" }).click();
+  await page.locator("#wing-options").getByRole("button", { name: "Razor" }).click();
+  await page.locator("#save-builder").click();
+  if (await page.locator("#builder").isVisible()) throw new Error("Builder did not close after save");
+  const loadout = await page.evaluate(() => JSON.parse(localStorage.getItem("riddaroDuelwingLoadout")));
+  if (loadout.pilot !== "lyra" || loadout.wing !== "wing-2") {
+    throw new Error("Loadout did not persist");
+  }
+  const canvas = await page.locator("#game").evaluate((element) => ({
     width: element.width,
     height: element.height,
     mechanicsLoaded: Boolean(window.FrightFlightMechanics),
