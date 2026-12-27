@@ -5,6 +5,7 @@
   const ctx = canvas.getContext("2d");
   const W = canvas.width;
   const H = canvas.height;
+  const M = window.FrightFlightMechanics;
 
   const keys = new Set();
   const state = {
@@ -110,13 +111,21 @@
   }
 
   function spawnPowerup(x, y) {
-    if (Math.random() > 0.18) return;
-    const kinds = ["repair", "nitro", "credits"];
+    if (Math.random() > 1 / 7) return;
+    const kinds = M.powerUpTypes;
+    const kindName = kinds[Math.floor(Math.random() * kinds.length)];
+    const kind = kindName === "EnergyBonus"
+      ? "repair"
+      : kindName === "PointBonus"
+        ? "credits"
+        : kindName === "ShapeDistorter"
+          ? "distorter"
+          : "nitro";
     powerups.push({
       x,
       y,
       vx: -55,
-      kind: kinds[Math.floor(Math.random() * kinds.length)],
+      kind,
       phase: Math.random() * 6,
     });
   }
@@ -150,7 +159,7 @@
         life: 5,
         damage: 1,
       });
-      player.mineCooldown = 1.1;
+      player.mineCooldown = M.mineCooldownFrames / M.frameRate;
       burst(player.x - 20, player.y, "#b9f4ff", 4);
     }
     if (type === "missile" && player.missileCooldown <= 0) {
@@ -164,7 +173,7 @@
         life: 2.2,
         damage: 2,
       });
-      player.missileCooldown = 0.55;
+      player.missileCooldown = M.missileCooldownFrames / M.frameRate;
       burst(player.x + 30, player.y, "#ff9c69", 5);
     }
     if (type === "cannon" && player.cannonCooldown <= 0) {
@@ -180,7 +189,7 @@
           damage: 1,
         });
       }
-      player.cannonCooldown = 0.25;
+      player.cannonCooldown = M.cannonCooldownFrames / M.frameRate;
     }
   }
 
@@ -227,9 +236,9 @@
     }
     if (event.code === "Space" && state.mode === "playing") {
       const now = performance.now();
-      if (now - spacePressedAt < 280 && player.nitro >= 70) {
+      if (now - spacePressedAt < 280 && player.nitro > M.loopThreshold) {
         player.evasive = 0.55;
-        player.nitro -= 70;
+        player.nitro -= M.loopThreshold + 15;
         state.shake = 5;
         burst(player.x, player.y, "#72dcff", 18);
       }
@@ -270,9 +279,9 @@
 
     const boosting = keys.has("Space") && player.nitro > 0;
     if (boosting) {
-      player.nitro = clamp(player.nitro - 22 * dt, 0, 100);
+      player.nitro = clamp(player.nitro - M.nitroBoostCostPerFrame * M.frameRate * dt, 0, 100);
     } else {
-      player.nitro = clamp(player.nitro + 9 * dt, 0, 100);
+      player.nitro = clamp(player.nitro + M.nitroPerFrame * M.frameRate * dt, 0, 100);
     }
     const speed = boosting ? 360 : 260;
     const acceleration = boosting ? 7.5 : 5.5;

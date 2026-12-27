@@ -23,3 +23,10 @@ Then open `http://localhost:8080`.
 - Space: nitro boost
 - Double-tap Space: evasive loop
 - Enter: start or restart
+
+## Mechanic fidelity
+
+The standalone now shares an explicit mechanics module with constants recovered
+from the reference's ActionScript: ship-part data, weapon cooldown frames,
+nitro regeneration and cost, loop thresholds, arena limits, power-up types,
+unlock thresholds, ship-code encoding, and post-duel score formulas.
