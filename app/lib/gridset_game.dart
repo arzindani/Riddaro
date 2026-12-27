@@ -4,6 +4,9 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum GridsetDifficulty { easy, medium, hard, expert }
@@ -449,10 +452,14 @@ class GridsetGamePage extends StatefulWidget {
     super.key,
     this.initialDifficulty = GridsetDifficulty.medium,
     this.initialArchiveMode = false,
+    this.initialDailyMode = true,
+    this.initialDate,
   });
 
   final GridsetDifficulty initialDifficulty;
   final bool initialArchiveMode;
+  final bool initialDailyMode;
+  final DateTime? initialDate;
 
   @override
   State<GridsetGamePage> createState() => _GridsetGamePageState();
@@ -483,12 +490,15 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     super.initState();
     _boardFocusNode = FocusNode();
     difficulty = widget.initialDifficulty;
-    dailyMode = !widget.initialArchiveMode;
-    selectedDate = DateTime.utc(
-      DateTime.now().toUtc().year,
-      DateTime.now().toUtc().month,
-      DateTime.now().toUtc().day,
-    );
+    dailyMode = widget.initialArchiveMode ? false : widget.initialDailyMode;
+    final date = widget.initialDate?.toUtc();
+    selectedDate = date == null
+        ? DateTime.utc(
+            DateTime.now().toUtc().year,
+            DateTime.now().toUtc().month,
+            DateTime.now().toUtc().day,
+          )
+        : DateTime.utc(date.year, date.month, date.day);
     _newPuzzle();
     _loadBestScore();
   }
@@ -695,6 +705,7 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
       setState(() => completed = true);
       timer?.cancel();
       _saveScore();
+      _submitGlobalScore();
       _saveProgress();
       _showCompletion();
       return;
@@ -718,6 +729,28 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
       await preferences.setInt(key, finalScore);
       if (mounted) setState(() => bestScore = finalScore);
     }
+  }
+
+  Future<void> _submitGlobalScore() async {
+    if (Firebase.apps.isEmpty) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || finalScore <= 0) return;
+    await FirebaseFirestore.instance
+        .collection('leaderboards')
+        .doc('gridset')
+        .collection(difficulty.name)
+        .doc('scores')
+        .collection('entries')
+        .doc(user.uid)
+        .set({
+          'uid': user.uid,
+          'score': finalScore,
+          'difficulty': difficulty.name,
+          'variant': variant.name,
+          'dailyKey':
+              '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
   }
 
   void _useHint() {

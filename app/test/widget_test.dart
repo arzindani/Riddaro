@@ -15,6 +15,7 @@ import 'package:riddaro_app/features/archive/archive_page.dart';
 import 'package:riddaro_app/features/rankings/rankings_page.dart';
 import 'package:riddaro_app/features/settings/settings_page.dart';
 import 'package:riddaro_app/features/onboarding/onboarding_page.dart';
+import 'package:riddaro_app/archive_rankings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -32,6 +33,8 @@ void main() {
       'assets/games/duelwing-128.png',
       'assets/games/skybound-128.png',
       'assets/games/snake-128.png',
+      'assets/games/archive-128.png',
+      'assets/games/rankings-128.png',
     ]) {
       final asset = await rootBundle.load(path);
       expect(asset.lengthInBytes, greaterThan(0), reason: path);
@@ -381,6 +384,46 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('archive tab opens Gridset archive browser', (tester) async {
+    await tester.pumpWidget(
+      RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Archive'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ArchivePage), findsOneWidget);
+    expect(
+      find.text(
+        'Only puzzles with repeatable historical results are archived. Action, arcade, and continuous sessions remain in Play.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Open archive'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GridsetGamePage), findsOneWidget);
+  });
+
+  testWidgets('rankings tab renders clear empty and filter states', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Rankings').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RankingsPage), findsOneWidget);
+    expect(find.text('Gridset'), findsOneWidget);
+    expect(find.text('Snake'), findsOneWidget);
+    expect(find.text('All time'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   testWidgets('Gridset supports keyboard navigation and reduced motion', (

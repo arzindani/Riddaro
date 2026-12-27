@@ -23,6 +23,8 @@ import 'features/settings/settings_page.dart';
 import 'features/achievements/achievements_page.dart';
 import 'features/support/help_page.dart';
 import 'features/onboarding/onboarding_page.dart';
+import 'asset_registry.dart';
+import 'archive_rankings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -863,21 +865,7 @@ class RiddaroHome extends StatelessWidget {
   }
 
   static String _gameGlyphAsset(String gameId) {
-    switch (gameId.toLowerCase()) {
-      case 'nova-squadron':
-        return 'assets/games/nova-squadron-128.png';
-      case 'duelwing':
-      case 'skystrike':
-        return 'assets/games/duelwing-128.png';
-      case 'skybound':
-        return 'assets/games/skybound-128.png';
-      case 'snake':
-        return 'assets/games/snake-128.png';
-      case 'gridset':
-        return 'assets/games/gridset-128.png';
-      default:
-        return 'assets/games/gridset-128.png';
-    }
+    return AppAssets.gameGlyph(gameId);
   }
 
   void _openGame(BuildContext context, ManagedGame game) {
