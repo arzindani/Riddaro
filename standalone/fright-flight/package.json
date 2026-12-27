@@ -1,0 +1,13 @@
+{
+  "name": "fright-flight-original-recreation",
+  "private": true,
+  "scripts": {
+    "test": "node test-mechanics.js && node economy-test.js",
+    "test:browser": "node browser-test.js",
+    "check": "node --check game.js && node --check mechanics.js && node --check builder.js",
+    "start": "python -m http.server 8080"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
