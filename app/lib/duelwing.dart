@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'asset_registry.dart';
 
 enum SkystrikeTheme { dawn, dusk, arctic }
 
@@ -375,7 +376,7 @@ class _SkystrikePageState extends State<SkystrikePage>
                     fit: StackFit.expand,
                     children: [
                       Image.asset(
-                        'assets/duelwing/background.png',
+                        AppAssets.duelwingBackground,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
                             const SizedBox.expand(),
@@ -402,7 +403,7 @@ class _SkystrikePageState extends State<SkystrikePage>
                             alignment: Alignment.center,
                             transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
                             child: Image.asset(
-                              'assets/duelwing/plane-red.png',
+                              AppAssets.duelwingRed,
                               errorBuilder: (context, error, stackTrace) =>
                                   const _DuelwingEnemyFallback(),
                             ),
@@ -593,9 +594,9 @@ class _SkystrikePageState extends State<SkystrikePage>
 
   String _playerAsset() {
     return switch (game.pilot) {
-      SkystrikePilot.comet => 'assets/duelwing/plane-blue.png',
-      SkystrikePilot.ranger => 'assets/duelwing/plane-green.png',
-      SkystrikePilot.ember => 'assets/duelwing/plane-yellow.png',
+      SkystrikePilot.comet => AppAssets.duelwingBlue,
+      SkystrikePilot.ranger => AppAssets.duelwingGreen,
+      SkystrikePilot.ember => AppAssets.duelwingYellow,
     };
   }
 

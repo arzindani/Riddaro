@@ -29,3 +29,11 @@ The SVG masters in `assets/brand/` and `assets/games/` are original Riddaro
 geometry. AI-generated concept sheets were used only for reference; the
 released masters are hand-authored SVG files and contain no third-party
 artwork or provider watermarks.
+
+## Archive and rankings icons
+
+The original `archive.svg` and `rankings.svg` masters are hand-authored Riddaro
+geometry. The corresponding 128px PNG exports are
+`assets/games/archive-128.png` and `assets/games/rankings-128.png`.
+The PNGs were rendered locally from the hand-authored SVG masters with a
+deterministic Pillow export and contain transparent backgrounds.
