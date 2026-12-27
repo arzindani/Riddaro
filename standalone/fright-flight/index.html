@@ -9,6 +9,14 @@
   <body>
     <main class="game-shell">
       <canvas id="game" width="960" height="720" aria-label="Fright Flight game"></canvas>
+      <label class="difficulty-picker">
+        CPU difficulty
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
       <div class="touch-controls" aria-label="Touch controls">
         <div class="dpad">
           <button data-key="ArrowUp" aria-label="Move up">▲</button>

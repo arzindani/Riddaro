@@ -1,6 +1,8 @@
 "use strict";
 
 const mechanics = require("./mechanics.js");
+const fs = require("node:fs");
+const path = require("node:path");
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -27,5 +29,31 @@ assert(mechanics.wingWeapons[4].damage === 2 && mechanics.wingWeapons[4].speed =
 const points = mechanics.calculatePostDuelPoints(100, 100, 350);
 assert(points.timePoints === 8250, "Time score formula is incorrect");
 assert(points.duelPoints === 48250, "Post-duel score formula is incorrect");
+
+assert(mechanics.cannonBurstLength(20) === 3, "Cannon burst formula is incorrect");
+assert(mechanics.formatDuelTime(2100) === "01:00", "Duel time format is incorrect");
+assert(mechanics.distortionFrames === 525, "Distortion duration is incorrect");
+assert(mechanics.difficulties.easy.speed < mechanics.difficulties.normal.speed,
+  "Easy difficulty should be slower");
+assert(mechanics.difficulties.hard.health > mechanics.difficulties.normal.health,
+  "Hard difficulty should have more enemy health");
+assert(mechanics.hulls.reduce((min, hull) => Math.min(min, hull.energy * 20), Infinity) === 20,
+  "Minimum hull energy is incorrect");
+assert(mechanics.hulls.reduce((max, hull) => Math.max(max, hull.movement * 2.5), 0) === 10,
+  "Maximum player movement speed is incorrect");
+assert(mechanics.noseWeapons.reduce((sum, weapon) => sum + weapon.damage, 0) === 24,
+  "Cannon weapon table total is incorrect");
+
+for (const asset of [
+  "player-plane.svg",
+  "enemy-drone.svg",
+  "enemy-striker.svg",
+  "enemy-ace.svg",
+  "projectiles.svg",
+  "powerups.svg",
+]) {
+  assert(fs.existsSync(path.join(__dirname, "assets", asset)),
+    `Missing original asset: ${asset}`);
+}
 
 console.log("Fright Flight mechanics tests passed");

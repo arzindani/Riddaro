@@ -44,6 +44,34 @@ canvas {
   pointer-events: none;
 }
 
+.difficulty-picker {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid #a9efff;
+  border-radius: 12px;
+  color: #fff;
+  background: #10384ebc;
+  backdrop-filter: blur(8px);
+  font-family: Impact, sans-serif;
+  letter-spacing: 0.5px;
+}
+
+.difficulty-picker select {
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: #102f43;
+  background: #d8f4ff;
+  font: 700 15px Impact, sans-serif;
+}
+
 .dpad,
 .weapons {
   display: grid;

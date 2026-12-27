@@ -80,6 +80,23 @@
     };
   }
 
+  function cannonBurstLength(opponentPosition) {
+    return 10 - Math.round(opponentPosition / 3);
+  }
+
+  function formatDuelTime(frameCount) {
+    const seconds = frameCount / 35;
+    const minutes = Math.floor(seconds / 60);
+    const remainder = Math.round(seconds - minutes * 60);
+    return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+  }
+
+  const difficulties = Object.freeze({
+    easy: Object.freeze({ speed: 0.82, health: 0.8, reaction: 1.25, fireRate: 1.25 }),
+    normal: Object.freeze({ speed: 1, health: 1, reaction: 1, fireRate: 1 }),
+    hard: Object.freeze({ speed: 1.18, health: 1.25, reaction: 0.82, fireRate: 0.82 }),
+  });
+
   return Object.freeze({
     frameRate: 35,
     arena: Object.freeze({ top: 0, bottom: 400, left: 0, right: 540 }),
@@ -112,5 +129,9 @@
     decodeShip,
     normalizedFrame,
     calculatePostDuelPoints,
+    cannonBurstLength,
+    formatDuelTime,
+    distortionFrames: 525,
+    difficulties,
   });
 });

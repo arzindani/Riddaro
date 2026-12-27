@@ -6,9 +6,11 @@
   const W = canvas.width;
   const H = canvas.height;
   const M = window.FrightFlightMechanics;
+  const difficultySelect = document.getElementById("difficulty");
 
   const keys = new Set();
   const state = {
+    difficulty: difficultySelect?.value || "normal",
     mode: "menu",
     score: 0,
     highScore: Number(localStorage.getItem("frightFlightHighScore") || 0),
@@ -44,6 +46,16 @@
   const enemyProjectiles = [];
   const particles = [];
   const powerups = [];
+  const assets = {
+    player: new Image(),
+    drone: new Image(),
+    striker: new Image(),
+    ace: new Image(),
+  };
+  assets.player.src = "assets/player-plane.svg";
+  assets.drone.src = "assets/enemy-drone.svg";
+  assets.striker.src = "assets/enemy-striker.svg";
+  assets.ace.src = "assets/enemy-ace.svg";
   const clouds = Array.from({ length: 24 }, (_, i) => ({
     x: (i * 193) % W,
     y: 70 + ((i * 137) % 520),
@@ -60,6 +72,7 @@
   }
 
   function reset() {
+    state.difficulty = difficultySelect?.value || "normal";
     state.mode = "playing";
     state.score = 0;
     state.round = 1;
@@ -89,6 +102,7 @@
   }
 
   function spawnEnemy() {
+    const difficulty = M.difficulties[state.difficulty];
     const roll = Math.random();
     const type = state.round >= 3 && roll > 0.72
       ? "ace"
@@ -99,12 +113,12 @@
       type,
       x: W + 70,
       y: 90 + Math.random() * (H - 180),
-      vx: -(type === "striker" ? 150 : type === "ace" ? 115 : 95) - state.round * 8,
+      vx: -(type === "striker" ? 150 : type === "ace" ? 115 : 95) * difficulty.speed - state.round * 8,
       vy: 0,
       radius: type === "ace" ? 34 : 28,
-      health: type === "ace" ? 3 : type === "striker" ? 2 : 1,
+      health: Math.ceil((type === "ace" ? 3 : type === "striker" ? 2 : 1) * difficulty.health),
       phase: Math.random() * Math.PI * 2,
-      fireCooldown: 1 + Math.random() * 2,
+      fireCooldown: (1 + Math.random() * 2) * difficulty.fireRate,
       hitFlash: 0,
     };
     enemies.push(enemy);
@@ -497,6 +511,19 @@
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(enemy ? -1 : 1, 1);
+    const enemyAsset = enemy === "ace"
+      ? assets.ace
+      : enemy === "striker"
+        ? assets.striker
+        : enemy === "drone"
+          ? assets.drone
+          : null;
+    const asset = enemyAsset || (!enemy ? assets.player : null);
+    if (asset?.complete && asset.naturalWidth > 0) {
+      ctx.drawImage(asset, -52, -52, 104, 104);
+      ctx.restore();
+      return;
+    }
     ctx.shadowColor = enemy ? "#ff6b3d" : "#6ee7ff";
     ctx.shadowBlur = hit ? 24 : 8;
     ctx.fillStyle = hit ? "#fff" : enemy ? "#bb5b46" : "#55b7cf";
@@ -678,7 +705,7 @@
     for (const shot of enemyProjectiles) drawProjectile(shot, true);
     for (const shot of projectiles) drawProjectile(shot, false);
     for (const enemy of enemies) {
-      drawPlane(enemy.x, enemy.y, Math.sin(enemy.phase) * 0.12, true, enemy.hitFlash > 0);
+      drawPlane(enemy.x, enemy.y, Math.sin(enemy.phase) * 0.12, enemy.type, enemy.hitFlash > 0);
     }
     if (state.mode !== "gameover" && !(player.invulnerable > 0 && Math.floor(player.invulnerable * 12) % 2 === 0)) {
       drawPlane(player.x, player.y, player.angle);

@@ -251,3 +251,20 @@ Remaining runtime-only observations are needed for:
 
 These can be measured from Ruffle runtime, SWF frame exports, or additional
 gameplay captures.
+
+## Riddaro Modifications
+
+The original is a single-player duel against the live leaderboard opponent
+pipeline. Riddaro can use the same one-on-one CPU format without a live player
+service.
+
+Recommended original-to-Riddaro changes:
+
+- Replace copyrighted pilot names and likenesses with original pilots.
+- Replace scene-specific Nickelodeon assets with Riddaro vector ships.
+- Preserve the 540x400 arena concepts while allowing responsive scaling.
+- Add Easy, Normal, and Hard CPU presets.
+- Keep mines, missiles, and cannons as mechanics but allow Riddaro naming and presentation.
+- Replace remote leaderboard opponent selection with deterministic CPU profiles.
+- Preserve achievements, credits, unlock thresholds, and score persistence through Riddaro data.
+- Add accessible keyboard/touch controls and reduced-motion behavior.
