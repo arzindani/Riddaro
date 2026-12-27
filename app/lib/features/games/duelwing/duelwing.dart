@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../asset_registry.dart';
 import '../widgets/game_status_overlay.dart';
 
@@ -12,6 +13,10 @@ enum SkystrikeTheme { dawn, dusk, arctic }
 enum SkystrikePartType { nose, hull, wings }
 
 enum SkystrikePilot { comet, ranger, ember }
+
+enum SkystrikeWeapon { pulse, spread }
+
+enum SkystrikeEnemyKind { interceptor, striker, gunner }
 
 class SkystrikePart {
   const SkystrikePart({
@@ -64,10 +69,23 @@ const skystrikeParts = [
 ];
 
 class SkystrikePoint {
-  const SkystrikePoint(this.x, this.y);
+  const SkystrikePoint(
+    this.x,
+    this.y, {
+    this.vx = 0,
+    this.vy = 0,
+    this.damage = 1,
+    this.kind = SkystrikeEnemyKind.interceptor,
+    this.health = 1,
+  });
 
   final double x;
   final double y;
+  final double vx;
+  final double vy;
+  final double damage;
+  final SkystrikeEnemyKind kind;
+  final int health;
 }
 
 class SkystrikeGameState {
@@ -83,6 +101,14 @@ class SkystrikeGameState {
   SkystrikePoint player = const SkystrikePoint(0.22, 0.55);
   final List<SkystrikePoint> shots = [];
   final List<SkystrikePoint> enemies = [];
+  final List<SkystrikePoint> enemyShots = [];
+  double movementX = 0;
+  double movementY = 0;
+  double velocityX = 0;
+  double velocityY = 0;
+  bool isFiring = false;
+  SkystrikeWeapon weapon = SkystrikeWeapon.pulse;
+  double shotCooldown = 0;
   double elapsed = 0;
   int round = 1;
   int kills = 0;
@@ -100,6 +126,13 @@ class SkystrikeGameState {
     player = const SkystrikePoint(0.22, 0.55);
     shots.clear();
     enemies.clear();
+    enemyShots.clear();
+    movementX = 0;
+    movementY = 0;
+    velocityX = 0;
+    velocityY = 0;
+    isFiring = false;
+    shotCooldown = 0;
     elapsed = 0;
     round = 1;
     kills = 0;
@@ -121,6 +154,11 @@ class SkystrikeGameState {
   void togglePause() {
     if (hasStarted && !isGameOver && !isRoundCleared) {
       isPaused = !isPaused;
+      if (isPaused) {
+        movementX = 0;
+        movementY = 0;
+        isFiring = false;
+      }
     }
   }
 
@@ -132,19 +170,86 @@ class SkystrikeGameState {
     );
   }
 
+  void setMovement(double x, double y) {
+    if (!hasStarted || isPaused || isGameOver || isRoundCleared) {
+      movementX = 0;
+      movementY = 0;
+      return;
+    }
+    final length = sqrt(x * x + y * y);
+    if (length > 1) {
+      movementX = x / length;
+      movementY = y / length;
+    } else {
+      movementX = x;
+      movementY = y;
+    }
+  }
+
   void fire() {
     if (!hasStarted || isPaused || isGameOver || isRoundCleared) return;
-    shots.add(SkystrikePoint(player.x + 0.055, player.y));
+    if (shotCooldown > 0) return;
+    final startX = player.x + 0.055;
+    if (weapon == SkystrikeWeapon.pulse) {
+      shots.add(SkystrikePoint(startX, player.y, vx: 0.78, damage: 1));
+      shotCooldown = 0.16;
+    } else {
+      shots.add(
+        SkystrikePoint(
+          startX,
+          player.y - 0.018,
+          vx: 0.72,
+          vy: -0.11,
+          damage: 0.7,
+        ),
+      );
+      shots.add(SkystrikePoint(startX, player.y, vx: 0.78, damage: 0.7));
+      shots.add(
+        SkystrikePoint(
+          startX,
+          player.y + 0.018,
+          vx: 0.72,
+          vy: 0.11,
+          damage: 0.7,
+        ),
+      );
+      shotCooldown = 0.30;
+    }
   }
 
   void step(double dt) {
     if (!hasStarted || isPaused || isGameOver || isRoundCleared) return;
     elapsed += dt;
+    shotCooldown = max(0.0, shotCooldown - dt);
+
+    const acceleration = 1.25;
+    const maxSpeed = 0.48;
+    final targetX = movementX * maxSpeed;
+    final targetY = movementY * maxSpeed;
+    final blend = (acceleration * dt).clamp(0.0, 1.0);
+    velocityX += (targetX - velocityX) * blend;
+    velocityY += (targetY - velocityY) * blend;
+    if (movementX == 0 && movementY == 0) {
+      velocityX *= (1 - (2.8 * dt).clamp(0.0, 1.0));
+      velocityY *= (1 - (2.8 * dt).clamp(0.0, 1.0));
+    }
+    player = SkystrikePoint(
+      (player.x + velocityX * dt).clamp(0.08, 0.92),
+      (player.y + velocityY * dt).clamp(0.16, 0.88),
+    );
+
+    if (isFiring) fire();
 
     for (var i = shots.length - 1; i >= 0; i--) {
       final shot = shots[i];
-      final moved = SkystrikePoint(shot.x + 0.78 * dt, shot.y);
-      if (moved.x > 1.05) {
+      final moved = SkystrikePoint(
+        shot.x + shot.vx * dt,
+        (shot.y + shot.vy * dt).clamp(0.12, 0.92),
+        vx: shot.vx,
+        vy: shot.vy,
+        damage: shot.damage,
+      );
+      if (moved.x > 1.05 || moved.y < 0.12 || moved.y > 0.92) {
         shots.removeAt(i);
       } else {
         shots[i] = moved;
@@ -153,14 +258,60 @@ class SkystrikeGameState {
 
     final spawnChance = (0.24 + round * 0.08) * dt;
     if (_random.nextDouble() < spawnChance) {
-      enemies.add(SkystrikePoint(1.05, 0.18 + _random.nextDouble() * 0.62));
+      final kindRoll = _random.nextDouble();
+      final kind = kindRoll < 0.50
+          ? SkystrikeEnemyKind.interceptor
+          : kindRoll < 0.78
+          ? SkystrikeEnemyKind.striker
+          : SkystrikeEnemyKind.gunner;
+      enemies.add(
+        SkystrikePoint(
+          1.05,
+          0.18 + _random.nextDouble() * 0.62,
+          kind: kind,
+          health: kind == SkystrikeEnemyKind.gunner ? 2 : 1,
+        ),
+      );
     }
 
     for (var i = enemies.length - 1; i >= 0; i--) {
       final enemy = enemies[i];
+      var enemyX = enemy.x;
+      var enemyY = enemy.y;
+      final speed = 0.12 + round * 0.018;
+      switch (enemy.kind) {
+        case SkystrikeEnemyKind.interceptor:
+          enemyX -= speed * dt;
+          enemyY = (enemyY + sin(elapsed * 2.4 + i) * 0.002).clamp(0.16, 0.88);
+          break;
+        case SkystrikeEnemyKind.striker:
+          enemyX -= (speed * 1.35) * dt;
+          final dy = (player.y - enemyY).clamp(-0.16, 0.16);
+          enemyY = (enemyY + dy * dt * 1.4).clamp(0.16, 0.88);
+          break;
+        case SkystrikeEnemyKind.gunner:
+          enemyX -= (speed * 0.78) * dt;
+          enemyY = (enemyY + sin(elapsed * 1.8 + i) * 0.003).clamp(0.16, 0.88);
+          if (_random.nextDouble() < (0.75 * dt)) {
+            final dx = player.x - enemyX;
+            final dy = player.y - enemyY;
+            final length = sqrt(dx * dx + dy * dy);
+            enemyShots.add(
+              SkystrikePoint(
+                enemyX - 0.04,
+                enemyY,
+                vx: length == 0 ? -0.28 : 0.28 * dx / length,
+                vy: length == 0 ? 0 : 0.28 * dy / length,
+              ),
+            );
+          }
+          break;
+      }
       final moved = SkystrikePoint(
-        enemy.x - (0.12 + round * 0.018) * dt,
-        (enemy.y + sin(elapsed * 2.4 + i) * 0.002).clamp(0.16, 0.88),
+        enemyX,
+        enemyY,
+        kind: enemy.kind,
+        health: enemy.health,
       );
       if (moved.x < -0.06) {
         enemies.removeAt(i);
@@ -174,10 +325,22 @@ class SkystrikeGameState {
     for (var shotIndex = shots.length - 1; shotIndex >= 0; shotIndex--) {
       for (var enemyIndex = enemies.length - 1; enemyIndex >= 0; enemyIndex--) {
         if (_distance(shots[shotIndex], enemies[enemyIndex]) < 0.075) {
+          final damage = shots[shotIndex].damage;
           shots.removeAt(shotIndex);
-          enemies.removeAt(enemyIndex);
-          kills++;
-          score += 100 * round;
+          final enemy = enemies[enemyIndex];
+          final remainingHealth = (enemy.health - damage.ceil()).clamp(0, 99);
+          if (remainingHealth == 0) {
+            enemies.removeAt(enemyIndex);
+            kills++;
+            score += 100 * round;
+          } else {
+            enemies[enemyIndex] = SkystrikePoint(
+              enemy.x,
+              enemy.y,
+              kind: enemy.kind,
+              health: remainingHealth,
+            );
+          }
           break;
         }
       }
@@ -194,6 +357,28 @@ class SkystrikeGameState {
         if (health == 0) isGameOver = true;
       }
     }
+
+    for (var i = enemyShots.length - 1; i >= 0; i--) {
+      final shot = enemyShots[i];
+      final moved = SkystrikePoint(
+        shot.x + shot.vx * dt,
+        shot.y + shot.vy * dt,
+        vx: shot.vx,
+        vy: shot.vy,
+      );
+      if (moved.x < -0.06 ||
+          moved.x > 1.06 ||
+          moved.y < 0.12 ||
+          moved.y > 0.92) {
+        enemyShots.removeAt(i);
+      } else if (_distance(moved, player) < 0.055) {
+        enemyShots.removeAt(i);
+        health = (health - 12).clamp(0, 100);
+        if (health == 0) isGameOver = true;
+      } else {
+        enemyShots[i] = moved;
+      }
+    }
   }
 
   void clearRound() {
@@ -201,6 +386,7 @@ class SkystrikeGameState {
     hasStarted = true;
     shots.clear();
     enemies.clear();
+    enemyShots.clear();
     final reward = 20 + round * 10;
     currency += reward;
   }
@@ -212,6 +398,9 @@ class SkystrikeGameState {
     isRoundCleared = false;
     hasStarted = true;
     isPaused = false;
+    movementX = 0;
+    movementY = 0;
+    isFiring = false;
   }
 
   double _distance(SkystrikePoint a, SkystrikePoint b) {
@@ -234,6 +423,7 @@ class _SkystrikePageState extends State<SkystrikePage>
   late final Ticker ticker;
   Duration? previousTick;
   final FocusNode focusNode = FocusNode();
+  final Set<LogicalKeyboardKey> pressedKeys = {};
   Set<String> unlocked = {'kite'};
   int bestScore = 0;
 
@@ -297,27 +487,44 @@ class _SkystrikePageState extends State<SkystrikePage>
   }
 
   void _handleKey(KeyEvent event) {
-    if (event is! KeyDownEvent) return;
-    if (!game.hasStarted && event.logicalKey == LogicalKeyboardKey.enter) {
-      setState(game.start);
-      return;
+    if (event is KeyDownEvent) {
+      if (!game.hasStarted && event.logicalKey == LogicalKeyboardKey.enter) {
+        setState(game.start);
+        return;
+      }
+      pressedKeys.add(event.logicalKey);
+      if (event.logicalKey == LogicalKeyboardKey.keyC ||
+          event.logicalKey == LogicalKeyboardKey.space) {
+        setState(() => game.isFiring = true);
+      }
+    } else if (event is KeyUpEvent) {
+      pressedKeys.remove(event.logicalKey);
+      if (event.logicalKey == LogicalKeyboardKey.keyC ||
+          event.logicalKey == LogicalKeyboardKey.space) {
+        setState(() => game.isFiring = false);
+      }
     }
-    if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
-        event.logicalKey == LogicalKeyboardKey.keyA) {
-      setState(() => game.move(-0.055, 0));
-    } else if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
-        event.logicalKey == LogicalKeyboardKey.keyD) {
-      setState(() => game.move(0.055, 0));
-    } else if (event.logicalKey == LogicalKeyboardKey.arrowUp ||
-        event.logicalKey == LogicalKeyboardKey.keyW) {
-      setState(() => game.move(0, -0.055));
-    } else if (event.logicalKey == LogicalKeyboardKey.arrowDown ||
-        event.logicalKey == LogicalKeyboardKey.keyS) {
-      setState(() => game.move(0, 0.055));
-    } else if (event.logicalKey == LogicalKeyboardKey.keyC ||
-        event.logicalKey == LogicalKeyboardKey.space) {
-      setState(game.fire);
-    }
+    setState(() {
+      final x =
+          (pressedKeys.contains(LogicalKeyboardKey.arrowLeft) ||
+                  pressedKeys.contains(LogicalKeyboardKey.keyA)
+              ? -1.0
+              : 0.0) +
+          (pressedKeys.contains(LogicalKeyboardKey.arrowRight) ||
+                  pressedKeys.contains(LogicalKeyboardKey.keyD)
+              ? 1.0
+              : 0.0);
+      final y =
+          (pressedKeys.contains(LogicalKeyboardKey.arrowUp) ||
+                  pressedKeys.contains(LogicalKeyboardKey.keyW)
+              ? -1.0
+              : 0.0) +
+          (pressedKeys.contains(LogicalKeyboardKey.arrowDown) ||
+                  pressedKeys.contains(LogicalKeyboardKey.keyS)
+              ? 1.0
+              : 0.0);
+      game.setMovement(x, y);
+    });
   }
 
   @override
@@ -426,7 +633,10 @@ class _SkystrikePageState extends State<SkystrikePage>
             Positioned(
               top: 12,
               right: 12,
-              child: _hud('${game.health} HP', '${game.currency} credits'),
+              child: _hud(
+                '${game.health} HP',
+                '${game.currency} credits\n${game.weapon.name} • ${game.shotCooldown <= 0 ? 'ready' : '${game.shotCooldown.toStringAsFixed(1)}s'}',
+              ),
             ),
             if (!game.hasStarted) Center(child: _startScreen()),
             if (game.isPaused)
@@ -457,27 +667,29 @@ class _SkystrikePageState extends State<SkystrikePage>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _touchButton(
-                        Icons.arrow_left_rounded,
-                        () => game.move(-0.06, 0),
-                      ),
-                      _touchButton(
-                        Icons.arrow_upward_rounded,
-                        () => game.move(0, -0.06),
-                      ),
-                      _touchButton(
-                        Icons.arrow_downward_rounded,
-                        () => game.move(0, 0.06),
-                      ),
-                      _touchButton(
-                        Icons.arrow_right_rounded,
-                        () => game.move(0.06, 0),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton.icon(
-                        onPressed: game.fire,
-                        icon: const Icon(Icons.my_location),
-                        label: const Text('Fire'),
+                      _touchStick(),
+                      const SizedBox(width: 12),
+                      GestureDetector(
+                        onTapDown: (_) => setState(() => game.isFiring = true),
+                        onTapUp: (_) => setState(() => game.isFiring = false),
+                        onTapCancel: () =>
+                            setState(() => game.isFiring = false),
+                        child: Container(
+                          width: 76,
+                          height: 76,
+                          decoration: const BoxDecoration(
+                            color: Color(0xCC356B64),
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text(
+                            'FIRE',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -520,7 +732,7 @@ class _SkystrikePageState extends State<SkystrikePage>
           const SizedBox(height: 14),
           const _SkystrikeInstructionRow('Move', 'Arrows or W A S D'),
           const _SkystrikeInstructionRow('Fire', 'C or Space'),
-          const _SkystrikeInstructionRow('Touch', 'Arrow and Fire buttons'),
+          const _SkystrikeInstructionRow('Touch', 'Hold the stick and Fire'),
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
@@ -557,15 +769,34 @@ class _SkystrikePageState extends State<SkystrikePage>
     );
   }
 
-  Widget _touchButton(IconData icon, VoidCallback action) {
-    return IconButton.filled(
-      onPressed: () => setState(action),
-      icon: Icon(icon),
-      style: IconButton.styleFrom(
-        backgroundColor: const Color(0xFF356B64),
-        foregroundColor: Colors.white,
+  Widget _touchStick() {
+    return GestureDetector(
+      onPanDown: (details) => _updateTouchStick(details.localPosition),
+      onPanUpdate: (details) => _updateTouchStick(details.localPosition),
+      onPanEnd: (_) => setState(() => game.setMovement(0, 0)),
+      onPanCancel: () => setState(() => game.setMovement(0, 0)),
+      child: Container(
+        width: 96,
+        height: 96,
+        decoration: BoxDecoration(
+          color: const Color(0xCC10212B).withValues(alpha: 0.82),
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFF6D9F96), width: 2),
+        ),
+        alignment: Alignment.center,
+        child: const Icon(
+          Icons.control_camera_rounded,
+          color: Colors.white,
+          size: 34,
+        ),
       ),
     );
+  }
+
+  void _updateTouchStick(Offset position) {
+    final dx = (position.dx - 48) / 48;
+    final dy = (position.dy - 48) / 48;
+    setState(() => game.setMovement(dx, dy));
   }
 
   Widget _overlay(String title, String action, VoidCallback onAction) {
@@ -601,7 +832,7 @@ class _SkystrikePageState extends State<SkystrikePage>
               SizedBox(height: 12),
               Text('Keyboard: Arrows/WASD to move, C or Space to fire'),
               SizedBox(height: 8),
-              Text('Touch: Use directional and Fire buttons'),
+              Text('Touch: Hold the flight stick to steer and hold Fire'),
             ],
           ),
         ),
@@ -669,6 +900,26 @@ class _SkystrikePageState extends State<SkystrikePage>
                           setState(() => game.theme = theme);
                           _saveProgress();
                         }),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Weapon',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    children: SkystrikeWeapon.values.map((weapon) {
+                      final label = weapon == SkystrikeWeapon.pulse
+                          ? 'Pulse'
+                          : 'Spread';
+                      return ChoiceChip(
+                        label: Text(label),
+                        selected: game.weapon == weapon,
+                        onSelected: (_) => setSheetState(
+                          () => setState(() => game.weapon = weapon),
+                        ),
                       );
                     }).toList(),
                   ),
@@ -891,6 +1142,14 @@ class SkystrikePainter extends CustomPainter {
           ..color = themeColors[2]
           ..strokeWidth = 3
           ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    for (final shot in game.enemyShots) {
+      canvas.drawCircle(
+        Offset(shot.x * size.width, shot.y * size.height),
+        5,
+        Paint()..color = const Color(0xFFE39A6A),
       );
     }
   }

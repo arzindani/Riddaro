@@ -126,4 +126,66 @@ void main() {
 
     expect(game.shots.single.x, greaterThan(initialX));
   });
+
+  test('held movement accelerates continuously and eases to neutral', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.setMovement(1, 0);
+
+    for (var i = 0; i < 30; i++) {
+      game.step(1 / 30);
+    }
+
+    final movingX = game.player.x;
+    expect(movingX, greaterThan(0.22));
+
+    game.setMovement(0, 0);
+    for (var i = 0; i < 30; i++) {
+      game.step(1 / 30);
+    }
+
+    expect(game.velocityX.abs(), lessThan(0.05));
+  });
+
+  test('diagonal input is normalized to the same arena speed', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.setMovement(1, 1);
+
+    expect(game.movementX, closeTo(sqrt(0.5), 0.001));
+    expect(game.movementY, closeTo(sqrt(0.5), 0.001));
+  });
+
+  test('spread weapon creates three distinct projectiles', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.weapon = SkystrikeWeapon.spread;
+
+    game.fire();
+
+    expect(game.shots, hasLength(3));
+    expect(game.shots.map((shot) => shot.vy).toSet(), hasLength(3));
+  });
+
+  test('striker and gunner enemies have distinct behavior', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.player = const SkystrikePoint(0.22, 0.80);
+    game.enemies.add(
+      const SkystrikePoint(0.90, 0.30, kind: SkystrikeEnemyKind.striker),
+    );
+    game.enemies.add(
+      const SkystrikePoint(
+        0.90,
+        0.30,
+        kind: SkystrikeEnemyKind.gunner,
+        health: 2,
+      ),
+    );
+
+    game.step(0.1);
+
+    expect(
+      game.enemies.any(
+        (enemy) => enemy.kind == SkystrikeEnemyKind.striker && enemy.y > 0.30,
+      ),
+      isTrue,
+    );
+  });
 }
