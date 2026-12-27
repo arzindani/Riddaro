@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import '../../design/riddaro_components.dart';
+import '../../design/riddaro_theme.dart';
+import '../../asset_registry.dart';
 
 class AchievementsPage extends StatefulWidget {
   const AchievementsPage({super.key});
@@ -49,12 +52,21 @@ class _AchievementsPageState extends State<AchievementsPage> {
     required String subtitle,
     required bool earned,
     required String progress,
+    required String asset,
   }) {
-    return Card(
+    return RiddaroCard(
+      padding: EdgeInsets.zero,
       child: ListTile(
-        leading: Icon(
-          earned ? Icons.emoji_events : Icons.emoji_events_outlined,
-          color: earned ? const Color(0xFFB87924) : null,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: RiddaroSpacing.lg,
+          vertical: RiddaroSpacing.md,
+        ),
+        leading: Image.asset(
+          asset,
+          width: 52,
+          height: 52,
+          color: earned ? null : const Color(0xFF8F9695),
+          colorBlendMode: earned ? null : BlendMode.saturation,
         ),
         title: Text(title),
         subtitle: Text(subtitle),
@@ -74,28 +86,36 @@ class _AchievementsPageState extends State<AchievementsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Achievements'),
-        backgroundColor: const Color(0xFFF7F2E8),
+        backgroundColor: RiddaroColors.paper,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(RiddaroSpacing.lg),
         children: [
+          const RiddaroPageHeader(
+            title: 'Your milestones',
+            subtitle: 'Progress is saved automatically on this device.',
+          ),
+          const SizedBox(height: RiddaroSpacing.lg),
           _achievement(
             title: 'First run',
             subtitle: 'Complete one Snake run',
             earned: snakeRuns >= 1,
             progress: '${snakeRuns.clamp(0, 1)} / 1',
+            asset: AppAssets.achievementFirstRun,
           ),
           _achievement(
             title: 'Snake sprinter',
             subtitle: 'Score 25 or more in Snake',
             earned: snakeBest >= 25,
             progress: '$snakeBest / 25',
+            asset: AppAssets.achievementStreak,
           ),
           _achievement(
             title: 'Puzzle solver',
             subtitle: 'Complete one Gridset puzzle',
             earned: gridsetCompleted >= 1,
             progress: '${gridsetCompleted.clamp(0, 1)} / 1',
+            asset: AppAssets.achievementGridset,
           ),
         ],
       ),

@@ -3,6 +3,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../guest_session.dart';
+import '../../design/riddaro_components.dart';
+import '../../design/riddaro_theme.dart';
 import 'sign_up_page.dart';
 
 class SignInPage extends StatefulWidget {
@@ -107,7 +109,7 @@ class _SignInPageState extends State<SignInPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sign in'),
-        backgroundColor: const Color(0xFFF7F2E8),
+        backgroundColor: RiddaroColors.paper,
       ),
       body: Center(
         child: ConstrainedBox(
@@ -117,17 +119,21 @@ class _SignInPageState extends State<SignInPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Save your progress',
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF17202A),
+                RiddaroCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Save your progress',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: RiddaroSpacing.sm),
+                      const Text(
+                        'Sign in to keep your account, preferences, and rankings across devices.',
+                        style: TextStyle(height: 1.45),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Sign in to keep your account, preferences, and rankings across devices.',
                 ),
                 const SizedBox(height: 20),
                 if (!providersLoaded)

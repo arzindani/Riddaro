@@ -37,3 +37,15 @@ geometry. The corresponding 128px PNG exports are
 `assets/games/archive-128.png` and `assets/games/rankings-128.png`.
 The PNGs were rendered locally from the hand-authored SVG masters with a
 deterministic Pillow export and contain transparent backgrounds.
+
+## Generated onboarding and empty-state assets
+
+The PNG assets under `assets/onboarding/`, `assets/empty-states/`, and
+`assets/achievements/` are generated draft assets created for Riddaro visual
+direction. The generation workflow used original prompts with no third-party
+logos or text. Before production release:
+
+- Review provider commercial-use terms.
+- Replace or remove watermarks if present.
+- Verify each generated asset at 1x and 2x presentation sizes.
+- Keep source prompts and seeds in the asset pipeline record.

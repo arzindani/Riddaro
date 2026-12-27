@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../guest_session.dart';
 import '../../legal.dart';
+import '../../design/riddaro_components.dart';
+import '../../design/riddaro_theme.dart';
 import '../settings/settings_page.dart';
 import '../achievements/achievements_page.dart';
 import '../support/help_page.dart';
@@ -282,7 +284,7 @@ class _ProfilePageState extends State<ProfilePage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile'),
-        backgroundColor: const Color(0xFFF7F2E8),
+        backgroundColor: RiddaroColors.paper,
       ),
       body: Center(
         child: ConstrainedBox(
@@ -290,52 +292,54 @@ class _ProfilePageState extends State<ProfilePage> {
           child: ListView(
             padding: EdgeInsets.all(compact ? 20 : 32),
             children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 36,
-                    backgroundImage: user?.photoURL == null
-                        ? null
-                        : NetworkImage(user!.photoURL!),
-                    backgroundColor: const Color(0xFF6D9F96),
-                    foregroundColor: const Color(0xFF17202A),
-                    child: user?.photoURL == null
-                        ? Text(
-                            (user?.displayName?.isNotEmpty == true
-                                    ? user!.displayName![0]
-                                    : 'R')
-                                .toUpperCase(),
+              RiddaroCard(
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 36,
+                      backgroundImage: user?.photoURL == null
+                          ? null
+                          : NetworkImage(user!.photoURL!),
+                      backgroundColor: RiddaroColors.tealLight,
+                      foregroundColor: RiddaroColors.tealDark,
+                      child: user?.photoURL == null
+                          ? Text(
+                              (user?.displayName?.isNotEmpty == true
+                                      ? user!.displayName![0]
+                                      : 'R')
+                                  .toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user?.displayName?.isNotEmpty == true
+                                ? user!.displayName!
+                                : 'Riddaro player',
                             style: const TextStyle(
-                              fontSize: 24,
+                              fontSize: 22,
                               fontWeight: FontWeight.w800,
                             ),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.displayName?.isNotEmpty == true
-                              ? user!.displayName!
-                              : 'Riddaro player',
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
                           ),
-                        ),
-                        Text(user?.email ?? 'Signed in'),
-                      ],
+                          Text(user?.email ?? 'Signed in'),
+                        ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Edit display name',
-                    onPressed: user == null ? null : () => _editName(user),
-                    icon: const Icon(Icons.edit_outlined),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: 'Edit display name',
+                      onPressed: user == null ? null : () => _editName(user),
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
               const Text(
