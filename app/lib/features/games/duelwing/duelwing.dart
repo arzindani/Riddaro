@@ -12,9 +12,9 @@ import '../widgets/game_status_overlay.dart';
 
 enum SkystrikeTheme { dawn, dusk, arctic }
 
-enum SkystrikePartType { nose, hull, wings }
+enum SkystrikePartType { nose, hull, wings, tail }
 
-enum SkystrikePilot { comet, ranger, ember }
+enum SkystrikePilot { nova, lyra, atlas }
 
 class SkystrikePart {
   const SkystrikePart({
@@ -64,6 +64,195 @@ const skystrikeParts = [
     health: 25,
     damage: 0,
   ),
+  SkystrikePart(
+    id: 'vector-hull',
+    name: 'Vector Hull',
+    type: SkystrikePartType.hull,
+    cost: 80,
+    speed: 0,
+    health: 30,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'razor-wing',
+    name: 'Razor Wings',
+    type: SkystrikePartType.wings,
+    cost: 70,
+    speed: 0.14,
+    health: 0,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'comet-tail',
+    name: 'Comet Tail',
+    type: SkystrikePartType.tail,
+    cost: 55,
+    speed: 0.04,
+    health: 5,
+    damage: 0.04,
+  ),
+  SkystrikePart(
+    id: 'pulse-nose',
+    name: 'Pulse Nose',
+    type: SkystrikePartType.nose,
+    cost: 75,
+    speed: 0,
+    health: 0,
+    damage: 0.14,
+  ),
+  SkystrikePart(
+    id: 'vector-hull-2',
+    name: 'Aegis Hull',
+    type: SkystrikePartType.hull,
+    cost: 100,
+    speed: -0.02,
+    health: 35,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'vector-hull-3',
+    name: 'Apex Hull',
+    type: SkystrikePartType.hull,
+    cost: 180,
+    speed: 0.02,
+    health: 40,
+    damage: 0.02,
+  ),
+  SkystrikePart(
+    id: 'vector-hull-4',
+    name: 'Drift Hull',
+    type: SkystrikePartType.hull,
+    cost: 240,
+    speed: 0.12,
+    health: 20,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'vector-hull-5',
+    name: 'Sentinel Hull',
+    type: SkystrikePartType.hull,
+    cost: 320,
+    speed: 0,
+    health: 50,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'razor-wing-2',
+    name: 'Vector Wings',
+    type: SkystrikePartType.wings,
+    cost: 90,
+    speed: 0.18,
+    health: 0,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'razor-wing-3',
+    name: 'Comet Wings',
+    type: SkystrikePartType.wings,
+    cost: 150,
+    speed: 0.22,
+    health: 0,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'razor-wing-4',
+    name: 'Shield Wings',
+    type: SkystrikePartType.wings,
+    cost: 210,
+    speed: 0.12,
+    health: 12,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'razor-wing-5',
+    name: 'Pulse Wings',
+    type: SkystrikePartType.wings,
+    cost: 280,
+    speed: 0.16,
+    health: 4,
+    damage: 0.08,
+  ),
+  SkystrikePart(
+    id: 'comet-tail-2',
+    name: 'Vector Tail',
+    type: SkystrikePartType.tail,
+    cost: 85,
+    speed: 0.06,
+    health: 8,
+    damage: 0.04,
+  ),
+  SkystrikePart(
+    id: 'comet-tail-3',
+    name: 'Aegis Tail',
+    type: SkystrikePartType.tail,
+    cost: 145,
+    speed: 0.02,
+    health: 18,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'comet-tail-4',
+    name: 'Pulse Tail',
+    type: SkystrikePartType.tail,
+    cost: 200,
+    speed: 0.08,
+    health: 4,
+    damage: 0.10,
+  ),
+  SkystrikePart(
+    id: 'comet-tail-5',
+    name: 'Razor Tail',
+    type: SkystrikePartType.tail,
+    cost: 260,
+    speed: 0.14,
+    health: 0,
+    damage: 0.08,
+  ),
+  SkystrikePart(
+    id: 'comet-tail-6',
+    name: 'Titan Tail',
+    type: SkystrikePartType.tail,
+    cost: 340,
+    speed: 0,
+    health: 24,
+    damage: 0,
+  ),
+  SkystrikePart(
+    id: 'pulse-nose-2',
+    name: 'Vector Nose',
+    type: SkystrikePartType.nose,
+    cost: 95,
+    speed: 0,
+    health: 0,
+    damage: 0.16,
+  ),
+  SkystrikePart(
+    id: 'pulse-nose-3',
+    name: 'Seeker Nose',
+    type: SkystrikePartType.nose,
+    cost: 155,
+    speed: 0,
+    health: 0,
+    damage: 0.18,
+  ),
+  SkystrikePart(
+    id: 'pulse-nose-4',
+    name: 'Blast Nose',
+    type: SkystrikePartType.nose,
+    cost: 215,
+    speed: 0,
+    health: 0,
+    damage: 0.22,
+  ),
+  SkystrikePart(
+    id: 'pulse-nose-5',
+    name: 'Razor Nose',
+    type: SkystrikePartType.nose,
+    cost: 275,
+    speed: 0.02,
+    health: 0,
+    damage: 0.20,
+  ),
 ];
 
 class SkystrikePoint {
@@ -100,10 +289,11 @@ class SkystrikeGameState {
 
   final Random _random;
   SkystrikeTheme theme = SkystrikeTheme.dawn;
-  SkystrikePilot pilot = SkystrikePilot.comet;
+  SkystrikePilot pilot = SkystrikePilot.nova;
   String noseId = 'kite';
   String wingId = 'kite';
   String hullId = 'kite';
+  String tailId = 'kite';
 
   SkystrikePoint player = const SkystrikePoint(0.22, 0.55);
   final List<SkystrikeShot> shots = [];
@@ -414,7 +604,13 @@ class _SkystrikePageState extends State<SkystrikePage>
   late final Ticker ticker;
   Duration? previousTick;
   final FocusNode focusNode = FocusNode();
-  Set<String> unlocked = {'kite'};
+  Set<String> unlocked = {
+    'kite',
+    'bastion',
+    'falcon',
+    'comet-tail',
+    'pulse-nose',
+  };
   int bestScore = 0;
 
   @override
@@ -431,40 +627,21 @@ class _SkystrikePageState extends State<SkystrikePage>
     if (!mounted) return;
     setState(() {
       bestScore = preferences.getInt('skystrike_best_score') ?? 0;
-      unlocked = (preferences.getStringList('skystrike_unlocked') ?? ['kite'])
-          .toSet();
+      unlocked =
+          (preferences.getStringList('skystrike_unlocked') ??
+                  ['kite', 'bastion', 'falcon', 'comet-tail', 'pulse-nose'])
+              .toSet();
       game.currency = preferences.getInt('skystrike_currency') ?? 0;
-      economy = RiddaroEconomyState(
-        coins: economyAccount['coins'] as int? ?? 0,
-        gems: economyAccount['gems'] as int? ?? 0,
-        streak: economyAccount['dailyStreak'] as int? ?? 0,
-        lastRewardDate: economyAccount['lastRewardDate'] as String?,
-      );
-      final daily = RiddaroEconomy.claimDaily(
-        economy,
-        DateTime.now(),
-        Random.secure(),
-      );
-      game.coins = economy.coins;
-      game.gems = economy.gems;
-      if (daily.claimed) {
-        GuestSession.instance.saveEconomy(
-          coins: economy.coins,
-          gems: economy.gems,
-          dailyStreak: economy.streak,
-          lastRewardDate: economy.lastRewardDate,
-        );
-      }
       final weaponName = preferences.getString('skystrike_weapon');
       game.weapon = SkystrikeWeapon.values.firstWhere(
         (weapon) => weapon.name == weaponName,
         orElse: () => SkystrikeWeapon.pulse,
       );
       final pilotName =
-          preferences.getString('skystrike_pilot') ?? SkystrikePilot.comet.name;
+          preferences.getString('skystrike_pilot') ?? SkystrikePilot.nova.name;
       game.pilot = SkystrikePilot.values.firstWhere(
         (pilot) => pilot.name == pilotName,
-        orElse: () => SkystrikePilot.comet,
+        orElse: () => SkystrikePilot.nova,
       );
       final themeName =
           preferences.getString('skystrike_theme') ?? SkystrikeTheme.dawn.name;
@@ -840,9 +1017,9 @@ class _SkystrikePageState extends State<SkystrikePage>
 
   String _playerAsset() {
     return switch (game.pilot) {
-      SkystrikePilot.comet => AppAssets.duelwingBlue,
-      SkystrikePilot.ranger => AppAssets.duelwingGreen,
-      SkystrikePilot.ember => AppAssets.duelwingYellow,
+      SkystrikePilot.nova => AppAssets.duelwingBlue,
+      SkystrikePilot.lyra => AppAssets.duelwingGreen,
+      SkystrikePilot.atlas => AppAssets.duelwingYellow,
     };
   }
 
@@ -923,9 +1100,9 @@ class _SkystrikePageState extends State<SkystrikePage>
                     spacing: 8,
                     children: SkystrikePilot.values.map((pilot) {
                       final label = switch (pilot) {
-                        SkystrikePilot.comet => 'Comet',
-                        SkystrikePilot.ranger => 'Ranger',
-                        SkystrikePilot.ember => 'Ember',
+                        SkystrikePilot.nova => 'Nova',
+                        SkystrikePilot.lyra => 'Lyra',
+                        SkystrikePilot.atlas => 'Atlas',
                       };
                       return ChoiceChip(
                         label: Text(label),
@@ -986,6 +1163,9 @@ class _SkystrikePageState extends State<SkystrikePage>
                                   }
                                   if (part.type == SkystrikePartType.hull) {
                                     game.hullId = part.id;
+                                  }
+                                  if (part.type == SkystrikePartType.tail) {
+                                    game.tailId = part.id;
                                   }
                                 });
                                 _saveProgress();

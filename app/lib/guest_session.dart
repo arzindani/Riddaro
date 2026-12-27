@@ -112,47 +112,22 @@ class GuestSession {
           if (economy is Map) {
             final cloudCoins = economy['coins'];
             final cloudGems = economy['gems'];
-            final cloudStreak = economy['dailyStreak'];
-            final cloudRewardDate = economy['lastRewardDate'];
             if (cloudCoins is int) {
-              values['coins'] = max(cloudCoins, values['coins'] as int);
+              values['coins'] = cloudCoins > (values['coins'] as int)
+                  ? cloudCoins
+                  : values['coins'];
             }
             if (cloudGems is int) {
-              values['gems'] = max(cloudGems, values['gems'] as int);
-            }
-            if (cloudStreak is int) {
-              values['dailyStreak'] = max(
-                cloudStreak,
-                values['dailyStreak'] as int,
-              );
-            }
-            if (cloudRewardDate is String) {
-              final localDate = values['lastRewardDate'] as String?;
-              if (localDate == null ||
-                  DateTime.parse(
-                    '${cloudRewardDate}T00:00:00Z',
-                  ).isAfter(DateTime.parse('${localDate}T00:00:00Z'))) {
-                values['lastRewardDate'] = cloudRewardDate;
-              }
+              values['gems'] = cloudGems > (values['gems'] as int)
+                  ? cloudGems
+                  : values['gems'];
             }
           }
-        } catch (_) {
-          // Keep local values when the cloud profile is temporarily unavailable.
-        }
+        } catch (_) {}
       }
     }
     await preferences.setInt('riddaro_coins', values['coins'] as int);
     await preferences.setInt('riddaro_gems', values['gems'] as int);
-    await preferences.setInt(
-      'riddaro_daily_streak',
-      values['dailyStreak'] as int,
-    );
-    if (values['lastRewardDate'] is String) {
-      await preferences.setString(
-        'riddaro_last_reward_date',
-        values['lastRewardDate'] as String,
-      );
-    }
     return values;
   }
 
