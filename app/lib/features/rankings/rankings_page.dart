@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import '../../design/riddaro_components.dart';
 import '../../design/riddaro_theme.dart';
 import '../../asset_registry.dart';
+import '../../telemetry.dart';
 
 class RankingsPage extends StatefulWidget {
   const RankingsPage({super.key});
@@ -26,6 +27,7 @@ class _RankingsPageState extends State<RankingsPage> {
   }
 
   Future<void> _load() async {
+    await AppTelemetry.rankingViewed('snake', difficulty);
     if (Firebase.apps.isEmpty) {
       if (mounted) setState(() => loading = false);
       return;

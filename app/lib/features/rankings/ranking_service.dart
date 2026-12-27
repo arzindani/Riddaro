@@ -1,5 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
+import '../../telemetry.dart';
+
 class RankingService {
   const RankingService._();
 
@@ -22,5 +24,6 @@ class RankingService {
     await FirebaseFunctions.instance
         .httpsCallable('submitScore')
         .call<void>(payload);
+    await AppTelemetry.rankingSubmitted(game, score);
   }
 }

@@ -5,6 +5,7 @@ import '../../design/riddaro_components.dart';
 import '../../design/riddaro_theme.dart';
 import 'achievement_catalog.dart';
 import '../../guest_session.dart';
+import '../../telemetry.dart';
 
 class AchievementsPage extends StatefulWidget {
   const AchievementsPage({super.key});
@@ -77,6 +78,12 @@ class _AchievementsPageState extends State<AchievementsPage> {
       progress = nextProgress;
     });
     await GuestSession.instance.syncAchievements(nextProgress);
+    for (final achievement in AchievementCatalog.definitions) {
+      if (achievement.isEarned(nextProgress) &&
+          !cloudUnlocks.contains(achievement.id)) {
+        await AppTelemetry.achievementUnlocked(achievement.id);
+      }
+    }
     final unlocks = await GuestSession.instance.loadAchievementUnlocks();
     if (!mounted) return;
     setState(() => cloudUnlocks = unlocks);

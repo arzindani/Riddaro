@@ -67,6 +67,7 @@ the Privacy and consent sheet.
 Analytics event names and parameters must not contain email addresses, account
 names, free-text input, tokens, or secrets. Gameplay events use stable game IDs
 and aggregate parameters such as difficulty, mode, score, and elapsed time.
+See `docs/ANALYTICS.md` for the event and parameter allowlist.
 
 ## Google and Apple platform accounts
 

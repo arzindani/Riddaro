@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../guest_session.dart';
 import '../../design/riddaro_components.dart';
 import '../../design/riddaro_theme.dart';
+import '../../telemetry.dart';
 import 'sign_up_page.dart';
 
 class SignInPage extends StatefulWidget {
@@ -45,6 +46,7 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   Future<void> _signIn() async {
+    await AppTelemetry.authStarted('password');
     setState(() {
       loading = true;
       message = null;
@@ -54,8 +56,10 @@ class _SignInPageState extends State<SignInPage> {
         email.text.trim(),
         password.text,
       );
+      await AppTelemetry.authCompleted('password');
       if (mounted) Navigator.of(context).pop();
     } on FirebaseAuthException catch (exception) {
+      await AppTelemetry.authFailed('password');
       if (mounted) {
         setState(() => message = exception.message ?? 'Sign-in failed.');
       }
@@ -85,14 +89,17 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   Future<void> _provider(Future<void> Function() action) async {
+    await AppTelemetry.authStarted('provider');
     setState(() {
       loading = true;
       message = null;
     });
     try {
       await action();
+      await AppTelemetry.authCompleted('provider');
       if (mounted) Navigator.of(context).pop();
     } on FirebaseAuthException catch (exception) {
+      await AppTelemetry.authFailed('provider');
       if (mounted) {
         setState(() => message = exception.message ?? 'Sign-in failed.');
       }

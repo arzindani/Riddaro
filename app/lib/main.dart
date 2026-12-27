@@ -26,6 +26,7 @@ import 'features/onboarding/onboarding_page.dart';
 import 'asset_registry.dart';
 import 'design/riddaro_theme.dart';
 import 'design/riddaro_components.dart';
+import 'telemetry.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +47,8 @@ Future<void> main() async {
         .initialize(clientId: googleClientId.isEmpty ? null : googleClientId)
         .catchError((_) {});
   }
+  await AppTelemetry.applyConsent();
+  AppTelemetry.installErrorHandlers();
   runApp(const RiddaroApp());
 }
 
@@ -431,6 +434,7 @@ class RiddaroHome extends StatelessWidget {
   }
 
   void _openAccountPage(BuildContext context) {
+    AppTelemetry.routeOpened('profile_or_signin');
     final user = Firebase.apps.isEmpty
         ? null
         : FirebaseAuth.instance.currentUser;
@@ -873,10 +877,12 @@ class RiddaroHome extends StatelessWidget {
             selectedIndex: 0,
             onDestinationSelected: (index) {
               if (index == 1) {
+                AppTelemetry.routeOpened('archive');
                 Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(builder: (_) => const ArchivePage()),
                 );
               } else if (index == 2) {
+                AppTelemetry.routeOpened('rankings');
                 Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(builder: (_) => const RankingsPage()),
                 );
@@ -917,6 +923,7 @@ class RiddaroHome extends StatelessWidget {
 
   void _openGame(BuildContext context, ManagedGame game) {
     final id = game.id.toLowerCase();
+    AppTelemetry.gameSelected(id);
     if (id == 'nova-squadron' || game.title.toLowerCase() == 'nova squadron') {
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(builder: (_) => const NovaSquadronPage()),
