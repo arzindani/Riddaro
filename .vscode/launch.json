@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Riddaro App: Chrome (4173)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/app",
+      "args": [
+        "-d",
+        "chrome",
+        "--web-hostname",
+        "127.0.0.1",
+        "--web-port",
+        "4173"
+      ]
+    },
+    {
+      "name": "Riddaro Website: Chrome (4174)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/website",
+      "args": [
+        "-d",
+        "chrome",
+        "--web-hostname",
+        "127.0.0.1",
+        "--web-port",
+        "4174"
+      ]
+    }
+  ]
+}
