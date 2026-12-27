@@ -24,6 +24,8 @@ import 'features/achievements/achievements_page.dart';
 import 'features/support/help_page.dart';
 import 'features/onboarding/onboarding_page.dart';
 import 'asset_registry.dart';
+import 'design/riddaro_theme.dart';
+import 'design/riddaro_components.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -118,21 +120,12 @@ class _RiddaroAppState extends State<RiddaroApp> {
 
   @override
   Widget build(BuildContext context) {
-    const paper = Color(0xFFF7F2E8);
-
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(disableAnimations: _reducedMotion),
       child: MaterialApp(
         title: 'Riddaro',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          scaffoldBackgroundColor: paper,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF356B64),
-            surface: paper,
-          ),
-        ),
+        theme: RiddaroTheme.light,
         home: !_onboardingLoaded
             ? const Scaffold(body: Center(child: CircularProgressIndicator()))
             : _onboardingComplete
@@ -761,16 +754,10 @@ class RiddaroHome extends StatelessWidget {
                     compact ? 20 : 48,
                     22,
                   ),
-                  sliver: const SliverToBoxAdapter(
-                    child: Text(
-                      'A little challenge\nevery day.',
-                      style: TextStyle(
-                        color: Color(0xFF17202A),
-                        fontSize: 40,
-                        height: 1.08,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1.5,
-                      ),
+                  sliver: SliverToBoxAdapter(
+                    child: RiddaroPageHeader(
+                      title: 'A little challenge\nevery day.',
+                      subtitle: 'Pick a quick challenge and make today count.',
                     ),
                   ),
                 ),
@@ -779,40 +766,93 @@ class RiddaroHome extends StatelessWidget {
                   sliver: SliverGrid(
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final game = games[index];
-                      return Material(
-                        color: _gameColor(index),
-                        borderRadius: BorderRadius.circular(24),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => _openGame(context, game),
-                          child: Padding(
-                            padding: const EdgeInsets.all(22),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(
-                                  width: 44,
-                                  height: 44,
-                                  child: Image.asset(_gameGlyphAsset(game.id)),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  game.title,
-                                  style: const TextStyle(
-                                    color: Color(0xFF17202A),
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  game.description,
-                                  style: const TextStyle(
-                                    color: Color(0xFF17202A),
-                                  ),
-                                ),
-                              ],
+                      final reduceMotion = MediaQuery.disableAnimationsOf(
+                        context,
+                      );
+                      return TweenAnimationBuilder<double>(
+                        tween: Tween(begin: reduceMotion ? 1 : 0, end: 1),
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : RiddaroMotion.duration +
+                                  Duration(milliseconds: index * 70),
+                        curve: RiddaroMotion.curve,
+                        builder: (context, value, child) {
+                          return Opacity(
+                            opacity: value,
+                            child: Transform.translate(
+                              offset: Offset(
+                                0,
+                                reduceMotion ? 0 : 16 * (1 - value),
+                              ),
+                              child: child,
                             ),
+                          );
+                        },
+                        child: RiddaroCard(
+                          onTap: () => _openGame(context, game),
+                          color: _gameColor(index),
+                          padding: const EdgeInsets.all(22),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  SizedBox(
+                                    width: 44,
+                                    height: 44,
+                                    child: Image.asset(
+                                      _gameGlyphAsset(game.id),
+                                      errorBuilder:
+                                          (context, error, stackTrace) =>
+                                              const Icon(
+                                                Icons.extension_rounded,
+                                                size: 32,
+                                              ),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: RiddaroColors.surface.withValues(
+                                        alpha: 0.82,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        RiddaroRadii.pill,
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Play',
+                                      style: TextStyle(
+                                        color: RiddaroColors.ink,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const Spacer(),
+                              Text(
+                                game.title,
+                                style: const TextStyle(
+                                  color: RiddaroColors.ink,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                game.description,
+                                style: const TextStyle(
+                                  color: RiddaroColors.ink,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       );
@@ -863,7 +903,11 @@ class RiddaroHome extends StatelessWidget {
   }
 
   static Color _gameColor(int index) {
-    const colors = [Color(0xFF6D9F96), Color(0xFFD18A70), Color(0xFFD2B36B)];
+    const colors = [
+      RiddaroColors.tealLight,
+      RiddaroColors.coral,
+      RiddaroColors.gold,
+    ];
     return colors[index % colors.length];
   }
 

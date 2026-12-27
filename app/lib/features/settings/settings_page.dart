@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../guest_session.dart';
+import '../../design/riddaro_components.dart';
+import '../../design/riddaro_theme.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -63,36 +65,48 @@ class _SettingsPageState extends State<SettingsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
-        backgroundColor: const Color(0xFFF7F2E8),
+        backgroundColor: RiddaroColors.paper,
       ),
       body: ListView(
+        padding: const EdgeInsets.all(RiddaroSpacing.lg),
         children: [
-          SwitchListTile(
-            title: const Text('Haptic feedback'),
-            subtitle: const Text('Vibrate for supported actions'),
-            value: haptics,
-            onChanged: (value) {
-              setState(() => haptics = value);
-              _save('haptics', value);
-            },
+          RiddaroCard(
+            padding: EdgeInsets.zero,
+            child: SwitchListTile(
+              title: const Text('Haptic feedback'),
+              subtitle: const Text('Vibrate for supported actions'),
+              value: haptics,
+              onChanged: (value) {
+                setState(() => haptics = value);
+                _save('haptics', value);
+              },
+            ),
           ),
-          SwitchListTile(
-            title: const Text('Sound effects'),
-            subtitle: const Text('Play game and interface sounds'),
-            value: sound,
-            onChanged: (value) {
-              setState(() => sound = value);
-              _save('sound', value);
-            },
+          const SizedBox(height: RiddaroSpacing.sm),
+          RiddaroCard(
+            padding: EdgeInsets.zero,
+            child: SwitchListTile(
+              title: const Text('Sound effects'),
+              subtitle: const Text('Play game and interface sounds'),
+              value: sound,
+              onChanged: (value) {
+                setState(() => sound = value);
+                _save('sound', value);
+              },
+            ),
           ),
-          SwitchListTile(
-            title: const Text('Reduce motion'),
-            subtitle: const Text('Minimize animations and movement'),
-            value: reducedMotion,
-            onChanged: (value) {
-              setState(() => reducedMotion = value);
-              _save('reduced_motion', value);
-            },
+          const SizedBox(height: RiddaroSpacing.sm),
+          RiddaroCard(
+            padding: EdgeInsets.zero,
+            child: SwitchListTile(
+              title: const Text('Reduce motion'),
+              subtitle: const Text('Minimize animations and movement'),
+              value: reducedMotion,
+              onChanged: (value) {
+                setState(() => reducedMotion = value);
+                _save('reduced_motion', value);
+              },
+            ),
           ),
         ],
       ),
