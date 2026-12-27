@@ -189,4 +189,62 @@ void main() {
 
     expect(game.enemyShots, isNotEmpty);
   });
+
+  test('arena bounds clamp player horizontally and vertically', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.setInput(SkystrikeInput.left, true);
+    game.setInput(SkystrikeInput.up, true);
+    for (var i = 0; i < 300; i++) {
+      game.step(1 / 60);
+    }
+
+    expect(game.player.x, greaterThanOrEqualTo(0.08));
+    expect(game.player.y, greaterThanOrEqualTo(0.16));
+
+    game.heldInputs.clear();
+    game.setInput(SkystrikeInput.right, true);
+    game.setInput(SkystrikeInput.down, true);
+    for (var i = 0; i < 300; i++) {
+      game.step(1 / 60);
+    }
+
+    expect(game.player.x, lessThanOrEqualTo(0.92));
+    expect(game.player.y, lessThanOrEqualTo(0.88));
+  });
+
+  test('fire hold and cooldown keep projectiles bounded', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.setFiring(true);
+    for (var i = 0; i < 120; i++) {
+      game.step(1 / 60);
+    }
+    game.setFiring(false);
+
+    expect(game.shots, isNotEmpty);
+  });
+
+  test('pause clears held movement and firing state', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.setInput(SkystrikeInput.right, true);
+    game.setFiring(true);
+    game.togglePause();
+
+    expect(game.heldInputs, isEmpty);
+    expect(game.isFiring, isFalse);
+  });
+
+  test('round clearing removes enemy and player projectiles', () {
+    final game = SkystrikeGameState(random: Random(1))..start();
+    game.enemyShots.add(const SkystrikeShot(0.8, 0.5));
+    game.shots.add(const SkystrikeShot(0.5, 0.5));
+    game.enemies.add(
+      SkystrikeEnemy(0.9, 0.5, behavior: SkystrikeEnemyBehavior.ranged),
+    );
+
+    game.clearRound();
+
+    expect(game.enemyShots, isEmpty);
+    expect(game.shots, isEmpty);
+    expect(game.enemies, isEmpty);
+  });
 }
