@@ -162,64 +162,104 @@ class _GridsetPicturePainter extends CustomPainter {
       oldDelegate.puzzle != puzzle || oldDelegate.variant != variant;
 }
 
-int _seedFor(String value) {
-  var hash = 2166136261;
-  for (final byte in utf8.encode(value)) {
-    hash ^= byte;
-    hash = (hash * 16777619) & 0xffffffff;
-  }
-  return hash;
-}
-
-class _SeededRandom {
-  _SeededRandom(this.seed);
-
-  int seed;
-
-  int nextInt(int max) {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-    return seed % max;
-  }
-
-  double nextDouble() => nextInt(1000000) / 1000000;
-}
-
 void _applyRecognizablePicture(
   int size,
   List<int> solution,
   GridsetVariant variant,
 ) {
-  if (size == 5) {
-    const pattern = ['01110', '11111', '11111', '01110', '00100'];
-    for (var row = 0; row < size; row++) {
-      for (var column = 0; column < size; column++) {
-        if (pattern[row][column] == '1') {
-          solution[row * size + column] = variant == GridsetVariant.colored
-              ? (row < 2 ? 1 : 2)
-              : 1;
-        }
-      }
-    }
-  } else if (size == 7) {
-    const pattern = [
-      '0011100',
-      '0111110',
-      '1111111',
-      '1101011',
-      '1111111',
-      '1101011',
-      '1111111',
-    ];
-    for (var row = 0; row < size; row++) {
-      for (var column = 0; column < size; column++) {
-        if (pattern[row][column] == '1') {
-          solution[row * size + column] = variant == GridsetVariant.colored
-              ? (row < 3 ? 1 : 3)
-              : 1;
-        }
-      }
+  solution.fillRange(0, solution.length, 0);
+  final pattern = gridsetRecognizablePatterns[size];
+  if (pattern == null || !gridsetPatternIsUsable(size, pattern)) return;
+
+  for (var row = 0; row < size; row++) {
+    for (var column = 0; column < size; column++) {
+      if (pattern[row][column] != '1') continue;
+      solution[row * size + column] = variant == GridsetVariant.colored
+          ? 1 + (row * 3 ~/ size).clamp(0, 2)
+          : 1;
     }
   }
+}
+
+const gridsetRecognizablePatterns = <int, List<String>>{
+  5: ['00100', '01110', '11111', '11011', '11111'],
+  7: [
+    '0011100',
+    '0111110',
+    '1111111',
+    '1101011',
+    '1111111',
+    '1101011',
+    '1111111',
+  ],
+  10: [
+    '0001110000',
+    '0011111000',
+    '0111111100',
+    '1111111110',
+    '1111111111',
+    '1101110111',
+    '1101110111',
+    '1111111111',
+    '0111111100',
+    '0011111000',
+  ],
+  15: [
+    '000001110000000',
+    '000011111000000',
+    '000111111100000',
+    '001111111110000',
+    '011111111111000',
+    '111111111111100',
+    '111111111111110',
+    '111101111011110',
+    '111101111011110',
+    '111111111111110',
+    '111100000011110',
+    '111100000011110',
+    '111100000011110',
+    '111111111111110',
+    '011111111111100',
+  ],
+};
+
+bool gridsetPatternIsUsable(int size, List<String> pattern) {
+  if (pattern.length != size) return false;
+  var filled = 0;
+  var occupiedRows = 0;
+  var occupiedColumns = 0;
+
+  for (var row = 0; row < size; row++) {
+    if (pattern[row].length != size) return false;
+    var rowFilled = 0;
+    for (var column = 0; column < size; column++) {
+      if (pattern[row][column] != '0' && pattern[row][column] != '1') {
+        return false;
+      }
+      if (pattern[row][column] == '1') {
+        rowFilled++;
+        filled++;
+      }
+    }
+    if (rowFilled > 0) occupiedRows++;
+  }
+
+  for (var column = 0; column < size; column++) {
+    var columnFilled = false;
+    for (var row = 0; row < size; row++) {
+      if (pattern[row][column] == '1') {
+        columnFilled = true;
+        break;
+      }
+    }
+    if (columnFilled) occupiedColumns++;
+  }
+
+  final density = filled / (size * size);
+  return density >= 0.20 &&
+      density <= 0.85 &&
+      occupiedRows >= (size * 3 ~/ 5) &&
+      occupiedColumns >= (size * 3 ~/ 5);
 }
 
 List<List<GridsetClue>> _makeClues(
@@ -372,82 +412,27 @@ GridsetPuzzle generateGridsetPuzzle({
   required GridsetVariant variant,
 }) {
   final size = difficulty.size;
-  final dateKey =
-      '${date.toUtc().year}-${date.toUtc().month.toString().padLeft(2, '0')}-${date.toUtc().day.toString().padLeft(2, '0')}';
-  GridsetPuzzle? fallback;
+  final solution = List<int>.filled(size * size, 0);
+  _applyRecognizablePicture(size, solution, variant);
 
-  for (var attempt = 0; attempt < 8; attempt++) {
-    final random = _SeededRandom(
-      _seedFor(
-        'gridset|$dateKey|${difficulty.name}|${variant.name}|revision-$attempt',
-      ),
-    );
-    final solution = List<int>.filled(size * size, 0);
-    final density = switch (difficulty) {
-      GridsetDifficulty.easy => 0.42,
-      GridsetDifficulty.medium => 0.46,
-      GridsetDifficulty.hard => 0.50,
-      GridsetDifficulty.expert => 0.53,
-    };
-
-    for (var y = 0; y < size; y++) {
-      for (var x = 0; x < size; x++) {
-        if (solution[y * size + x] != 0) continue;
-        final mirrorY = size - 1 - y;
-        final mirrorX = size - 1 - x;
-        final centerBias =
-            1 -
-            ((x - (size - 1) / 2).abs() + (y - (size - 1) / 2).abs()) /
-                (size * 1.25);
-        final filled =
-            random.nextDouble() < (density + centerBias.clamp(-0.12, 0.12));
-        final value = filled
-            ? (variant == GridsetVariant.colored ? 1 + random.nextInt(4) : 1)
-            : 0;
-        solution[y * size + x] = value;
-        if (random.nextInt(100) < 65) {
-          solution[mirrorY * size + mirrorX] = value;
-        }
-        if (random.nextInt(100) < 30) {
-          solution[y * size + mirrorX] = value;
-        }
-      }
-    }
-
-    _applyRecognizablePicture(size, solution, variant);
-
-    final center = size ~/ 2;
-    if (solution[center * size + center] == 0) {
-      solution[center * size + center] = 1;
-    }
-
-    final rowClues = _makeClues(
-      size,
-      solution,
-      true,
-      variant == GridsetVariant.colored,
-    );
-    final columnClues = _makeClues(
-      size,
-      solution,
-      false,
-      variant == GridsetVariant.colored,
-    );
-    final puzzle = GridsetPuzzle(
-      size: size,
-      solution: solution,
-      rowClues: rowClues,
-      columnClues: columnClues,
-    );
-    fallback ??= puzzle;
-    if (variant == GridsetVariant.blackAndWhite &&
-        gridsetPuzzleHasUniqueShape(puzzle)) {
-      return puzzle;
-    }
-    if (variant == GridsetVariant.colored) return puzzle;
-  }
-
-  return fallback!;
+  final rowClues = _makeClues(
+    size,
+    solution,
+    true,
+    variant == GridsetVariant.colored,
+  );
+  final columnClues = _makeClues(
+    size,
+    solution,
+    false,
+    variant == GridsetVariant.colored,
+  );
+  return GridsetPuzzle(
+    size: size,
+    solution: solution,
+    rowClues: rowClues,
+    columnClues: columnClues,
+  );
 }
 
 class GridsetGamePage extends StatefulWidget {
