@@ -1,5 +1,10 @@
 const admin = require("firebase-admin");
 const { onRequest, onCall, HttpsError } = require("firebase-functions/v2/https");
+const {
+  deriveAchievements,
+  normalizeAchievementProgress,
+  normalizeScoreSubmission,
+} = require("./launchData");
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -123,4 +128,95 @@ exports.purchaseStatus = onCall({ cors: true }, async (request) => {
     provider: null,
     offers: Object.entries(gemOffers).map(([id, gems]) => ({ id, gems })),
   };
+});
+
+exports.submitScore = onCall({ cors: true }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in before submitting a score.");
+  }
+  let submission;
+  try {
+    submission = normalizeScoreSubmission(request.data);
+  } catch (_) {
+    throw new HttpsError("invalid-argument", "Invalid score submission.");
+  }
+
+  const uid = request.auth.uid;
+  const displayName =
+    typeof request.auth.token?.name === "string" &&
+    request.auth.token.name.trim()
+      ? request.auth.token.name.trim().slice(0, 40)
+      : `Player ${uid.slice(0, 6)}`;
+  const entryRef = db
+    .collection("leaderboards")
+    .doc(submission.game)
+    .collection(submission.difficulty)
+    .doc("scores")
+    .collection("entries")
+    .doc(uid);
+
+  await db.runTransaction(async (transaction) => {
+    const existing = await transaction.get(entryRef);
+    const existingScore =
+      Number.isSafeInteger(existing.data()?.score) &&
+      existing.data().score > 0
+        ? existing.data().score
+        : 0;
+    transaction.set(entryRef, {
+      uid,
+      displayName,
+      score: Math.max(existingScore, submission.score),
+      game: submission.game,
+      difficulty: submission.difficulty,
+      dailyKey: submission.dailyKey,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+
+  return { success: true };
+});
+
+exports.syncAchievementProgress = onCall({ cors: true }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in before syncing achievements.");
+  }
+  let progress;
+  try {
+    progress = normalizeAchievementProgress(request.data);
+  } catch (_) {
+    throw new HttpsError("invalid-argument", "Invalid achievement progress.");
+  }
+
+  const uid = request.auth.uid;
+  const progressRef = db
+    .collection("users")
+    .doc(uid)
+    .collection("achievements")
+    .doc("progress");
+  const unlocksRef = db
+    .collection("users")
+    .doc(uid)
+    .collection("achievements")
+    .doc("unlocks");
+  const unlocked = deriveAchievements(progress);
+
+  await db.runTransaction(async (transaction) => {
+    const existingUnlocks = await transaction.get(unlocksRef);
+    const existing = existingUnlocks.data()?.unlocked || {};
+    const merged = { ...existing };
+    for (const [id, earned] of Object.entries(unlocked)) {
+      if (earned) {
+        merged[id] = existing[id]?.unlockedAt
+          ? existing[id]
+          : { unlockedAt: admin.firestore.FieldValue.serverTimestamp() };
+      }
+    }
+    transaction.set(progressRef, {
+      ...progress,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+    transaction.set(unlocksRef, { unlocked: merged }, { merge: true });
+  });
+
+  return { success: true, unlocked };
 });

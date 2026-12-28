@@ -141,7 +141,15 @@ class _RankingsPageState extends State<RankingsPage> {
                               foregroundColor: RiddaroColors.tealDark,
                               child: Text('${index + 1}'),
                             ),
-                            title: Text('Score ${entry['score'] ?? 0}'),
+                            title: Text(
+                              entry['displayName']?.toString() ?? 'Player',
+                            ),
+                            trailing: Text(
+                              'Score ${entry['score'] ?? 0}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
                         ),
                       );

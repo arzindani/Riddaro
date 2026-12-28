@@ -21,6 +21,7 @@ import 'package:riddaro_app/features/settings/settings_page.dart';
 import 'package:riddaro_app/features/onboarding/onboarding_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:riddaro_app/economy.dart';
+import 'package:riddaro_app/features/achievements/achievement_service.dart';
 
 import 'dart:math';
 
@@ -28,6 +29,19 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+  });
+
+  test('achievement catalog derives stable cross-game unlocks', () {
+    const progress = AchievementProgress(
+      snakeRuns: 1,
+      snakeBest: 25,
+      gridsetCompleted: 1,
+    );
+
+    expect(progress.earned('first_run'), isTrue);
+    expect(progress.earned('snake_sprinter'), isTrue);
+    expect(progress.earned('puzzle_solver'), isTrue);
+    expect(progress.earned('cross_game_explorer'), isTrue);
   });
 
   test('app-wide daily economy claims once per UTC day', () {

@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../../design/riddaro_components.dart';
 import '../../design/riddaro_theme.dart';
 import '../../asset_registry.dart';
+import 'achievement_service.dart';
 
 class AchievementsPage extends StatefulWidget {
   const AchievementsPage({super.key});
@@ -36,14 +37,23 @@ class _AchievementsPageState extends State<AchievementsPage> {
       } catch (_) {}
     }
     if (!mounted) return;
-    setState(() {
-      snakeRuns = preferences.getInt('snake_runs_played') ?? 0;
-      snakeBest =
+    var progress = AchievementProgress(
+      snakeRuns: preferences.getInt('snake_runs_played') ?? 0,
+      snakeBest:
           preferences.getInt('snake_best_score_hard') ??
           preferences.getInt('snake_best_score_medium') ??
           preferences.getInt('snake_best_score_easy') ??
-          0;
-      gridsetCompleted = completed;
+          0,
+      gridsetCompleted: completed,
+    );
+    await progress.persist();
+    final cloudProgress = await AchievementProgress.loadCloudProgress();
+    if (cloudProgress != null) progress = cloudProgress;
+    if (!mounted) return;
+    setState(() {
+      snakeRuns = progress.snakeRuns;
+      snakeBest = progress.snakeBest;
+      gridsetCompleted = progress.gridsetCompleted;
     });
   }
 
@@ -93,7 +103,8 @@ class _AchievementsPageState extends State<AchievementsPage> {
         children: [
           const RiddaroPageHeader(
             title: 'Your milestones',
-            subtitle: 'Progress is saved automatically on this device.',
+            subtitle:
+                'Progress is saved to your account with a local fallback.',
           ),
           const SizedBox(height: RiddaroSpacing.lg),
           _achievement(
@@ -116,6 +127,14 @@ class _AchievementsPageState extends State<AchievementsPage> {
             earned: gridsetCompleted >= 1,
             progress: '${gridsetCompleted.clamp(0, 1)} / 1',
             asset: AppAssets.achievementGridset,
+          ),
+          _achievement(
+            title: 'Cross-game explorer',
+            subtitle: 'Play Snake and complete a Gridset puzzle',
+            earned: snakeRuns > 0 && gridsetCompleted > 0,
+            progress:
+                '${((snakeRuns > 0 ? 1 : 0) + (gridsetCompleted > 0 ? 1 : 0)).clamp(0, 2)} / 2',
+            asset: AppAssets.achievementArcade,
           ),
         ],
       ),
