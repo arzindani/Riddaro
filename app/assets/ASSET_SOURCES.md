@@ -42,6 +42,11 @@ geometry. AI-generated concept sheets were used only for reference; the
 released masters are hand-authored SVG files and contain no third-party
 artwork or provider watermarks.
 
+The six supported game glyphs each have a distinct hand-authored SVG master
+and locally exported 128px PNG. Fright Flight's glyph follows its in-game
+player-plane silhouette; unknown game IDs use the Riddaro brand mark rather
+than reusing a game's icon.
+
 ## Archive and rankings icons
 
 The original `archive.svg` and `rankings.svg` masters are hand-authored Riddaro
