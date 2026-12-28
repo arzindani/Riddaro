@@ -30,7 +30,7 @@ class AppAssets {
       case 'gridset':
         return 'assets/games/gridset-128.png';
       default:
-        return 'assets/games/gridset-128.png';
+        return brandIcon;
     }
   }
 

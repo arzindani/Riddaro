@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:riddaro_app/asset_registry.dart';
 import 'package:riddaro_app/features/games/nova-squadron/nova_squadron.dart';
 import 'package:riddaro_app/features/games/duelwing/duelwing.dart';
 import 'package:riddaro_app/features/games/fright_flight_clone.dart';
@@ -30,6 +31,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+  });
+
+  test('supported game glyphs are distinct with a neutral fallback', () {
+    const gameIds = [
+      'snake',
+      'skybound',
+      'nova-squadron',
+      'gridset',
+      'duelwing',
+      'fright-flight-clone',
+    ];
+
+    final glyphs = gameIds.map(AppAssets.gameGlyph).toSet();
+    expect(glyphs, hasLength(gameIds.length));
+    expect(AppAssets.gameGlyph('unknown-game'), AppAssets.brandIcon);
   });
 
   test('achievement catalog derives stable cross-game unlocks', () {
@@ -72,6 +88,7 @@ void main() {
       'assets/games/fright-flight-clone-128.png',
       'assets/games/skybound-128.png',
       'assets/games/snake-128.png',
+      'assets/brand/riddaro-app-icon-1024.png',
       'assets/games/archive-128.png',
       'assets/games/rankings-128.png',
       'assets/onboarding/onboarding-hero.png',
