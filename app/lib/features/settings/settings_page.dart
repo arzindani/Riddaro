@@ -15,7 +15,11 @@ class SettingsPage extends StatefulWidget {
 class SettingsPreferences {
   static final reducedMotionNotifier = ValueNotifier<bool>(false);
   static final themeModeNotifier = ValueNotifier<ThemeMode>(ThemeMode.system);
+  static final accentNotifier = ValueNotifier<RiddaroAccent>(
+    RiddaroAccent.teal,
+  );
   static const themeModePreferenceKey = 'preference_theme_mode';
+  static const accentPreferenceKey = 'preference_accent';
 
   static ThemeMode themeModeFromName(String? name) {
     switch (name) {
@@ -33,6 +37,23 @@ class SettingsPreferences {
     ThemeMode.dark => 'dark',
     ThemeMode.system => 'system',
   };
+
+  static RiddaroAccent accentFromName(String? name) {
+    switch (name) {
+      case 'coral':
+        return RiddaroAccent.coral;
+      case 'cobalt':
+        return RiddaroAccent.cobalt;
+      default:
+        return RiddaroAccent.teal;
+    }
+  }
+
+  static String accentName(RiddaroAccent accent) => switch (accent) {
+    RiddaroAccent.teal => 'teal',
+    RiddaroAccent.coral => 'coral',
+    RiddaroAccent.cobalt => 'cobalt',
+  };
 }
 
 class _SettingsPageState extends State<SettingsPage> {
@@ -40,6 +61,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool sound = false;
   bool reducedMotion = false;
   ThemeMode themeMode = ThemeMode.system;
+  RiddaroAccent accent = RiddaroAccent.teal;
 
   @override
   void initState() {
@@ -67,9 +89,24 @@ class _SettingsPageState extends State<SettingsPage> {
       themeMode = SettingsPreferences.themeModeFromName(
         preferences.getString(SettingsPreferences.themeModePreferenceKey),
       );
+      accent = SettingsPreferences.accentFromName(
+        preferences.getString(SettingsPreferences.accentPreferenceKey),
+      );
     });
     SettingsPreferences.reducedMotionNotifier.value = reducedMotion;
     SettingsPreferences.themeModeNotifier.value = themeMode;
+    SettingsPreferences.accentNotifier.value = accent;
+  }
+
+  Future<void> _saveAccent(RiddaroAccent value) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      SettingsPreferences.accentPreferenceKey,
+      SettingsPreferences.accentName(value),
+    );
+    if (!mounted) return;
+    setState(() => accent = value);
+    SettingsPreferences.accentNotifier.value = value;
   }
 
   Future<void> _saveThemeMode(ThemeMode value) async {
@@ -147,6 +184,33 @@ class _SettingsPageState extends State<SettingsPage> {
                   onSelectionChanged: (selection) {
                     _saveThemeMode(selection.first);
                   },
+                ),
+                const SizedBox(height: RiddaroSpacing.lg),
+                Text('Accent', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: RiddaroSpacing.sm),
+                Wrap(
+                  spacing: RiddaroSpacing.sm,
+                  runSpacing: RiddaroSpacing.sm,
+                  children: [
+                    for (final option in RiddaroAccent.values)
+                      ChoiceChip(
+                        label: Text(switch (option) {
+                          RiddaroAccent.teal => 'Teal',
+                          RiddaroAccent.coral => 'Coral',
+                          RiddaroAccent.cobalt => 'Cobalt',
+                        }),
+                        avatar: CircleAvatar(
+                          radius: 8,
+                          backgroundColor: switch (option) {
+                            RiddaroAccent.teal => RiddaroColors.teal,
+                            RiddaroAccent.coral => RiddaroColors.coral,
+                            RiddaroAccent.cobalt => RiddaroColors.cobalt,
+                          },
+                        ),
+                        selected: accent == option,
+                        onSelected: (_) => _saveAccent(option),
+                      ),
+                  ],
                 ),
               ],
             ),

@@ -119,6 +119,22 @@ class _SignInPageState extends State<SignInPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Center(
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: RiddaroPalette.of(context).primary,
+                      borderRadius: BorderRadius.circular(RiddaroRadii.large),
+                    ),
+                    child: const Icon(
+                      Icons.extension_rounded,
+                      size: 34,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: RiddaroSpacing.lg),
                 RiddaroCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

@@ -5,15 +5,19 @@ class RiddaroColors {
   static const muted = Color(0xFF60706E);
   static const paper = Color(0xFFF7F2E8);
   static const surface = Color(0xFFFFFCF5);
-  static const teal = Color(0xFF356B64);
-  static const tealDark = Color(0xFF1F4C47);
-  static const tealLight = Color(0xFFDCEBE7);
-  static const gold = Color(0xFFD2B36B);
-  static const coral = Color(0xFFD18A70);
+  static const teal = Color(0xFF087F7A);
+  static const tealDark = Color(0xFF075B57);
+  static const tealLight = Color(0xFFCFEFED);
+  static const gold = Color(0xFFF2C94C);
+  static const coral = Color(0xFFE45745);
   static const blue = Color(0xFF7698A8);
+  static const cobalt = Color(0xFF5B5BD6);
+  static const violet = Color(0xFF7C3AED);
   static const border = Color(0x1A17202A);
   static const shadow = Color(0x1717202A);
 }
+
+enum RiddaroAccent { teal, coral, cobalt }
 
 class RiddaroPalette extends ThemeExtension<RiddaroPalette> {
   const RiddaroPalette({
@@ -68,6 +72,56 @@ class RiddaroPalette extends ThemeExtension<RiddaroPalette> {
     border: Color(0x26F3F1EA),
     shadow: Color(0x66000000),
   );
+
+  static RiddaroPalette lightFor(RiddaroAccent accent) {
+    final primary = switch (accent) {
+      RiddaroAccent.teal => RiddaroColors.teal,
+      RiddaroAccent.coral => RiddaroColors.coral,
+      RiddaroAccent.cobalt => RiddaroColors.cobalt,
+    };
+    final container = switch (accent) {
+      RiddaroAccent.teal => RiddaroColors.tealLight,
+      RiddaroAccent.coral => const Color(0xFFFFDDD5),
+      RiddaroAccent.cobalt => const Color(0xFFE1E1FF),
+    };
+    return RiddaroPalette(
+      background: RiddaroColors.paper,
+      surface: RiddaroColors.surface,
+      surfaceRaised: const Color(0xFFFFFFFF),
+      text: RiddaroColors.ink,
+      muted: RiddaroColors.muted,
+      primary: primary,
+      primaryForeground: Colors.white,
+      primaryContainer: container,
+      border: RiddaroColors.border,
+      shadow: RiddaroColors.shadow,
+    );
+  }
+
+  static RiddaroPalette darkFor(RiddaroAccent accent) {
+    final primary = switch (accent) {
+      RiddaroAccent.teal => const Color(0xFF6EE7D8),
+      RiddaroAccent.coral => const Color(0xFFFF9B86),
+      RiddaroAccent.cobalt => const Color(0xFFA5A5FF),
+    };
+    final container = switch (accent) {
+      RiddaroAccent.teal => const Color(0xFF263F3B),
+      RiddaroAccent.coral => const Color(0xFF56312B),
+      RiddaroAccent.cobalt => const Color(0xFF34345F),
+    };
+    return RiddaroPalette(
+      background: const Color(0xFF101715),
+      surface: const Color(0xFF17201E),
+      surfaceRaised: const Color(0xFF202B28),
+      text: const Color(0xFFF3F1EA),
+      muted: const Color(0xFFB7C1BE),
+      primary: primary,
+      primaryForeground: const Color(0xFF10201C),
+      primaryContainer: container,
+      border: const Color(0x26F3F1EA),
+      shadow: const Color(0x66000000),
+    );
+  }
 
   @override
   RiddaroPalette copyWith({
@@ -448,6 +502,118 @@ class RiddaroTheme {
         thickness: 1,
       ),
       extensions: const <ThemeExtension<dynamic>>[RiddaroPalette.dark],
+    );
+  }
+
+  static ThemeData lightFor(RiddaroAccent accent) {
+    final palette = RiddaroPalette.lightFor(accent);
+    final base = light;
+    final colorScheme = base.colorScheme.copyWith(
+      primary: palette.primary,
+      onPrimary: palette.primaryForeground,
+      primaryContainer: palette.primaryContainer,
+      secondary: RiddaroColors.coral,
+      tertiary: RiddaroColors.gold,
+    );
+    return base.copyWith(
+      colorScheme: colorScheme,
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: palette.surface,
+        indicatorColor: palette.primaryContainer,
+        elevation: 0,
+        height: 72,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            color: states.contains(WidgetState.selected)
+                ? palette.primary
+                : palette.muted,
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w800
+                : FontWeight.w600,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(44, 48),
+          backgroundColor: palette.primary,
+          foregroundColor: palette.primaryForeground,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(RiddaroRadii.medium),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size(44, 48),
+          backgroundColor: palette.primary,
+          foregroundColor: palette.primaryForeground,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(RiddaroRadii.medium),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      extensions: <ThemeExtension<dynamic>>[palette],
+    );
+  }
+
+  static ThemeData darkFor(RiddaroAccent accent) {
+    final palette = RiddaroPalette.darkFor(accent);
+    final base = dark;
+    final colorScheme = base.colorScheme.copyWith(
+      primary: palette.primary,
+      onPrimary: palette.primaryForeground,
+      primaryContainer: palette.primaryContainer,
+      secondary: RiddaroColors.gold,
+      tertiary: RiddaroColors.coral,
+    );
+    return base.copyWith(
+      colorScheme: colorScheme,
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: palette.surface,
+        indicatorColor: palette.primaryContainer,
+        elevation: 0,
+        height: 72,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            color: states.contains(WidgetState.selected)
+                ? palette.primary
+                : palette.muted,
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w800
+                : FontWeight.w600,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(44, 48),
+          backgroundColor: palette.primary,
+          foregroundColor: palette.primaryForeground,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(RiddaroRadii.medium),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size(44, 48),
+          backgroundColor: palette.primary,
+          foregroundColor: palette.primaryForeground,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(RiddaroRadii.medium),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      extensions: <ThemeExtension<dynamic>>[palette],
     );
   }
 }

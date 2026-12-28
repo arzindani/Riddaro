@@ -205,7 +205,9 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SignInPage()));
     await tester.pump();
 
-    await tester.tap(find.text('Create an account'));
+    final createAccount = find.text('Create an account');
+    await tester.ensureVisible(createAccount);
+    await tester.tap(createAccount);
     await tester.pumpAndSettle();
 
     expect(find.byType(SignUpPage), findsOneWidget);
@@ -342,6 +344,29 @@ void main() {
     expect(
       RiddaroPalette.light.background,
       isNot(RiddaroPalette.dark.background),
+    );
+  });
+
+  testWidgets('startup screen and accent preference remain usable', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(home: RiddaroStartupScreen()));
+    await tester.pump();
+
+    expect(find.text('RIDDARO'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      SettingsPreferences.accentPreferenceKey,
+      'cobalt',
+    );
+    expect(
+      SettingsPreferences.accentFromName(
+        preferences.getString(SettingsPreferences.accentPreferenceKey),
+      ),
+      RiddaroAccent.cobalt,
     );
   });
 
