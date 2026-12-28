@@ -92,8 +92,8 @@ class RiddaroStartupScreen extends StatelessWidget {
             children: [
               Image.asset(
                 AppAssets.brandIcon,
-                width: 112,
-                height: 112,
+                width: 144,
+                height: 144,
                 semanticLabel: 'Riddaro',
               ),
               const SizedBox(height: RiddaroSpacing.md),

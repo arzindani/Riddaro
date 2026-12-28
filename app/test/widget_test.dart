@@ -77,6 +77,7 @@ void main() {
       'assets/games/snake-128.png',
       'assets/games/archive-128.png',
       'assets/games/rankings-128.png',
+      'assets/brand/riddaro-app-icon-1024.png',
       'assets/empty-states/archive-empty.png',
       'assets/empty-states/rankings-empty.png',
       'assets/achievements/first-run.png',
@@ -207,13 +208,15 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SignInPage()));
     await tester.pump();
 
-    final createAccount = find.text('Create an account');
-    await tester.ensureVisible(createAccount);
-    await tester.tap(createAccount);
+    final signUp = find.text('Sign up');
+    await tester.ensureVisible(signUp);
+    await tester.tap(signUp);
     await tester.pumpAndSettle();
 
     expect(find.byType(SignUpPage), findsOneWidget);
-    expect(find.text('Join Riddaro'), findsOneWidget);
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Create account'), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(3));
   });
 
   testWidgets('sign-in keeps an email option when providers are empty', (
@@ -225,6 +228,7 @@ void main() {
 
     expect(find.byType(TextField), findsNWidgets(2));
     expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+    expect(find.text('Sign up'), findsOneWidget);
     expect(find.textContaining('unavailable while offline'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
@@ -234,6 +238,31 @@ void main() {
       find.text('Account sign-in is unavailable while offline.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('sign-up page remains usable at compact and wide sizes', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'cached_enabled_sign_in_providers': ['password'],
+    });
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final size in [const Size(360, 800), const Size(1440, 900)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(const MaterialApp(home: SignUpPage()));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Create your account'), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Create account'),
+        findsOneWidget,
+      );
+      expect(find.byType(TextField), findsNWidgets(3));
+    }
   });
 
   testWidgets('sign-in layout works at compact and wide sizes', (tester) async {

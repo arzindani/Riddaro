@@ -1,7 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../asset_registry.dart';
 import '../../guest_session.dart';
+import '../../design/riddaro_theme.dart';
 import 'sign_in_page.dart';
 
 class SignUpPage extends StatefulWidget {
@@ -30,7 +33,9 @@ class _SignUpPageState extends State<SignUpPage> {
     final providers = await GuestSession.instance.loadEnabledSignInProviders();
     if (!mounted) return;
     setState(() {
-      passwordEnabled = providers.contains('password');
+      passwordEnabled =
+          providers.contains('password') ||
+          (providers.isEmpty && Firebase.apps.isNotEmpty);
       providersLoaded = true;
     });
   }
@@ -97,7 +102,7 @@ class _SignUpPageState extends State<SignUpPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Create account'),
-        backgroundColor: const Color(0xFFF7F2E8),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       ),
       body: Center(
         child: ConstrainedBox(
@@ -107,23 +112,42 @@ class _SignUpPageState extends State<SignUpPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Join Riddaro',
-                  style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800),
+                Center(
+                  child: Image.asset(
+                    AppAssets.brandIcon,
+                    width: 96,
+                    height: 96,
+                    semanticLabel: 'Riddaro',
+                  ),
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Create an account to sync progress, rankings, and preferences.',
+                const SizedBox(height: RiddaroSpacing.lg),
+                Text(
+                  'Create your account',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: RiddaroSpacing.sm),
+                Text(
+                  'Join Riddaro to sync progress, rankings, and preferences.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: RiddaroSpacing.xl),
                 if (!providersLoaded)
                   const Center(child: CircularProgressIndicator())
                 else if (!passwordEnabled)
-                  const Text('Email and password account creation is disabled.')
+                  Text(
+                    Firebase.apps.isEmpty
+                        ? 'Account creation is unavailable while offline. Your progress stays on this device.'
+                        : 'Email and password account creation is not enabled.',
+                    textAlign: TextAlign.center,
+                  )
                 else ...[
                   TextField(
                     controller: email,
                     keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
                     decoration: const InputDecoration(
                       labelText: 'Email',
                       border: OutlineInputBorder(),
@@ -133,6 +157,8 @@ class _SignUpPageState extends State<SignUpPage> {
                   TextField(
                     controller: password,
                     obscureText: true,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.newPassword],
                     decoration: const InputDecoration(
                       labelText: 'Password',
                       border: OutlineInputBorder(),
@@ -142,6 +168,7 @@ class _SignUpPageState extends State<SignUpPage> {
                   TextField(
                     controller: confirmPassword,
                     obscureText: true,
+                    autofillHints: const [AutofillHints.newPassword],
                     decoration: const InputDecoration(
                       labelText: 'Confirm password',
                       border: OutlineInputBorder(),
@@ -163,7 +190,9 @@ class _SignUpPageState extends State<SignUpPage> {
                     const SizedBox(height: 12),
                     Text(
                       message!,
-                      style: const TextStyle(color: Color(0xFF9A4D43)),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                     if (FirebaseAuth.instance.currentUser?.emailVerified ==
                         false)
@@ -172,14 +201,18 @@ class _SignUpPageState extends State<SignUpPage> {
                         child: const Text('Resend verification email'),
                       ),
                   ],
-                  const SizedBox(height: 12),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pushReplacement(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SignInPage(),
+                ],
+                if (providersLoaded) ...[
+                  const SizedBox(height: RiddaroSpacing.md),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SignInPage(),
+                        ),
                       ),
+                      child: const Text('Already have an account? Sign in'),
                     ),
-                    child: const Text('Already have an account? Sign in'),
                   ),
                 ],
               ],

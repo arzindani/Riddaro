@@ -123,12 +123,20 @@ class _SignInPageState extends State<SignInPage> {
                 Center(
                   child: Image.asset(
                     AppAssets.brandIcon,
-                    width: 72,
-                    height: 72,
+                    width: 96,
+                    height: 96,
                     semanticLabel: 'Riddaro',
                   ),
                 ),
                 const SizedBox(height: RiddaroSpacing.lg),
+                Text(
+                  'Riddaro',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: RiddaroSpacing.md),
                 Text(
                   'Welcome back',
                   textAlign: TextAlign.center,
@@ -280,14 +288,24 @@ class _SignInPageState extends State<SignInPage> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  if (providers.contains('password'))
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pushReplacement(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const SignUpPage(),
-                        ),
+                  if (showEmailForm)
+                    Center(
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Text('New to Riddaro?'),
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const SignUpPage(),
+                                  ),
+                                ),
+                            child: const Text('Sign up'),
+                          ),
+                        ],
                       ),
-                      child: const Text('Create an account'),
                     ),
                 ],
                 if (providersLoaded && providers.isEmpty) ...[
