@@ -156,9 +156,7 @@ class _RiddaroAppState extends State<RiddaroApp> {
     _loadStartup();
     _loadEconomy();
     if (Firebase.apps.isNotEmpty) {
-      _authSubscription = FirebaseAuth.instance.authStateChanges().listen(
-        _updateAuthState,
-      );
+      _authSubscription = FirebaseAuth.instance.userChanges().listen(_updateAuthState);
     }
   }
 
@@ -213,8 +211,7 @@ class _RiddaroAppState extends State<RiddaroApp> {
     await SharedPreferences.getInstance();
     final signedIn = Firebase.apps.isEmpty
         ? true
-        : FirebaseAuth.instance.currentUser != null &&
-              !FirebaseAuth.instance.currentUser!.isAnonymous;
+        : _isSignedIn(FirebaseAuth.instance.currentUser);
     if (!mounted) return;
     setState(() {
       _signedIn = signedIn;
@@ -229,7 +226,15 @@ class _RiddaroAppState extends State<RiddaroApp> {
 
   void _updateAuthState(User? user) {
     if (!mounted) return;
-    setState(() => _signedIn = user != null && !user.isAnonymous);
+    setState(() => _signedIn = _isSignedIn(user));
+  }
+
+  bool _isSignedIn(User? user) {
+    if (user == null || user.isAnonymous) return false;
+    final usesPassword = user.providerData.any(
+      (provider) => provider.providerId == 'password',
+    );
+    return !usesPassword || user.emailVerified;
   }
 
   void _continueToRiddaro() {

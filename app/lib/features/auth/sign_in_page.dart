@@ -23,6 +23,8 @@ class _SignInPageState extends State<SignInPage> {
   bool providersLoaded = false;
   String? message;
   Set<String> providers = const {};
+  bool verificationRequired = false;
+  bool messageIsError = true;
 
   @override
   void initState() {
@@ -50,6 +52,8 @@ class _SignInPageState extends State<SignInPage> {
     setState(() {
       loading = true;
       message = null;
+      verificationRequired = false;
+      messageIsError = true;
     });
     try {
       await GuestSession.instance.signInWithEmail(
@@ -59,7 +63,36 @@ class _SignInPageState extends State<SignInPage> {
       if (mounted) _completeSignIn();
     } on FirebaseAuthException catch (exception) {
       if (mounted) {
-        setState(() => message = exception.message ?? 'Sign-in failed.');
+        setState(() {
+          verificationRequired = exception.code == 'email-not-verified';
+          message = exception.message ?? 'Sign-in failed.';
+          messageIsError = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _resendVerification() async {
+    setState(() {
+      loading = true;
+      message = null;
+    });
+    try {
+      await GuestSession.instance.sendEmailVerification();
+      if (mounted) {
+        setState(() {
+          message = 'Verification email sent.';
+          messageIsError = false;
+        });
+      }
+    } on FirebaseAuthException catch (exception) {
+      if (mounted) {
+        setState(() {
+          message = exception.message ?? 'Could not resend verification email.';
+          messageIsError = true;
+        });
       }
     } finally {
       if (mounted) setState(() => loading = false);
@@ -295,8 +328,17 @@ class _SignInPageState extends State<SignInPage> {
                     const SizedBox(height: 12),
                     Text(
                       message!,
-                      style: const TextStyle(color: Color(0xFF9A4D43)),
+                      style: TextStyle(
+                        color: messageIsError
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.primary,
+                      ),
                     ),
+                    if (verificationRequired)
+                      TextButton(
+                        onPressed: loading ? null : _resendVerification,
+                        child: const Text('Resend verification email'),
+                      ),
                   ],
                   const SizedBox(height: 12),
                   if (showEmailForm)

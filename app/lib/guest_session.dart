@@ -238,6 +238,7 @@ class GuestSession {
     }
     await _signInWithCredential(
       EmailAuthProvider.credential(email: email.trim(), password: password),
+      requireVerifiedEmail: true,
     );
   }
 
@@ -429,7 +430,10 @@ class GuestSession {
     await syncLocalProgressToAccount();
   }
 
-  Future<void> _signInWithCredential(AuthCredential credential) async {
+  Future<void> _signInWithCredential(
+    AuthCredential credential, {
+    bool requireVerifiedEmail = false,
+  }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null && user.isAnonymous) {
       await FirebaseAuth.instance.signInWithCredential(credential);
@@ -437,6 +441,13 @@ class GuestSession {
       await FirebaseAuth.instance.signInWithCredential(credential);
     } else {
       await FirebaseAuth.instance.signInWithCredential(credential);
+    }
+    final signedInUser = FirebaseAuth.instance.currentUser;
+    if (requireVerifiedEmail && signedInUser?.emailVerified == false) {
+      throw FirebaseAuthException(
+        code: 'email-not-verified',
+        message: 'Verify your email before signing in.',
+      );
     }
     await syncLocalProgressToAccount();
   }
