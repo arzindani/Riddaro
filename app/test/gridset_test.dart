@@ -96,6 +96,31 @@ void main() {
     }
   });
 
+  test('every difficulty uses a validated recognizable pattern', () {
+    for (final difficulty in GridsetDifficulty.values) {
+      final size = difficulty.size;
+      final pattern = gridsetRecognizablePatterns[size];
+      expect(pattern, isNotNull, reason: difficulty.name);
+      expect(
+        gridsetPatternIsUsable(size, pattern!),
+        isTrue,
+        reason: difficulty.name,
+      );
+
+      final puzzle = generateGridsetPuzzle(
+        date: DateTime.utc(2026, 12, 26),
+        difficulty: difficulty,
+        variant: GridsetVariant.blackAndWhite,
+      );
+      expect(puzzle.solution.length, size * size);
+      expect(
+        puzzle.solution.where((value) => value != 0).length,
+        inInclusiveRange(size * 2, size * size),
+        reason: difficulty.name,
+      );
+    }
+  });
+
   testWidgets('picture reveal renders for a solved puzzle', (tester) async {
     final puzzle = generateGridsetPuzzle(
       date: DateTime.utc(2026, 12, 26),
