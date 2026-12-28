@@ -36,8 +36,4 @@ class AppAssets {
 
   static const duelwingBackground = 'assets/duelwing/background.png';
   static const duelwingPuff = 'assets/duelwing/puff-small.png';
-  static const duelwingBlue = 'assets/duelwing/plane-blue.png';
-  static const duelwingGreen = 'assets/duelwing/plane-green.png';
-  static const duelwingRed = 'assets/duelwing/plane-red.png';
-  static const duelwingYellow = 'assets/duelwing/plane-yellow.png';
 }

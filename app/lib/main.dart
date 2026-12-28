@@ -369,6 +369,7 @@ class RiddaroHome extends StatelessWidget {
       (game) =>
           game.id == 'nova-squadron' ||
           game.id == 'duelwing' ||
+          game.id == 'skystrike' ||
           game.id == 'fright-flight-clone',
     )) {
       if (!remoteById.containsKey(fallback.id)) merged.add(fallback);

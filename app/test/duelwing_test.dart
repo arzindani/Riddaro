@@ -11,10 +11,7 @@ void main() {
   test('Duelwing image assets are bundled', () async {
     for (final path in [
       'assets/duelwing/background.png',
-      'assets/duelwing/plane-blue.png',
-      'assets/duelwing/plane-green.png',
-      'assets/duelwing/plane-red.png',
-      'assets/duelwing/plane-yellow.png',
+      'assets/duelwing/puff-small.png',
     ]) {
       final asset = await rootBundle.load(path);
       expect(asset.lengthInBytes, greaterThan(0), reason: path);
@@ -113,6 +110,17 @@ void main() {
     expect(game.theme, SkystrikeTheme.arctic);
     expect(game.wingId, 'falcon');
     expect(game.hullId, 'bastion');
+  });
+
+  test('Duelwing has original pilot and six-part loadout catalogs', () {
+    expect(SkystrikePilot.values, hasLength(3));
+    for (final type in SkystrikePartType.values) {
+      expect(
+        skystrikeParts.where((part) => part.type == type).length,
+        greaterThanOrEqualTo(6),
+        reason: type.name,
+      );
+    }
   });
 
   test('dogfight arena uses horizontal enemy entry', () {
