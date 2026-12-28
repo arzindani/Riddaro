@@ -71,6 +71,9 @@ jobs:
       - name: App web build
         run: flutter build web --release
         working-directory: app
+      - name: App Android debug build
+        run: flutter build apk --debug
+        working-directory: app
       - name: Website dependencies
         run: flutter pub get
         working-directory: website
@@ -111,3 +114,19 @@ jobs:
       - name: Syntax and package checks
         run: npm test
         working-directory: functions
+
+  windows-app:
+    name: Build Windows desktop app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: App dependencies
+        run: flutter pub get
+        working-directory: app
+      - name: App Windows release build
+        run: flutter build windows --release
+        working-directory: app
