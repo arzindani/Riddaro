@@ -11,6 +11,7 @@
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -22,18 +23,52 @@ body {
   position: relative;
   width: min(100vw, 1280px);
   height: min(100vh, 960px);
+  height: min(100dvh, 960px);
   display: grid;
   place-items: center;
 }
 
-canvas {
-  width: min(92vw, 1080px);
-  height: auto;
-  max-height: 100vh;
+.game-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100vw, 1080px, 135vh);
+  width: min(100vw, 1080px, 135dvh);
   aspect-ratio: 540 / 400;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 20px 80px #000a;
+}
+
+canvas {
+  display: block;
+  max-width: 100%;
   image-rendering: auto;
   background: #071423;
-  box-shadow: 0 20px 80px #000a;
+}
+
+#game {
+  width: 100%;
+  height: 100%;
+}
+
+.game-action {
+  position: absolute;
+  top: 88%;
+  left: 50%;
+  z-index: 2;
+  width: min(250px, calc(100% - 24px));
+  min-height: 48px;
+  padding: 0 14px;
+  transform: translate(-50%, -50%);
+  background: #d8f4ff;
+  color: #102f43;
+  cursor: pointer;
+  font-size: clamp(15px, 1.8vw, 20px);
+  touch-action: manipulation;
+}
+
+.game-action[hidden] {
+  display: none;
 }
 
 .touch-controls {
@@ -298,5 +333,34 @@ button {
 @media (pointer: coarse), (max-width: 800px) {
   .touch-controls {
     display: flex;
+  }
+
+  .open-builder {
+    bottom: 140px;
+  }
+}
+
+@media (max-width: 360px) {
+  .touch-controls {
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+  }
+
+  .dpad {
+    grid-template-columns: repeat(3, clamp(40px, 13vw, 52px));
+    grid-template-rows: repeat(2, clamp(40px, 13vw, 52px));
+  }
+
+  .weapons {
+    grid-template-columns: repeat(2, minmax(52px, 1fr));
+    gap: 6px;
+  }
+
+  .weapons button {
+    min-height: 38px;
+    padding-right: 4px;
+    padding-left: 4px;
+    font-size: clamp(12px, 4vw, 15px);
   }
 }
