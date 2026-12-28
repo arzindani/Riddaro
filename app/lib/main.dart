@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_options.dart';
 import 'features/games/nova-squadron/nova_squadron.dart';
 import 'features/games/duelwing/duelwing.dart';
+import 'features/games/fright_flight_clone.dart';
 import 'features/games/skybound/flappy_game.dart';
 import 'features/games/snake/snake_game.dart';
 import 'features/games/gridset/gridset_game.dart';
@@ -306,6 +307,18 @@ class RiddaroHome extends StatelessWidget {
       description: 'Build. Duel. Outfly.',
     ),
     ManagedGame(
+      id: 'fright-flight-clone',
+      title: 'Fright Flight Clone',
+      status: ManagedGameStatus.live,
+      schedule: {},
+      platform: ['android', 'ios', 'web', 'windows', 'macos', 'linux'],
+      minimumAppVersion: '1.0.0',
+      featured: true,
+      rollout: 100,
+      premium: false,
+      description: 'Compare the standalone recreation.',
+    ),
+    ManagedGame(
       id: 'skybound',
       title: 'Skybound',
       status: ManagedGameStatus.live,
@@ -356,7 +369,8 @@ class RiddaroHome extends StatelessWidget {
       (game) =>
           game.id == 'nova-squadron' ||
           game.id == 'duelwing' ||
-          game.id == 'skystrike',
+          game.id == 'skystrike' ||
+          game.id == 'fright-flight-clone',
     )) {
       if (!remoteById.containsKey(fallback.id)) merged.add(fallback);
     }
@@ -1025,6 +1039,11 @@ class RiddaroHome extends StatelessWidget {
         game.title.toLowerCase() == 'skystrike') {
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(builder: (_) => const SkystrikePage()),
+      );
+    } else if (id == 'fright-flight-clone' ||
+        game.title.toLowerCase() == 'fright flight clone') {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const FrightFlightClonePage()),
       );
     } else if (id == 'skybound' || game.title.toLowerCase() == 'skybound') {
       Navigator.of(context).push<void>(
