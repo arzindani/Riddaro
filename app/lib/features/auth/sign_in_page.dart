@@ -2,13 +2,15 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../asset_registry.dart';
 import '../../guest_session.dart';
-import '../../design/riddaro_components.dart';
 import '../../design/riddaro_theme.dart';
 import 'sign_up_page.dart';
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({super.key});
+  const SignInPage({super.key, this.onAuthenticated});
+
+  final VoidCallback? onAuthenticated;
 
   @override
   State<SignInPage> createState() => _SignInPageState();
@@ -21,6 +23,8 @@ class _SignInPageState extends State<SignInPage> {
   bool providersLoaded = false;
   String? message;
   Set<String> providers = const {};
+  bool verificationRequired = false;
+  bool messageIsError = true;
 
   @override
   void initState() {
@@ -48,16 +52,47 @@ class _SignInPageState extends State<SignInPage> {
     setState(() {
       loading = true;
       message = null;
+      verificationRequired = false;
+      messageIsError = true;
     });
     try {
       await GuestSession.instance.signInWithEmail(
         email.text.trim(),
         password.text,
       );
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) _completeSignIn();
     } on FirebaseAuthException catch (exception) {
       if (mounted) {
-        setState(() => message = exception.message ?? 'Sign-in failed.');
+        setState(() {
+          verificationRequired = exception.code == 'email-not-verified';
+          message = exception.message ?? 'Sign-in failed.';
+          messageIsError = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _resendVerification() async {
+    setState(() {
+      loading = true;
+      message = null;
+    });
+    try {
+      await GuestSession.instance.sendEmailVerification();
+      if (mounted) {
+        setState(() {
+          message = 'Verification email sent.';
+          messageIsError = false;
+        });
+      }
+    } on FirebaseAuthException catch (exception) {
+      if (mounted) {
+        setState(() {
+          message = exception.message ?? 'Could not resend verification email.';
+          messageIsError = true;
+        });
       }
     } finally {
       if (mounted) setState(() => loading = false);
@@ -91,7 +126,7 @@ class _SignInPageState extends State<SignInPage> {
     });
     try {
       await action();
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) _completeSignIn();
     } on FirebaseAuthException catch (exception) {
       if (mounted) {
         setState(() => message = exception.message ?? 'Sign-in failed.');
@@ -103,9 +138,19 @@ class _SignInPageState extends State<SignInPage> {
     }
   }
 
+  void _completeSignIn() {
+    final onAuthenticated = widget.onAuthenticated;
+    if (onAuthenticated != null) {
+      onAuthenticated();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 720;
+    final showEmailForm = providers.contains('password') || providers.isEmpty;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sign in'),
@@ -120,45 +165,42 @@ class _SignInPageState extends State<SignInPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: RiddaroPalette.of(context).primary,
-                      borderRadius: BorderRadius.circular(RiddaroRadii.large),
-                    ),
-                    child: const Icon(
-                      Icons.extension_rounded,
-                      size: 34,
-                      color: Colors.white,
-                    ),
+                  child: Image.asset(
+                    AppAssets.brandIcon,
+                    width: 96,
+                    height: 96,
+                    semanticLabel: 'Riddaro',
                   ),
                 ),
                 const SizedBox(height: RiddaroSpacing.lg),
-                RiddaroCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Save your progress',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: RiddaroSpacing.sm),
-                      const Text(
-                        'Sign in to keep your account, preferences, and rankings across devices.',
-                        style: TextStyle(height: 1.45),
-                      ),
-                    ],
-                  ),
+                Text(
+                  'Riddaro',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: RiddaroSpacing.md),
+                Text(
+                  'Welcome back',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: RiddaroSpacing.sm),
+                Text(
+                  'Sign in to sync your account, preferences, and rankings.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: RiddaroSpacing.xl),
                 if (!providersLoaded)
                   const Center(child: CircularProgressIndicator())
                 else ...[
-                  if (providers.contains('password')) ...[
+                  if (showEmailForm) ...[
                     TextField(
                       controller: email,
                       keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
                       decoration: const InputDecoration(
                         labelText: 'Email',
                         border: OutlineInputBorder(),
@@ -168,6 +210,7 @@ class _SignInPageState extends State<SignInPage> {
                     TextField(
                       controller: password,
                       obscureText: true,
+                      autofillHints: const [AutofillHints.password],
                       decoration: const InputDecoration(
                         labelText: 'Password',
                         border: OutlineInputBorder(),
@@ -285,19 +328,50 @@ class _SignInPageState extends State<SignInPage> {
                     const SizedBox(height: 12),
                     Text(
                       message!,
-                      style: const TextStyle(color: Color(0xFF9A4D43)),
+                      style: TextStyle(
+                        color: messageIsError
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.primary,
+                      ),
                     ),
+                    if (verificationRequired)
+                      TextButton(
+                        onPressed: loading ? null : _resendVerification,
+                        child: const Text('Resend verification email'),
+                      ),
                   ],
                   const SizedBox(height: 12),
-                  if (providers.contains('password'))
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pushReplacement(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const SignUpPage(),
-                        ),
+                  if (showEmailForm)
+                    Center(
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Text('New to Riddaro?'),
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => SignUpPage(
+                                      onAuthenticated: widget.onAuthenticated,
+                                    ),
+                                  ),
+                                ),
+                            child: const Text('Sign up'),
+                          ),
+                        ],
                       ),
-                      child: const Text('Create an account'),
                     ),
+                ],
+                if (providersLoaded && providers.isEmpty) ...[
+                  const SizedBox(height: RiddaroSpacing.md),
+                  Text(
+                    Firebase.apps.isEmpty
+                        ? 'Account sign-in is unavailable while offline. Your progress stays on this device.'
+                        : 'No sign-in providers were found. Email sign-in may work if it is enabled for your account.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
               ],
             ),

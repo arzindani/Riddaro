@@ -15,10 +15,10 @@ import 'package:riddaro_app/features/games/widgets/game_status_overlay.dart';
 import 'package:riddaro_app/features/games/widgets/game_star_rating.dart';
 import 'package:riddaro_app/features/auth/sign_in_page.dart';
 import 'package:riddaro_app/features/auth/sign_up_page.dart';
+import 'package:riddaro_app/features/auth/email_verification_page.dart';
 import 'package:riddaro_app/features/archive/archive_page.dart';
 import 'package:riddaro_app/features/rankings/rankings_page.dart';
 import 'package:riddaro_app/features/settings/settings_page.dart';
-import 'package:riddaro_app/features/onboarding/onboarding_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:riddaro_app/economy.dart';
 import 'package:riddaro_app/features/achievements/achievement_service.dart';
@@ -26,10 +26,14 @@ import 'package:riddaro_app/design/riddaro_theme.dart';
 
 import 'dart:math';
 
+Future<void> finishRiddaroStartup(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
-    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+    SharedPreferences.setMockInitialValues({});
   });
 
   test('achievement catalog derives stable cross-game unlocks', () {
@@ -74,7 +78,7 @@ void main() {
       'assets/games/snake-128.png',
       'assets/games/archive-128.png',
       'assets/games/rankings-128.png',
-      'assets/onboarding/onboarding-hero.png',
+      'assets/brand/riddaro-app-icon-1024.png',
       'assets/empty-states/archive-empty.png',
       'assets/empty-states/rankings-empty.png',
       'assets/achievements/first-run.png',
@@ -176,7 +180,7 @@ void main() {
         ]),
       ),
     );
-    await tester.pump();
+    await finishRiddaroStartup(tester);
 
     expect(tester.takeException(), isNull);
     expect(find.text('Gridset'), findsOneWidget);
@@ -188,7 +192,7 @@ void main() {
     await tester.pumpWidget(
       RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
     );
-    await tester.pump();
+    await finishRiddaroStartup(tester);
 
     await tester.tap(find.byTooltip('Account'));
     await tester.pumpAndSettle();
@@ -205,13 +209,134 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SignInPage()));
     await tester.pump();
 
-    final createAccount = find.text('Create an account');
-    await tester.ensureVisible(createAccount);
-    await tester.tap(createAccount);
+    final signUp = find.text('Sign up');
+    await tester.ensureVisible(signUp);
+    await tester.tap(signUp);
     await tester.pumpAndSettle();
 
     expect(find.byType(SignUpPage), findsOneWidget);
-    expect(find.text('Join Riddaro'), findsOneWidget);
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Create account'), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(3));
+  });
+
+  testWidgets('sign-in keeps an email option when providers are empty', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(home: SignInPage()));
+    await tester.pump();
+
+    expect(find.byType(TextField), findsNWidgets(2));
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+    expect(find.text('Sign up'), findsOneWidget);
+    expect(find.textContaining('unavailable while offline'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Account sign-in is unavailable while offline.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('sign-up page remains usable at compact and wide sizes', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'cached_enabled_sign_in_providers': ['password'],
+    });
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final size in [const Size(360, 800), const Size(1440, 900)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(const MaterialApp(home: SignUpPage()));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Create your account'), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Create account'),
+        findsOneWidget,
+      );
+      expect(find.byType(TextField), findsNWidgets(3));
+    }
+  });
+
+  testWidgets('verification page presents a clear next step', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: EmailVerificationPage(
+          email: 'player@example.com',
+          initialMessage: 'Verification email sent. Check your inbox.',
+        ),
+      ),
+    );
+
+    expect(find.text('Check your inbox'), findsOneWidget);
+    expect(find.textContaining('player@example.com'), findsOneWidget);
+    expect(find.textContaining('check your spam folder'), findsOneWidget);
+    expect(find.text("I've verified my email"), findsOneWidget);
+    expect(find.text('Resend verification email'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('verification status check reports unavailable Firebase', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: EmailVerificationPage(email: 'player@example.com'),
+      ),
+    );
+
+    await tester.tap(find.text("I've verified my email"));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Email verification status is unavailable while offline.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('verification page is honest when sending the email failed', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: EmailVerificationPage(
+          email: 'player@example.com',
+          initialMessage: 'Mail service unavailable.',
+          initialError: true,
+        ),
+      ),
+    );
+
+    expect(
+      find.textContaining('verification email was not sent'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('We sent a verification link'), findsNothing);
+  });
+
+  testWidgets('sign-in layout works at compact and wide sizes', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final size in [const Size(360, 800), const Size(1440, 900)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(const MaterialApp(home: SignInPage()));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(TextField), findsNWidgets(2));
+      expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+    }
   });
 
   testWidgets('shared game score, status, and star components render', (
@@ -248,7 +373,7 @@ void main() {
     await tester.pumpWidget(
       RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
     );
-    await tester.pump();
+    await finishRiddaroStartup(tester);
 
     await tester.tap(find.text('Archive'));
     await tester.pumpAndSettle();
@@ -347,15 +472,16 @@ void main() {
     );
   });
 
-  testWidgets('startup screen and accent preference remain usable', (
+  testWidgets('startup screen uses the Riddaro brand and respects motion', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MaterialApp(home: RiddaroStartupScreen()));
     await tester.pump();
 
-    expect(find.text('RIDDARO'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Riddaro'), findsOneWidget);
+    expect(find.text('by Gilden Axis'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
 
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
@@ -370,12 +496,19 @@ void main() {
     );
   });
 
-  test('onboarding completion is persisted', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(OnboardingPage.completedPreferenceKey, true);
-    expect(preferences.getBool(OnboardingPage.completedPreferenceKey), true);
-  });
+  testWidgets(
+    'first launch skips onboarding and enters the app automatically',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
+      );
+      await finishRiddaroStartup(tester);
+
+      expect(find.byType(RiddaroHome), findsOneWidget);
+      expect(find.text('Start playing'), findsNothing);
+    },
+  );
 
   testWidgets('every fallback catalog game opens its page', (tester) async {
     final pages = <String, Type>{
@@ -425,7 +558,7 @@ void main() {
       }),
     ];
     await tester.pumpWidget(RiddaroApp(catalogStream: Stream.value(games)));
-    await tester.pump();
+    await finishRiddaroStartup(tester);
     expect(find.text('Letterline'), findsNothing);
     expect(find.text('Switchback'), findsNothing);
   });
@@ -480,7 +613,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await finishRiddaroStartup(tester);
 
     expect(find.text('A little challenge\nevery day.'), findsOneWidget);
     expect(find.text('Gridset'), findsOneWidget);
@@ -559,7 +692,7 @@ void main() {
         ]),
       ),
     );
-    await tester.pump();
+    await finishRiddaroStartup(tester);
     await tester.tap(find.text('Gridset'));
     await tester.pumpAndSettle();
 
@@ -578,7 +711,7 @@ void main() {
     await tester.pumpWidget(
       RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
     );
-    await tester.pump();
+    await finishRiddaroStartup(tester);
 
     await tester.tap(find.text('Archive'));
     await tester.pumpAndSettle();
@@ -594,7 +727,7 @@ void main() {
     await tester.pumpWidget(
       RiddaroApp(catalogStream: Stream.value(RiddaroHome.fallbackGames)),
     );
-    await tester.pump();
+    await finishRiddaroStartup(tester);
 
     await tester.tap(find.text('Rankings').last);
     await tester.pumpAndSettle();

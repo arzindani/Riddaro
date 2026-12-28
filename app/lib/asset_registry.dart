@@ -4,7 +4,6 @@ class AppAssets {
   static const brandIcon = 'assets/brand/riddaro-app-icon-1024.png';
   static const archiveIcon = 'assets/games/archive-128.png';
   static const rankingsIcon = 'assets/games/rankings-128.png';
-  static const onboardingHero = 'assets/onboarding/onboarding-hero.png';
   static const archiveEmpty = 'assets/empty-states/archive-empty.png';
   static const rankingsEmpty = 'assets/empty-states/rankings-empty.png';
   static const achievementFirstRun = 'assets/achievements/first-run.png';

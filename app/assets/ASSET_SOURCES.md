@@ -42,6 +42,11 @@ geometry. AI-generated concept sheets were used only for reference; the
 released masters are hand-authored SVG files and contain no third-party
 artwork or provider watermarks.
 
+The Riddaro app icon uses a hand-authored Nori mascot face, with an asymmetric
+teal ear and coral leaf accent so the mark reads distinctly at launcher sizes.
+Its PNG variants are exported locally from the SVG master; no generated model
+or third-party artwork is used.
+
 ## Archive and rankings icons
 
 The original `archive.svg` and `rankings.svg` masters are hand-authored Riddaro
