@@ -1,5 +1,8 @@
 # Riddaro release and rollback
 
+For store signing and pre-release readiness, see
+[`RELEASE_READINESS.md`](./RELEASE_READINESS.md).
+
 ## Secrets and credentials
 
 Do not commit service account JSON, API keys, passwords, `.env` files, signing
