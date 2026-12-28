@@ -30,6 +30,7 @@ import 'asset_registry.dart';
 import 'design/riddaro_theme.dart';
 import 'design/riddaro_components.dart';
 import 'economy.dart';
+import 'telemetry.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,6 +46,8 @@ Future<void> main() async {
       await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(false);
       await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
     } catch (_) {}
+    await AppTelemetry.applyConsent();
+    AppTelemetry.installErrorHandlers();
     const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
     GoogleSignIn.instance
         .initialize(clientId: googleClientId.isEmpty ? null : googleClientId)
@@ -388,14 +391,12 @@ class RiddaroHome extends StatelessWidget {
           builder: (context, setSheetState) {
             bool analytics = false;
             bool crashReporting = false;
-            bool personalized = false;
             bool loaded = false;
 
             Future<void> loadPreferences() async {
               if (loaded) return;
               analytics = await ConsentPreferences.analyticsEnabled();
               crashReporting = await ConsentPreferences.crashReportingEnabled();
-              personalized = await ConsentPreferences.personalizedEnabled();
               loaded = true;
               if (sheetContext.mounted) setSheetState(() {});
             }
@@ -441,18 +442,6 @@ class RiddaroHome extends StatelessWidget {
                     onChanged: (value) async {
                       await ConsentPreferences.setCrashReporting(value);
                       setSheetState(() => crashReporting = value);
-                    },
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Personalized recommendations'),
-                    subtitle: const Text(
-                      'Allow Riddaro to adapt suggestions from your activity.',
-                    ),
-                    value: personalized,
-                    onChanged: (value) async {
-                      await ConsentPreferences.setPersonalized(value);
-                      setSheetState(() => personalized = value);
                     },
                   ),
                   const SizedBox(height: 8),
@@ -615,10 +604,51 @@ class RiddaroHome extends StatelessWidget {
                             ) ??
                             false;
                         if (!confirmed) return;
-                        await GuestSession.instance
-                            .deleteAccountAndLocalProgress();
-                        if (sheetContext.mounted) {
-                          Navigator.of(sheetContext).pop();
+                        try {
+                          await GuestSession.instance
+                              .deleteAccountAndLocalProgress();
+                          if (sheetContext.mounted) {
+                            Navigator.of(sheetContext).pop();
+                          }
+                        } on FirebaseAuthException catch (exception) {
+                          if (exception.code != 'requires-recent-login') {
+                            if (sheetContext.mounted) {
+                              ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    exception.message ??
+                                        'Could not delete account.',
+                                  ),
+                                ),
+                              );
+                            }
+                            return;
+                          }
+                          final providerData =
+                              FirebaseAuth.instance.currentUser?.providerData;
+                          final providerId =
+                              providerData == null || providerData.isEmpty
+                              ? null
+                              : providerData.first.providerId;
+                          if (providerId == null || providerId == 'password') {
+                            if (sheetContext.mounted) {
+                              ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Sign in again with your password, then retry account deletion.',
+                                  ),
+                                ),
+                              );
+                            }
+                            return;
+                          }
+                          await GuestSession.instance
+                              .reauthenticateWithProvider(providerId);
+                          await GuestSession.instance
+                              .deleteAccountAndLocalProgress();
+                          if (sheetContext.mounted) {
+                            Navigator.of(sheetContext).pop();
+                          }
                         }
                       },
                       child: const Text('Delete account and progress'),

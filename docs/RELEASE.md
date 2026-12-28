@@ -158,3 +158,5 @@ access.
 - Sign in, sign out, and delete a test account.
 - Verify Firebase Functions and Hosting responses.
 - Review error and crash logs.
+- Verify consent defaults and account deletion in a clean test account.
+- Complete [app-store privacy disclosures](./APP_STORE_PRIVACY.md) before submission.
