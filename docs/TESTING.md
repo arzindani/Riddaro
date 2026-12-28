@@ -35,7 +35,7 @@
 
 Pull requests and pushes to `main` run formatting, static analysis, dedicated app
 game suites, global app tests, website tests and builds, Functions syntax checks,
-and web builds.
+web builds, Android debug APKs, and Windows release builds.
 
 Deployment is manually gated and runs the same validation, then requires the
 workflow job to pass before Firebase deployment.

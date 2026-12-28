@@ -20,7 +20,8 @@ between development and production.
 
 Every pull request and push to `main` runs:
 
-- Flutter formatting, analysis, tests, and web builds for `app/`
+- Flutter formatting, analysis, tests, web builds, and Android debug APK builds for `app/`
+- Windows release builds for `app/` on a Windows runner
 - Flutter formatting, analysis, tests, and web builds for `website/`
 - Node syntax checks for Firebase Functions
 
