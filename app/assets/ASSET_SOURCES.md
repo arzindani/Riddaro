@@ -2,15 +2,14 @@
 
 ## Duelwing
 
-All Duelwing sprites in `assets/duelwing/` are from the Kenney Tappy Plane
-asset pack distributed by the `shorepine/kenney` repository.
+The current Duelwing aircraft is rendered from original Riddaro geometry in
+`lib/features/games/duelwing/duelwing.dart`. Nova, Lyra, and Atlas use distinct
+piloted palettes; hull, wing, tail, and nose selections compose the aircraft
+visually and retain no third-party character likenesses.
 
-- Source: https://github.com/shorepine/kenney/tree/main/2d/Tappy%20Plane
-- License: CC0 1.0
-- License text: `assets/LICENSE-KENNEY.txt`
-- Attribution: Kenney (https://kenney.nl/)
-
-The Riddaro implementation and Duelwing-specific composition are original.
+The remaining background and visual-effect sprites, when present, retain their
+licensed source metadata. AI or generated concepts must not be added directly
+to the release bundle without a clean original master and commercial-use review.
 
 ## Generated assets
 
