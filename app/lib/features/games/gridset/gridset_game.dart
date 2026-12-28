@@ -4,11 +4,12 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../ranking_service.dart';
+import '../../achievements/achievement_service.dart';
 import '../widgets/game_star_rating.dart';
 
 enum GridsetDifficulty { easy, medium, hard, expert }
@@ -737,22 +738,33 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
     if (Firebase.apps.isEmpty) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || finalScore <= 0) return;
-    await FirebaseFirestore.instance
-        .collection('leaderboards')
-        .doc('gridset')
-        .collection(difficulty.name)
-        .doc('scores')
-        .collection('entries')
-        .doc(user.uid)
-        .set({
-          'uid': user.uid,
-          'score': finalScore,
-          'difficulty': difficulty.name,
-          'variant': variant.name,
-          'dailyKey':
-              '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+    await RankingService.submitScore(
+      game: 'gridset',
+      difficulty: difficulty.name,
+      score: finalScore,
+      dailyKey:
+          '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
+    );
+    final preferences = await SharedPreferences.getInstance();
+    var completed = 0;
+    for (final key in preferences.getKeys()) {
+      if (!key.startsWith('gridset_')) continue;
+      final value = preferences.getString(key);
+      if (value == null) continue;
+      try {
+        final data = jsonDecode(value) as Map<String, dynamic>;
+        if (data['completed'] == true) completed++;
+      } catch (_) {}
+    }
+    await AchievementProgress(
+      snakeRuns: preferences.getInt('snake_runs_played') ?? 0,
+      snakeBest:
+          preferences.getInt('snake_best_score_hard') ??
+          preferences.getInt('snake_best_score_medium') ??
+          preferences.getInt('snake_best_score_easy') ??
+          0,
+      gridsetCompleted: completed > 0 ? completed : 1,
+    ).persist();
   }
 
   void _useHint() {
