@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:riddaro_app/features/games/nova-squadron/nova_squadron.dart';
 import 'package:riddaro_app/features/games/duelwing/duelwing.dart';
+import 'package:riddaro_app/features/games/fright_flight_clone.dart';
 import 'package:riddaro_app/features/games/skybound/flappy_game.dart';
 import 'package:riddaro_app/features/games/gridset/gridset_game.dart';
 import 'package:riddaro_app/guest_session.dart';
@@ -306,6 +307,7 @@ void main() {
       'skybound': FlappyGamePage,
       'nova-squadron': NovaSquadronPage,
       'duelwing': SkystrikePage,
+      'fright-flight-clone': FrightFlightClonePage,
     };
     expect(
       RiddaroHome.fallbackGames.map((game) => game.id).toSet(),
@@ -371,6 +373,7 @@ void main() {
       'gridset',
       'nova-squadron',
       'duelwing',
+      'fright-flight-clone',
     });
   });
 
@@ -601,6 +604,39 @@ void main() {
     expect(find.byType(NovaSquadronPage), findsOneWidget);
     expect(find.text('Clear the swarm and collect power-ups.'), findsOneWidget);
     expect(find.text('Arrows or W A S D'), findsOneWidget);
+  });
+
+  testWidgets('tapping Fright Flight Clone opens the comparison page', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RiddaroHome(
+          catalogStream: Stream.value(const [
+            ManagedGame(
+              id: 'fright-flight-clone',
+              title: 'Fright Flight Clone',
+              status: ManagedGameStatus.live,
+              schedule: {},
+              platform: ['web'],
+              minimumAppVersion: '1.0.0',
+              featured: true,
+              rollout: 100,
+              premium: false,
+            ),
+          ]),
+          economy: RiddaroEconomyState(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.ensureVisible(find.text('Fright Flight Clone'));
+    await tester.pump();
+    await tester.tap(find.text('Fright Flight Clone'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(FrightFlightClonePage), findsOneWidget);
   });
 
   testWidgets('tapping Duelwing opens the dogfight game', (tester) async {
