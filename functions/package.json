@@ -6,7 +6,7 @@
   "scripts": {
     "serve": "firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
-    "test": "node --check index.js && node --check seedCatalog.js",
+    "test": "node --check index.js && node --check seedCatalog.js && node --check launchData.js && node --test test/*.test.js",
     "seed-catalog": "node seedCatalog.js"
   },
   "dependencies": {

@@ -9,6 +9,24 @@ class AppTelemetry {
   AppTelemetry._();
 
   static bool _crashReportingEnabled = false;
+  static const allowedEventNames = {
+    'game_selected',
+    'game_started',
+    'game_finished',
+    'preference_changed',
+    'ranking_submitted',
+    'achievement_unlocked',
+    'archive_opened',
+    'app_error',
+  };
+  static const allowedParameterNames = {
+    'game_id',
+    'difficulty',
+    'achievement_id',
+    'surface',
+    'preference',
+    'value',
+  };
 
   static final analytics = FirebaseAnalytics.instance;
   static final crashlytics = FirebaseCrashlytics.instance;
@@ -64,11 +82,36 @@ class AppTelemetry {
     });
   }
 
+  static Future<void> rankingSubmitted(String game, String difficulty) async {
+    await _logEvent('ranking_submitted', {
+      'game_id': game,
+      'difficulty': difficulty,
+    });
+  }
+
+  static Future<void> achievementUnlocked(String achievementId) async {
+    await _logEvent('achievement_unlocked', {'achievement_id': achievementId});
+  }
+
+  static Future<void> archiveOpened(String gameId) async {
+    await _logEvent('archive_opened', {'game_id': gameId});
+  }
+
+  static Future<void> errorReported(String surface) async {
+    await _logEvent('app_error', {'surface': surface});
+  }
+
   static Future<void> _logEvent(
     String name,
     Map<String, Object> parameters,
   ) async {
     if (Firebase.apps.isEmpty) return;
+    if (!allowedEventNames.contains(name)) return;
+    if (parameters.keys.any(
+      (parameter) => !allowedParameterNames.contains(parameter),
+    )) {
+      return;
+    }
     if (!await ConsentPreferences.analyticsEnabled()) return;
     await analytics.logEvent(name: name, parameters: parameters);
   }
