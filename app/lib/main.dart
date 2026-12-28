@@ -156,7 +156,9 @@ class _RiddaroAppState extends State<RiddaroApp> {
     _loadStartup();
     _loadEconomy();
     if (Firebase.apps.isNotEmpty) {
-      _authSubscription = FirebaseAuth.instance.userChanges().listen(_updateAuthState);
+      _authSubscription = FirebaseAuth.instance.userChanges().listen(
+        _updateAuthState,
+      );
     }
   }
 
