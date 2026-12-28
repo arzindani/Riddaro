@@ -790,10 +790,14 @@ class _SkystrikePageState extends State<SkystrikePage>
                         top: game.player.y * constraints.maxHeight - 36,
                         width: 88,
                         height: 73,
-                        child: Image.asset(
-                          _playerAsset(),
-                          errorBuilder: (context, error, stackTrace) =>
-                              const _DuelwingPlaneFallback(),
+                        child: CustomPaint(
+                          painter: _DuelwingAircraftPainter(
+                            pilot: game.pilot,
+                            hullId: game.hullId,
+                            wingId: game.wingId,
+                            tailId: game.tailId,
+                            noseId: game.noseId,
+                          ),
                         ),
                       ),
                       for (final enemy in game.enemies)
@@ -802,14 +806,8 @@ class _SkystrikePageState extends State<SkystrikePage>
                           top: enemy.y * constraints.maxHeight - 36,
                           width: 88,
                           height: 73,
-                          child: Transform(
-                            alignment: Alignment.center,
-                            transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
-                            child: Image.asset(
-                              AppAssets.duelwingRed,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const _DuelwingEnemyFallback(),
-                            ),
+                          child: const CustomPaint(
+                            painter: _DuelwingAircraftPainter(enemy: true),
                           ),
                         ),
                       for (final shot in game.enemyShots)
@@ -1014,14 +1012,6 @@ class _SkystrikePageState extends State<SkystrikePage>
     );
   }
 
-  String _playerAsset() {
-    return switch (game.pilot) {
-      SkystrikePilot.nova => AppAssets.duelwingBlue,
-      SkystrikePilot.lyra => AppAssets.duelwingGreen,
-      SkystrikePilot.atlas => AppAssets.duelwingYellow,
-    };
-  }
-
   void _showControls() {
     showModalBottomSheet<void>(
       context: context,
@@ -1181,55 +1171,132 @@ class _SkystrikePageState extends State<SkystrikePage>
   }
 }
 
-class _DuelwingPlaneFallback extends StatelessWidget {
-  const _DuelwingPlaneFallback();
+class _DuelwingAircraftPainter extends CustomPainter {
+  const _DuelwingAircraftPainter({
+    this.pilot = SkystrikePilot.nova,
+    this.hullId = 'kite',
+    this.wingId = 'kite',
+    this.tailId = 'comet-tail',
+    this.noseId = 'kite',
+    this.enemy = false,
+  });
 
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(painter: _DuelwingPlaneFallbackPainter());
-  }
-}
-
-class _DuelwingEnemyFallback extends StatelessWidget {
-  const _DuelwingEnemyFallback();
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform(
-      alignment: Alignment.center,
-      transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
-      child: CustomPaint(painter: _DuelwingPlaneFallbackPainter(enemy: true)),
-    );
-  }
-}
-
-class _DuelwingPlaneFallbackPainter extends CustomPainter {
-  const _DuelwingPlaneFallbackPainter({this.enemy = false});
-
+  final SkystrikePilot pilot;
+  final String hullId;
+  final String wingId;
+  final String tailId;
+  final String noseId;
   final bool enemy;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.50, size.height * 0.50);
-    final paint = Paint()
-      ..color = enemy ? const Color(0xFFD18A70) : const Color(0xFF6D9F96)
+    final colors = enemy
+        ? const (Color(0xFFE18467), Color(0xFF6B2F43), Color(0xFFFFD7A1))
+        : switch (pilot) {
+            SkystrikePilot.nova => const (
+              Color(0xFF75B4C6),
+              Color(0xFF244D68),
+              Color(0xFFEAF7F2),
+            ),
+            SkystrikePilot.lyra => const (
+              Color(0xFF77B88A),
+              Color(0xFF315F52),
+              Color(0xFFEAF7DE),
+            ),
+            SkystrikePilot.atlas => const (
+              Color(0xFFE3A55D),
+              Color(0xFF7A4D34),
+              Color(0xFFFFF1C8),
+            ),
+          };
+
+    final fuselage = Paint()
+      ..color = colors.$1
       ..style = PaintingStyle.fill;
-    final plane = Path()
-      ..moveTo(size.width * 0.92, center.dy)
-      ..lineTo(size.width * 0.20, size.height * 0.16)
-      ..lineTo(size.width * 0.34, center.dy)
-      ..lineTo(size.width * 0.20, size.height * 0.84)
+    final armor = Paint()
+      ..color = colors.$2
+      ..style = PaintingStyle.fill;
+    final highlight = Paint()
+      ..color = colors.$3
+      ..style = PaintingStyle.fill;
+    final outline = Paint()
+      ..color = const Color(0xFF17313A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+
+    final noseLength = noseId.contains('pulse') ? 0.98 : 0.88;
+    final nose = Path()
+      ..moveTo(size.width * noseLength, size.height * 0.50)
+      ..lineTo(size.width * 0.54, size.height * 0.36)
+      ..lineTo(size.width * 0.30, size.height * 0.42)
+      ..lineTo(size.width * 0.22, size.height * 0.50)
+      ..lineTo(size.width * 0.30, size.height * 0.58)
+      ..lineTo(size.width * 0.54, size.height * 0.64)
       ..close();
-    canvas.drawPath(plane, paint);
+    canvas.drawPath(nose, fuselage);
+    canvas.drawPath(nose, outline);
+
+    final hullWide =
+        hullId.contains('bastion') ||
+        hullId.contains('vector-hull-4') ||
+        hullId.contains('sentinel');
+    final wingOffset = wingId.contains('razor') ? 0.10 : 0.16;
+    final wingPath = Path()
+      ..moveTo(size.width * 0.52, size.height * (0.42 - wingOffset))
+      ..lineTo(size.width * (hullWide ? 0.66 : 0.58), size.height * 0.08)
+      ..lineTo(size.width * 0.42, size.height * 0.34)
+      ..close();
+    final lowerWing = wingPath.shift(
+      Offset(0, size.height * (0.58 - (0.42 - wingOffset))),
+    );
+    canvas.drawPath(wingPath, armor);
+    canvas.drawPath(lowerWing, armor);
+    canvas.drawPath(wingPath, outline);
+    canvas.drawPath(lowerWing, outline);
+
+    final tailPath = Path()
+      ..moveTo(size.width * 0.34, size.height * 0.44)
+      ..lineTo(
+        size.width * (tailId.contains('comet') ? 0.08 : 0.16),
+        size.height * 0.22,
+      )
+      ..lineTo(size.width * 0.24, size.height * 0.50)
+      ..close();
+    final lowerTail = tailPath.shift(Offset(0, size.height * (0.56 - 0.44)));
+    canvas.drawPath(tailPath, armor);
+    canvas.drawPath(lowerTail, armor);
+
     canvas.drawCircle(
-      center,
+      Offset(size.width * 0.48, size.height * 0.50),
       size.width * 0.055,
-      Paint()..color = const Color(0xFFF7F2E8),
+      highlight,
+    );
+    canvas.drawCircle(
+      Offset(size.width * 0.48, size.height * 0.50),
+      size.width * 0.028,
+      armor,
+    );
+
+    final thruster = Paint()
+      ..color = enemy ? const Color(0xFFFFB05C) : const Color(0xFF80D8C4)
+      ..style = PaintingStyle.fill;
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width * 0.18, size.height * 0.50),
+        width: size.width * 0.16,
+        height: size.height * 0.18,
+      ),
+      thruster,
     );
   }
 
   @override
-  bool shouldRepaint(_DuelwingPlaneFallbackPainter oldDelegate) =>
+  bool shouldRepaint(_DuelwingAircraftPainter oldDelegate) =>
+      oldDelegate.pilot != pilot ||
+      oldDelegate.hullId != hullId ||
+      oldDelegate.wingId != wingId ||
+      oldDelegate.tailId != tailId ||
+      oldDelegate.noseId != noseId ||
       oldDelegate.enemy != enemy;
 }
 
@@ -1353,6 +1420,36 @@ class SkystrikePainter extends CustomPainter {
           ..color = themeColors[2]
           ..strokeWidth = 3
           ..strokeCap = StrokeCap.round,
+      );
+      if (game.weapon == SkystrikeWeapon.spread) {
+        canvas.drawCircle(
+          Offset(x + 4, y),
+          3,
+          Paint()..color = const Color(0xFFFFD7A1),
+        );
+      } else {
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(x + 2, y), width: 18, height: 5),
+          Paint()..color = const Color(0xFFFFE7A8),
+        );
+      }
+    }
+
+    for (final shot in game.enemyShots) {
+      final x = shot.x * size.width;
+      final y = shot.y * size.height;
+      canvas.drawLine(
+        Offset(x - 8, y),
+        Offset(x + 6, y),
+        Paint()
+          ..color = const Color(0xFFE18467)
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawCircle(
+        Offset(x + 6, y),
+        3,
+        Paint()..color = const Color(0xFFFFC58A),
       );
     }
   }
