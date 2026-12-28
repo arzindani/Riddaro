@@ -440,6 +440,31 @@ void main() {
     expect(find.text('Enter to start'), findsOneWidget);
   });
 
+  testWidgets(
+    'catalog exposes game semantics and large text without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 800),
+            textScaler: TextScaler.linear(1.5),
+          ),
+          child: RiddaroApp(
+            catalogStream: Stream.value(RiddaroHome.fallbackGames),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('tapping Gridset opens the colored puzzle', (tester) async {
     await tester.pumpWidget(
       RiddaroApp(

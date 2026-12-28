@@ -900,71 +900,76 @@ class RiddaroHome extends StatelessWidget {
                             ),
                           );
                         },
-                        child: RiddaroCard(
-                          onTap: () => _openGame(context, game),
-                          color: _gameColor(index),
-                          padding: const EdgeInsets.all(22),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  SizedBox(
-                                    width: 44,
-                                    height: 44,
-                                    child: Image.asset(
-                                      _gameGlyphAsset(game.id),
-                                      errorBuilder:
-                                          (context, error, stackTrace) =>
-                                              const Icon(
-                                                Icons.extension_rounded,
-                                                size: 32,
-                                              ),
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: RiddaroColors.surface.withValues(
-                                        alpha: 0.82,
-                                      ),
-                                      borderRadius: BorderRadius.circular(
-                                        RiddaroRadii.pill,
+                        child: Semantics(
+                          container: true,
+                          button: true,
+                          label: '${game.title}. ${game.description}',
+                          child: RiddaroCard(
+                            onTap: () => _openGame(context, game),
+                            color: _gameColor(index),
+                            padding: const EdgeInsets.all(22),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 44,
+                                      height: 44,
+                                      child: Image.asset(
+                                        _gameGlyphAsset(game.id),
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                const Icon(
+                                                  Icons.extension_rounded,
+                                                  size: 32,
+                                                ),
                                       ),
                                     ),
-                                    child: const Text(
-                                      'Play',
-                                      style: TextStyle(
-                                        color: RiddaroColors.ink,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
+                                    const Spacer(),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: RiddaroColors.surface.withValues(
+                                          alpha: 0.82,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          RiddaroRadii.pill,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Play',
+                                        style: TextStyle(
+                                          color: RiddaroColors.ink,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const Spacer(),
-                              Text(
-                                game.title,
-                                style: const TextStyle(
-                                  color: RiddaroColors.ink,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                game.description,
-                                style: const TextStyle(
-                                  color: RiddaroColors.ink,
-                                  height: 1.35,
+                                const Spacer(),
+                                Text(
+                                  game.title,
+                                  style: const TextStyle(
+                                    color: RiddaroColors.ink,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 6),
+                                Text(
+                                  game.description,
+                                  style: const TextStyle(
+                                    color: RiddaroColors.ink,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );
