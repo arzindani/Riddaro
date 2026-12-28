@@ -27,7 +27,6 @@ import 'features/rankings/rankings_page.dart';
 import 'features/settings/settings_page.dart';
 import 'features/achievements/achievements_page.dart';
 import 'features/support/help_page.dart';
-import 'features/onboarding/onboarding_page.dart';
 import 'asset_registry.dart';
 import 'design/riddaro_theme.dart';
 import 'design/riddaro_components.dart';
@@ -63,62 +62,58 @@ Future<void> main() async {
 }
 
 class RiddaroStartupScreen extends StatelessWidget {
-  const RiddaroStartupScreen({super.key});
+  const RiddaroStartupScreen({super.key, this.onComplete});
+
+  final VoidCallback? onComplete;
 
   @override
   Widget build(BuildContext context) {
-    final palette = RiddaroPalette.of(context);
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = reducedMotion ? Duration.zero : RiddaroMotion.duration;
+    final duration = reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 900);
 
     return Scaffold(
       body: Center(
         child: TweenAnimationBuilder<double>(
           duration: duration,
-          tween: Tween(begin: reducedMotion ? 1 : 0.92, end: 1),
+          tween: Tween(begin: reducedMotion ? 1 : 0, end: 1),
           curve: RiddaroMotion.curve,
-          builder: (context, scale, child) =>
-              Transform.scale(scale: scale, child: child),
+          onEnd: onComplete,
+          builder: (context, progress, child) => Opacity(
+            opacity: progress,
+            child: Transform.scale(
+              scale: 0.94 + (0.06 * progress),
+              child: child,
+            ),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: palette.primary,
-                  borderRadius: BorderRadius.circular(RiddaroRadii.large),
-                  boxShadow: [
-                    BoxShadow(
-                      color: palette.primary.withValues(alpha: 0.28),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.extension_rounded,
-                  size: 38,
-                  color: Colors.white,
+              Image.asset(
+                AppAssets.brandIcon,
+                width: 112,
+                height: 112,
+                semanticLabel: 'Riddaro',
+              ),
+              const SizedBox(height: RiddaroSpacing.md),
+              Text(
+                'Riddaro',
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: RiddaroSpacing.lg),
-              const Text(
-                'RIDDARO',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 3,
+              const SizedBox(height: RiddaroSpacing.xs),
+              Text(
+                'by Gilden Axis',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: RiddaroPalette.of(context).muted,
                 ),
               ),
-              const SizedBox(height: RiddaroSpacing.lg),
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: palette.primary,
-                ),
+              const SizedBox(height: RiddaroSpacing.md),
+              Text(
+                'A little challenge, every day.',
+                style: Theme.of(context).textTheme.bodyLarge,
               ),
             ],
           ),
@@ -141,8 +136,8 @@ class _RiddaroAppState extends State<RiddaroApp> {
   bool _reducedMotion = false;
   ThemeMode _themeMode = ThemeMode.system;
   RiddaroAccent _accent = RiddaroAccent.teal;
-  bool _onboardingComplete = false;
   bool _startupReady = false;
+  bool _splashComplete = false;
   bool _signedIn = false;
   StreamSubscription<User?>? _authSubscription;
   RiddaroEconomyState _economy = RiddaroEconomyState();
@@ -154,7 +149,6 @@ class _RiddaroAppState extends State<RiddaroApp> {
     SettingsPreferences.reducedMotionNotifier.addListener(_updateMotion);
     SettingsPreferences.themeModeNotifier.addListener(_updateThemeMode);
     SettingsPreferences.accentNotifier.addListener(_updateAccent);
-    OnboardingPage.completedNotifier.addListener(_updateOnboarding);
     _loadMotion();
     _loadThemeMode();
     _loadAccent();
@@ -215,20 +209,21 @@ class _RiddaroAppState extends State<RiddaroApp> {
   }
 
   Future<void> _loadStartup() async {
-    final preferences = await SharedPreferences.getInstance();
-    final onboardingComplete =
-        preferences.getBool(OnboardingPage.completedPreferenceKey) ?? false;
+    await SharedPreferences.getInstance();
     final signedIn = Firebase.apps.isEmpty
         ? true
         : FirebaseAuth.instance.currentUser != null &&
               !FirebaseAuth.instance.currentUser!.isAnonymous;
     if (!mounted) return;
     setState(() {
-      _onboardingComplete = onboardingComplete;
       _signedIn = signedIn;
       _startupReady = true;
     });
-    OnboardingPage.completedNotifier.value = onboardingComplete;
+  }
+
+  void _completeSplash() {
+    if (!mounted || _splashComplete) return;
+    setState(() => _splashComplete = true);
   }
 
   void _updateAuthState(User? user) {
@@ -265,20 +260,11 @@ class _RiddaroAppState extends State<RiddaroApp> {
     });
   }
 
-  void _updateOnboarding() {
-    if (mounted) {
-      setState(() {
-        _onboardingComplete = OnboardingPage.completedNotifier.value;
-      });
-    }
-  }
-
   @override
   void dispose() {
     SettingsPreferences.reducedMotionNotifier.removeListener(_updateMotion);
     SettingsPreferences.themeModeNotifier.removeListener(_updateThemeMode);
     SettingsPreferences.accentNotifier.removeListener(_updateAccent);
-    OnboardingPage.completedNotifier.removeListener(_updateOnboarding);
     _authSubscription?.cancel();
     super.dispose();
   }
@@ -293,10 +279,8 @@ class _RiddaroAppState extends State<RiddaroApp> {
         theme: RiddaroTheme.lightFor(_accent),
         darkTheme: RiddaroTheme.darkFor(_accent),
         themeMode: _themeMode,
-        home: !_startupReady
-            ? const RiddaroStartupScreen()
-            : !_onboardingComplete
-            ? const OnboardingPage()
+        home: !_startupReady || !_splashComplete
+            ? RiddaroStartupScreen(onComplete: _completeSplash)
             : !_signedIn
             ? const SignInPage()
             : RiddaroHome(

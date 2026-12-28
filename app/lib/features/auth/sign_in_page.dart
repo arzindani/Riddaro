@@ -2,8 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../asset_registry.dart';
 import '../../guest_session.dart';
-import '../../design/riddaro_components.dart';
 import '../../design/riddaro_theme.dart';
 import 'sign_up_page.dart';
 
@@ -106,6 +106,7 @@ class _SignInPageState extends State<SignInPage> {
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 720;
+    final showEmailForm = providers.contains('password') || providers.isEmpty;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sign in'),
@@ -120,45 +121,34 @@ class _SignInPageState extends State<SignInPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: RiddaroPalette.of(context).primary,
-                      borderRadius: BorderRadius.circular(RiddaroRadii.large),
-                    ),
-                    child: const Icon(
-                      Icons.extension_rounded,
-                      size: 34,
-                      color: Colors.white,
-                    ),
+                  child: Image.asset(
+                    AppAssets.brandIcon,
+                    width: 72,
+                    height: 72,
+                    semanticLabel: 'Riddaro',
                   ),
                 ),
                 const SizedBox(height: RiddaroSpacing.lg),
-                RiddaroCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Save your progress',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: RiddaroSpacing.sm),
-                      const Text(
-                        'Sign in to keep your account, preferences, and rankings across devices.',
-                        style: TextStyle(height: 1.45),
-                      ),
-                    ],
-                  ),
+                Text(
+                  'Welcome back',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: RiddaroSpacing.sm),
+                Text(
+                  'Sign in to sync your account, preferences, and rankings.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: RiddaroSpacing.xl),
                 if (!providersLoaded)
                   const Center(child: CircularProgressIndicator())
                 else ...[
-                  if (providers.contains('password')) ...[
+                  if (showEmailForm) ...[
                     TextField(
                       controller: email,
                       keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
                       decoration: const InputDecoration(
                         labelText: 'Email',
                         border: OutlineInputBorder(),
@@ -168,6 +158,7 @@ class _SignInPageState extends State<SignInPage> {
                     TextField(
                       controller: password,
                       obscureText: true,
+                      autofillHints: const [AutofillHints.password],
                       decoration: const InputDecoration(
                         labelText: 'Password',
                         border: OutlineInputBorder(),
@@ -298,6 +289,16 @@ class _SignInPageState extends State<SignInPage> {
                       ),
                       child: const Text('Create an account'),
                     ),
+                ],
+                if (providersLoaded && providers.isEmpty) ...[
+                  const SizedBox(height: RiddaroSpacing.md),
+                  Text(
+                    Firebase.apps.isEmpty
+                        ? 'Account sign-in is unavailable while offline. Your progress stays on this device.'
+                        : 'No sign-in providers were found. Email sign-in may work if it is enabled for your account.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
               ],
             ),
