@@ -68,6 +68,7 @@ void main() {
       'assets/games/gridset-128.png',
       'assets/games/nova-squadron-128.png',
       'assets/games/duelwing-128.png',
+      'assets/games/fright-flight-clone-128.png',
       'assets/games/skybound-128.png',
       'assets/games/snake-128.png',
       'assets/games/archive-128.png',
