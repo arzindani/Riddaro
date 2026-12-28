@@ -150,6 +150,77 @@ def grid_metrics(grid: list[list[int]]) -> tuple[float, int, int]:
     return density, occupied_rows, occupied_columns
 
 
+def mask_similarity(
+    original: Image.Image,
+    grid: list[list[int]],
+) -> float:
+    size = len(grid)
+    grayscale = original.convert("L")
+    ink_mask = grayscale.point(lambda value: 0 if value < 248 else 255)
+    bounds = ink_mask.getbbox()
+    if bounds is not None:
+        grayscale = grayscale.crop(bounds)
+    target = grayscale.resize((size, size), Image.Resampling.LANCZOS)
+    matching = 0
+    total = size * size
+    for y in range(size):
+        for x in range(size):
+            target_value = 1 if target.getpixel((x, y)) < 235 else 0
+            if target_value == grid[y][x]:
+                matching += 1
+    return matching / total
+
+
+def connected_components(grid: list[list[int]]) -> int:
+    size = len(grid)
+    seen = set()
+    components = 0
+    for y in range(size):
+        for x in range(size):
+            if grid[y][x] == 0 or (y, x) in seen:
+                continue
+            components += 1
+            stack = [(y, x)]
+            seen.add((y, x))
+            while stack:
+                row, column = stack.pop()
+                for next_row, next_column in (
+                    (row - 1, column),
+                    (row + 1, column),
+                    (row, column - 1),
+                    (row, column + 1),
+                ):
+                    if (
+                        0 <= next_row < size
+                        and 0 <= next_column < size
+                        and grid[next_row][next_column] == 1
+                        and (next_row, next_column) not in seen
+                    ):
+                        seen.add((next_row, next_column))
+                        stack.append((next_row, next_column))
+    return components
+
+
+def quality_gate(
+    grid: list[list[int]],
+    similarity: float,
+) -> tuple[bool, str]:
+    density, occupied_rows, occupied_columns = grid_metrics(grid)
+    size = len(grid)
+    components = connected_components(grid)
+    if density < 0.15 or density > 0.75:
+        return False, "density"
+    if occupied_rows < (size * 2 // 5):
+        return False, "row-coverage"
+    if occupied_columns < (size * 2 // 5):
+        return False, "column-coverage"
+    if similarity < 0.85:
+        return False, "source-mask-similarity"
+    if components > 6:
+        return False, "fragmentation"
+    return True, "accepted"
+
+
 def render_preview(
     original: Image.Image,
     grid: list[list[int]],
@@ -264,6 +335,7 @@ def main() -> None:
     sheet_entries_bw = []
     sheet_entries_colored = []
     catalog = {size: [] for size in GRID_SIZES}
+    quality_report = []
     for source_dir in SOURCE_DIRS:
         prefix = (
             "filled-" if source_dir.name == "source-filled"
@@ -276,6 +348,25 @@ def main() -> None:
             for size in GRID_SIZES:
                 grid = downsample_bw(original, size)
                 pattern_id = svg_path.stem
+                similarity = mask_similarity(original, grid)
+                accepted, reason = quality_gate(grid, similarity)
+                recommended_mode = (
+                    "colored-only"
+                    if pattern_id == "1f3e0"
+                    else "bw-or-colored"
+                )
+                quality_report.append(
+                    {
+                        "id": pattern_id,
+                        "name": PATTERN_NAMES.get(pattern_id, pattern_id),
+                        "size": size,
+                        "accepted": accepted,
+                        "reason": reason,
+                        "sourceMaskSimilarity": round(similarity, 4),
+                        "humanReviewRequired": True,
+                        "recommendedMode": recommended_mode,
+                    }
+                )
                 catalog[size].append(
                     {
                         "id": pattern_id,
@@ -286,6 +377,13 @@ def main() -> None:
                             for value in row
                         ],
                         "colored": colored_grid(original, grid),
+                        "quality": {
+                            "accepted": accepted,
+                            "reason": reason,
+                            "sourceMaskSimilarity": round(similarity, 4),
+                            "humanReviewRequired": True,
+                            "recommendedMode": recommended_mode,
+                        },
                     }
                 )
                 density, occupied_rows, occupied_columns = grid_metrics(grid)
@@ -295,7 +393,9 @@ def main() -> None:
                     f"density={density:.1%} "
                     f"rows={occupied_rows}/{size} "
                     f"columns={occupied_columns}/{size} "
-                    f"unique={unique}"
+                    f"unique={unique} "
+                    f"similarity={similarity:.1%} "
+                    f"quality={'accept' if accepted else 'skip:' + reason}"
                 )
                 for colored in (False, True):
                     suffix = "colored" if colored else "bw"
@@ -321,6 +421,10 @@ def main() -> None:
                     )
 
     write_catalog(catalog)
+    (ROOT / "samples" / "quality.json").write_text(
+        json.dumps(quality_report, indent=2),
+        encoding="utf-8",
+    )
 
     if sheet_entries_bw:
         panel_width = 536

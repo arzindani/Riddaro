@@ -1,0 +1,402 @@
+[
+  {
+    "id": "1f3e0",
+    "name": "House",
+    "size": 5,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "colored-only"
+  },
+  {
+    "id": "1f3e0",
+    "name": "House",
+    "size": 7,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "colored-only"
+  },
+  {
+    "id": "1f3e0",
+    "name": "House",
+    "size": 10,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "colored-only"
+  },
+  {
+    "id": "1f3e0",
+    "name": "House",
+    "size": 15,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "colored-only"
+  },
+  {
+    "id": "1f408",
+    "name": "Cat",
+    "size": 5,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f408",
+    "name": "Cat",
+    "size": 7,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f408",
+    "name": "Cat",
+    "size": 10,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f408",
+    "name": "Cat",
+    "size": 15,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f41f",
+    "name": "Fish",
+    "size": 5,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f41f",
+    "name": "Fish",
+    "size": 7,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f41f",
+    "name": "Fish",
+    "size": 10,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f41f",
+    "name": "Fish",
+    "size": 15,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f422",
+    "name": "Turtle",
+    "size": 5,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f422",
+    "name": "Turtle",
+    "size": 7,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f422",
+    "name": "Turtle",
+    "size": 10,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f422",
+    "name": "Turtle",
+    "size": 15,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f426",
+    "name": "Bird",
+    "size": 5,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f426",
+    "name": "Bird",
+    "size": 7,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f426",
+    "name": "Bird",
+    "size": 10,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f426",
+    "name": "Bird",
+    "size": 15,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f697",
+    "name": "Car",
+    "size": 5,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f697",
+    "name": "Car",
+    "size": 7,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f697",
+    "name": "Car",
+    "size": 10,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f697",
+    "name": "Car",
+    "size": 15,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f98b",
+    "name": "Butterfly",
+    "size": 5,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f98b",
+    "name": "Butterfly",
+    "size": 7,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f98b",
+    "name": "Butterfly",
+    "size": 10,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "1f98b",
+    "name": "Butterfly",
+    "size": 15,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "2693",
+    "name": "Anchor",
+    "size": 5,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "2693",
+    "name": "Anchor",
+    "size": 7,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "2693",
+    "name": "Anchor",
+    "size": 10,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "2693",
+    "name": "Anchor",
+    "size": 15,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "26f5",
+    "name": "Sailboat",
+    "size": 5,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "26f5",
+    "name": "Sailboat",
+    "size": 7,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "26f5",
+    "name": "Sailboat",
+    "size": 10,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "26f5",
+    "name": "Sailboat",
+    "size": 15,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "2708",
+    "name": "Plane",
+    "size": 5,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "2708",
+    "name": "Plane",
+    "size": 7,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "2708",
+    "name": "Plane",
+    "size": 10,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  },
+  {
+    "id": "2708",
+    "name": "Plane",
+    "size": 15,
+    "accepted": true,
+    "reason": "accepted",
+    "sourceMaskSimilarity": 1.0,
+    "humanReviewRequired": true,
+    "recommendedMode": "bw-or-colored"
+  }
+]
