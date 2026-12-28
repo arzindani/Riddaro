@@ -3,11 +3,28 @@
 
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
-  const W = canvas.width;
-  const H = canvas.height;
+  const W = 540;
+  const H = 400;
+  const stage = canvas.parentElement;
+  const actionButton = document.getElementById("game-action");
   const M = window.FrightFlightMechanics;
   const economy = window.RiddaroEconomy;
   const difficultySelect = document.getElementById("difficulty");
+
+  function resizeCanvas() {
+    const rect = stage.getBoundingClientRect();
+    const pixelRatio = window.devicePixelRatio || 1;
+    const width = Math.max(1, Math.round(rect.width * pixelRatio));
+    const height = Math.max(1, Math.round(rect.height * pixelRatio));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  }
+
+  window.addEventListener("resize", resizeCanvas, { passive: true });
+  resizeCanvas();
 
   const economyState = (() => {
     try {
@@ -267,9 +284,15 @@
     enemyProjectiles.length = 0;
   }
 
+  actionButton.addEventListener("click", () => {
+    if (state.mode === "round") nextRound();
+    else if (state.mode === "menu" || state.mode === "gameover") startOrRestart();
+  });
+
   let spacePressedAt = 0;
   window.addEventListener("keydown", (event) => {
     if (event.code === "Enter") {
+      event.preventDefault();
       if (state.mode === "menu" || state.mode === "gameover") reset();
       else if (state.mode === "round") nextRound();
     }
@@ -679,7 +702,7 @@
     ctx.restore();
   }
 
-  function drawOverlay(title, subtitle, action) {
+  function drawOverlay(title, subtitle) {
     ctx.fillStyle = "#071423c9";
     ctx.fillRect(0, 0, W, H);
     ctx.textAlign = "center";
@@ -692,11 +715,6 @@
     ctx.font = "28px Impact, sans-serif";
     ctx.fillStyle = "#bfeaff";
     ctx.fillText(subtitle, W / 2, H / 2 - 20);
-    ctx.fillStyle = "#d8f4ff";
-    ctx.fillRect(W / 2 - 180, H / 2 + 20, 360, 62);
-    ctx.fillStyle = "#102f43";
-    ctx.font = "27px Impact, sans-serif";
-    ctx.fillText(action, W / 2, H / 2 + 60);
   }
 
   function drawMenu() {
@@ -706,26 +724,27 @@
     ctx.fillStyle = "#fff";
     ctx.shadowColor = "#061622";
     ctx.shadowBlur = 18;
-    ctx.font = "92px Impact, sans-serif";
-    ctx.fillText("DUELWING", W / 2, 220);
+    ctx.font = "78px Impact, sans-serif";
+    ctx.fillText("DUELWING", W / 2, 135, W - 40);
     ctx.shadowBlur = 0;
-    ctx.font = "30px Impact, sans-serif";
+    ctx.fillStyle = "#0b2c3ab0";
+    ctx.beginPath();
+    ctx.roundRect(18, 154, W - 36, 126, 18);
+    ctx.fill();
+    ctx.font = "24px Impact, sans-serif";
     ctx.fillStyle = "#cff5ff";
-    ctx.fillText(`${M.pilots.player} • ORIGINAL RIDDARO FLIGHT`, W / 2, 270);
-    ctx.font = "22px Impact, sans-serif";
-    ctx.fillText(`Arrows / WASD  •  Z ${M.weapons.mine}  •  X ${M.weapons.missile}  •  C ${M.weapons.cannon}  •  Space Nitro`, W / 2, 330);
-    ctx.fillStyle = "#d8f4ff";
-    ctx.fillRect(W / 2 - 180, 390, 360, 64);
-    ctx.fillStyle = "#102f43";
-    ctx.font = "32px Impact, sans-serif";
-    ctx.fillText("ENTER TO START", W / 2, 432);
+    ctx.fillText(`${M.pilots.player} • ORIGINAL RIDDARO FLIGHT`, W / 2, 178, W - 32);
+    ctx.font = "20px Impact, sans-serif";
+    ctx.fillText("MOVE  •  ARROWS / WASD", W / 2, 232, W - 32);
+    ctx.fillText("FIRE  •  Z / X / C     NITRO  •  SPACE", W / 2, 264, W - 32);
     if (dailyReward.claimed) {
       ctx.fillStyle = "#ffd45a";
-      ctx.font = "18px Impact, sans-serif";
+      ctx.font = "16px Impact, sans-serif";
       ctx.fillText(
         `DAILY REWARD: +${dailyReward.coins} Coins${dailyReward.gems ? ` • +${dailyReward.gems} Gems` : ""}`,
         W / 2,
-        370,
+        298,
+        W - 32,
       );
     }
     ctx.restore();
@@ -779,18 +798,32 @@
       ctx.fillRect(0, 0, W, H);
     }
     if (state.mode === "round") {
-      drawOverlay("ROUND CLEAR", `Reward: ${80 + state.round * 35} credits`, "ENTER FOR NEXT ROUND");
+      drawOverlay("ROUND CLEAR", `Reward: ${80 + state.round * 35} credits`);
     } else if (state.mode === "gameover") {
-      drawOverlay("FLIGHT ENDED", `Score ${state.score} • High ${state.highScore}`, "ENTER TO FLY AGAIN");
+      drawOverlay("FLIGHT ENDED", `Score ${state.score} • High ${state.highScore}`);
     }
     ctx.restore();
   }
 
   let previous = performance.now();
+  let displayedMode;
+
+  function syncActionButton() {
+    if (displayedMode === state.mode) return;
+    displayedMode = state.mode;
+    actionButton.hidden = state.mode === "playing";
+    actionButton.textContent = state.mode === "round"
+      ? "Next round · Enter"
+      : state.mode === "gameover"
+        ? "Fly again · Enter"
+        : "Start flight · Enter";
+  }
+
   function frame(now) {
     const dt = Math.min(0.033, (now - previous) / 1000);
     previous = now;
     update(dt);
+    syncActionButton();
     render();
     requestAnimationFrame(frame);
   }

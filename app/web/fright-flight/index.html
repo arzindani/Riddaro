@@ -3,12 +3,15 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Fright Flight - Original Recreation</title>
+    <title>Duelwing | Riddaro</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
     <main class="game-shell">
-      <canvas id="game" width="540" height="400" aria-label="Fright Flight game"></canvas>
+      <div class="game-stage">
+        <canvas id="game" width="540" height="400" aria-label="Duelwing game"></canvas>
+        <button id="game-action" class="game-action" type="button">Start flight · Enter</button>
+      </div>
       <button id="open-builder" class="open-builder" type="button">Customize ship</button>
       <section id="builder" class="builder" aria-label="Ship customization" hidden>
         <div class="builder-panel">

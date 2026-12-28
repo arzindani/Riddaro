@@ -19,6 +19,9 @@
 - `website/test/widget_test.dart`: website rendering and navigation.
 - Start screens must show objective and keyboard/touch controls for Nova Squadron,
   Duelwing, Skybound, and Snake. Gridset must show persistent keyboard guidance.
+- Standalone Duelwing (`app/web/fright-flight`) must fit phone, tablet, and desktop
+  viewports without clipping; verify sharp canvas scaling at high DPI and start
+  through both the on-screen action and Enter.
 
 ## Required regression coverage
 
