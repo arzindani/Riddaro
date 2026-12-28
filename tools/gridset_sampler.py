@@ -2,6 +2,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import PIL.ImageFilter
+import json
 
 from PIL import Image, ImageDraw
 
@@ -11,8 +12,20 @@ SOURCE_DIRS = (
     ROOT / "samples" / "source-twemoji",
 )
 OUTPUT_DIR = ROOT / "samples" / "output"
-GRID_SIZES = (7, 15)
+GRID_SIZES = (5, 7, 10, 15)
 COLORS = ((244, 162, 97), (42, 157, 143), (108, 99, 255))
+PATTERN_NAMES = {
+    "1f3e0": "House",
+    "1f408": "Cat",
+    "1f41f": "Fish",
+    "1f422": "Turtle",
+    "1f426": "Bird",
+    "1f697": "Car",
+    "1f98b": "Butterfly",
+    "2693": "Anchor",
+    "26f5": "Sailboat",
+    "2708": "Plane",
+}
 
 
 def rasterize_svg(svg_path: Path, size: int = 256) -> Image.Image:
@@ -189,10 +202,113 @@ def render_preview(
     return canvas
 
 
+def colored_grid(original: Image.Image, grid: list[list[int]]) -> list[int]:
+    size = len(grid)
+    source_sample = original.convert("RGB").resize(
+        (size, size),
+        Image.Resampling.NEAREST,
+    )
+    quantized = source_sample.quantize(
+        colors=5,
+        method=Image.Quantize.MEDIANCUT,
+        dither=Image.Dither.NONE,
+    ).convert("RGB")
+    frequency = {}
+    for y in range(size):
+        for x in range(size):
+            if not grid[y][x]:
+                continue
+            rgb = quantized.getpixel((x, y))
+            if rgb[0] > 235 and rgb[1] > 235 and rgb[2] > 235:
+                continue
+            frequency[rgb] = frequency.get(rgb, 0) + 1
+    palette = [
+        rgb
+        for rgb, _ in sorted(
+            frequency.items(),
+            key=lambda item: item[1],
+            reverse=True,
+        )[:4]
+    ]
+    if not palette:
+        palette = [(23, 32, 42)]
+
+    result = []
+    for y in range(size):
+        for x in range(size):
+            if not grid[y][x]:
+                result.append(0)
+                continue
+            rgb = quantized.getpixel((x, y))
+            distances = [
+                sum((rgb[channel] - color[channel]) ** 2 for channel in range(3))
+                for color in palette
+            ]
+            result.append(distances.index(min(distances)) + 1)
+    return result
+
+
+def dart_int_list(values: list[int]) -> str:
+    return "[" + ", ".join(str(value) for value in values) + "]"
+
+
+def write_catalog(catalog: dict[int, list[dict[str, object]]]) -> None:
+    matrices_path = ROOT / "samples" / "matrices.json"
+    matrices_path.write_text(
+        json.dumps(catalog, indent=2),
+        encoding="utf-8",
+    )
+
+    dart_path = (
+        ROOT
+        / "app"
+        / "lib"
+        / "features"
+        / "games"
+        / "gridset"
+        / "gridset_patterns.dart"
+    )
+    dart_path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "class GridsetPattern {",
+        "  const GridsetPattern({",
+        "    required this.id,",
+        "    required this.name,",
+        "    required this.blackAndWhite,",
+        "    required this.colored,",
+        "  });",
+        "",
+        "  final String id;",
+        "  final String name;",
+        "  final List<int> blackAndWhite;",
+        "  final List<int> colored;",
+        "}",
+        "",
+        "const gridsetTwemojiPatterns = <int, List<GridsetPattern>>{",
+    ]
+    for size in sorted(catalog):
+        lines.append(f"  {size}: [")
+        for pattern in catalog[size]:
+            lines.append("    GridsetPattern(")
+            lines.append(f"      id: '{pattern['id']}',")
+            lines.append(f"      name: '{pattern['name']}',")
+            lines.append(
+                f"      blackAndWhite: {dart_int_list(pattern['blackAndWhite'])},"
+            )
+            lines.append(
+                f"      colored: {dart_int_list(pattern['colored'])},"
+            )
+            lines.append("    ),")
+        lines.append("  ],")
+    lines.extend(["};", ""])
+    dart_path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     sheet_entries_bw = []
     sheet_entries_colored = []
+    catalog = {size: [] for size in GRID_SIZES}
     for source_dir in SOURCE_DIRS:
         prefix = (
             "filled-" if source_dir.name == "source-filled"
@@ -204,6 +320,19 @@ def main() -> None:
             name = prefix + svg_path.stem
             for size in GRID_SIZES:
                 grid = downsample_bw(original, size)
+                pattern_id = svg_path.stem
+                catalog[size].append(
+                    {
+                        "id": pattern_id,
+                        "name": PATTERN_NAMES.get(pattern_id, pattern_id),
+                        "blackAndWhite": [
+                            value
+                            for row in grid
+                            for value in row
+                        ],
+                        "colored": colored_grid(original, grid),
+                    }
+                )
                 density, occupied_rows, occupied_columns = grid_metrics(grid)
                 unique = is_bw_unique(grid) if size <= 7 else None
                 print(
@@ -235,6 +364,8 @@ def main() -> None:
                             render_preview(original, grid, True, name),
                         )
                     )
+
+    write_catalog(catalog)
 
     if sheet_entries_bw:
         panel_width = 536
