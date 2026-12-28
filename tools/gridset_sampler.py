@@ -3,6 +3,8 @@ import subprocess
 import tempfile
 import PIL.ImageFilter
 import json
+import cv2
+import numpy as np
 
 from PIL import Image, ImageDraw
 
@@ -53,11 +55,22 @@ def rasterize_svg(svg_path: Path, size: int = 256) -> Image.Image:
 
 
 def downsample_bw(image: Image.Image, size: int) -> list[list[int]]:
-    fitted = image.resize((size, size), Image.Resampling.LANCZOS)
-    binary = fitted.point(lambda value: 255 if value >= 245 else 0)
-    dilated = binary.filter(PIL.ImageFilter.MinFilter(3))
+    grayscale = image.convert("L")
+    ink_mask = grayscale.point(lambda value: 0 if value < 248 else 255)
+    bounds = ink_mask.getbbox()
+    if bounds is not None:
+        grayscale = grayscale.crop(bounds)
+    raster = np.array(grayscale.resize((256, 256), Image.Resampling.LANCZOS))
+    edges = cv2.Canny(raster, 40, 120)
+    downsampled = cv2.resize(
+        edges,
+        (size, size),
+        interpolation=cv2.INTER_NEAREST,
+    )
+    kernel = np.ones((3, 3), dtype=np.uint8)
+    dilated = cv2.dilate(downsampled, kernel, iterations=1)
     return [
-        [1 if dilated.getpixel((x, y)) == 0 else 0 for x in range(size)]
+        [1 if dilated[y, x] > 40 else 0 for x in range(size)]
         for y in range(size)
     ]
 
