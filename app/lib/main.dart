@@ -67,6 +67,7 @@ class RiddaroApp extends StatefulWidget {
 
 class _RiddaroAppState extends State<RiddaroApp> {
   bool _reducedMotion = false;
+  ThemeMode _themeMode = ThemeMode.system;
   bool _onboardingComplete = false;
   bool _onboardingLoaded = false;
   RiddaroEconomyState _economy = RiddaroEconomyState();
@@ -76,8 +77,10 @@ class _RiddaroAppState extends State<RiddaroApp> {
   void initState() {
     super.initState();
     SettingsPreferences.reducedMotionNotifier.addListener(_updateMotion);
+    SettingsPreferences.themeModeNotifier.addListener(_updateThemeMode);
     OnboardingPage.completedNotifier.addListener(_updateOnboarding);
     _loadMotion();
+    _loadThemeMode();
     _loadOnboarding();
     _loadEconomy();
   }
@@ -97,6 +100,21 @@ class _RiddaroAppState extends State<RiddaroApp> {
         () => _reducedMotion = SettingsPreferences.reducedMotionNotifier.value,
       );
     }
+  }
+
+  Future<void> _loadThemeMode() async {
+    final preferences = await SharedPreferences.getInstance();
+    final mode = SettingsPreferences.themeModeFromName(
+      preferences.getString(SettingsPreferences.themeModePreferenceKey),
+    );
+    if (!mounted) return;
+    setState(() => _themeMode = mode);
+    SettingsPreferences.themeModeNotifier.value = mode;
+  }
+
+  void _updateThemeMode() {
+    if (!mounted) return;
+    setState(() => _themeMode = SettingsPreferences.themeModeNotifier.value);
   }
 
   Future<void> _loadOnboarding() async {
@@ -153,6 +171,7 @@ class _RiddaroAppState extends State<RiddaroApp> {
   @override
   void dispose() {
     SettingsPreferences.reducedMotionNotifier.removeListener(_updateMotion);
+    SettingsPreferences.themeModeNotifier.removeListener(_updateThemeMode);
     OnboardingPage.completedNotifier.removeListener(_updateOnboarding);
     super.dispose();
   }
@@ -165,6 +184,8 @@ class _RiddaroAppState extends State<RiddaroApp> {
         title: 'Riddaro',
         debugShowCheckedModeBanner: false,
         theme: RiddaroTheme.light,
+        darkTheme: RiddaroTheme.dark,
+        themeMode: _themeMode,
         home: !_onboardingLoaded
             ? const Scaffold(body: Center(child: CircularProgressIndicator()))
             : _onboardingComplete

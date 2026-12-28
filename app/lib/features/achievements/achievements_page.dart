@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:convert';
+
 import '../../design/riddaro_components.dart';
 import '../../design/riddaro_theme.dart';
 import '../../asset_registry.dart';
@@ -96,7 +98,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Achievements'),
-        backgroundColor: RiddaroColors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       ),
       body: ListView(
         padding: const EdgeInsets.all(RiddaroSpacing.lg),

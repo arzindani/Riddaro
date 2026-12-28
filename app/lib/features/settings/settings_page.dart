@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../guest_session.dart';
 import '../../design/riddaro_components.dart';
 import '../../design/riddaro_theme.dart';
@@ -13,12 +14,32 @@ class SettingsPage extends StatefulWidget {
 
 class SettingsPreferences {
   static final reducedMotionNotifier = ValueNotifier<bool>(false);
+  static final themeModeNotifier = ValueNotifier<ThemeMode>(ThemeMode.system);
+  static const themeModePreferenceKey = 'preference_theme_mode';
+
+  static ThemeMode themeModeFromName(String? name) {
+    switch (name) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      default:
+        return ThemeMode.system;
+    }
+  }
+
+  static String themeModeName(ThemeMode mode) => switch (mode) {
+    ThemeMode.light => 'light',
+    ThemeMode.dark => 'dark',
+    ThemeMode.system => 'system',
+  };
 }
 
 class _SettingsPageState extends State<SettingsPage> {
   bool haptics = true;
   bool sound = false;
   bool reducedMotion = false;
+  ThemeMode themeMode = ThemeMode.system;
 
   @override
   void initState() {
@@ -43,8 +64,23 @@ class _SettingsPageState extends State<SettingsPage> {
           account['reduced_motion'] as bool? ??
           preferences.getBool('preference_reduced_motion') ??
           false;
+      themeMode = SettingsPreferences.themeModeFromName(
+        preferences.getString(SettingsPreferences.themeModePreferenceKey),
+      );
     });
     SettingsPreferences.reducedMotionNotifier.value = reducedMotion;
+    SettingsPreferences.themeModeNotifier.value = themeMode;
+  }
+
+  Future<void> _saveThemeMode(ThemeMode value) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      SettingsPreferences.themeModePreferenceKey,
+      SettingsPreferences.themeModeName(value),
+    );
+    if (!mounted) return;
+    setState(() => themeMode = value);
+    SettingsPreferences.themeModeNotifier.value = value;
   }
 
   Future<void> _save(String key, bool value) async {
@@ -65,7 +101,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
-        backgroundColor: RiddaroColors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       ),
       body: ListView(
         padding: const EdgeInsets.all(RiddaroSpacing.lg),
@@ -80,6 +116,39 @@ class _SettingsPageState extends State<SettingsPage> {
                 setState(() => haptics = value);
                 _save('haptics', value);
               },
+            ),
+          ),
+          const SizedBox(height: RiddaroSpacing.lg),
+          RiddaroCard(
+            padding: const EdgeInsets.all(RiddaroSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Appearance',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: RiddaroSpacing.sm),
+                Text(
+                  'Choose how Riddaro looks on this device.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: RiddaroSpacing.sm),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      label: Text('System'),
+                    ),
+                    ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                  ],
+                  selected: {themeMode},
+                  onSelectionChanged: (selection) {
+                    _saveThemeMode(selection.first);
+                  },
+                ),
+              ],
             ),
           ),
           const SizedBox(height: RiddaroSpacing.sm),

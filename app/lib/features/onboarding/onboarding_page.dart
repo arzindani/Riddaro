@@ -22,7 +22,7 @@ class OnboardingPage extends StatelessWidget {
               const Spacer(),
               RiddaroCard(
                 padding: const EdgeInsets.all(RiddaroSpacing.xl),
-                color: RiddaroColors.surface,
+                color: RiddaroPalette.of(context).surface,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -30,7 +30,7 @@ class OnboardingPage extends StatelessWidget {
                       width: 96,
                       height: 96,
                       decoration: BoxDecoration(
-                        color: RiddaroColors.surface,
+                        color: RiddaroPalette.of(context).surface,
                         borderRadius: BorderRadius.circular(
                           RiddaroRadii.medium,
                         ),

@@ -22,6 +22,7 @@ import 'package:riddaro_app/features/onboarding/onboarding_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:riddaro_app/economy.dart';
 import 'package:riddaro_app/features/achievements/achievement_service.dart';
+import 'package:riddaro_app/design/riddaro_theme.dart';
 
 import 'dart:math';
 
@@ -300,13 +301,48 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(SwitchListTile, 'Sound effects'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(SwitchListTile, 'Reduce motion'));
+    final reduceMotion = find.widgetWithText(SwitchListTile, 'Reduce motion');
+    await tester.ensureVisible(reduceMotion);
+    await tester.pumpAndSettle();
+    await tester.tap(reduceMotion);
     await tester.pumpAndSettle();
 
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool('snake_haptics_enabled'), false);
     expect(preferences.getBool('snake_sound_enabled'), true);
     expect(preferences.getBool('preference_reduced_motion'), true);
+  });
+
+  testWidgets('appearance preference persists and updates the theme notifier', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(home: SettingsPage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getString(SettingsPreferences.themeModePreferenceKey),
+      'dark',
+    );
+    expect(SettingsPreferences.themeModeNotifier.value, ThemeMode.dark);
+  });
+
+  test('light and dark themes expose distinct semantic palettes', () {
+    final light = RiddaroTheme.light;
+    final dark = RiddaroTheme.dark;
+
+    expect(light.brightness, Brightness.light);
+    expect(dark.brightness, Brightness.dark);
+    expect(light.scaffoldBackgroundColor, RiddaroPalette.light.background);
+    expect(dark.scaffoldBackgroundColor, RiddaroPalette.dark.background);
+    expect(
+      RiddaroPalette.light.background,
+      isNot(RiddaroPalette.dark.background),
+    );
   });
 
   test('onboarding completion is persisted', () async {

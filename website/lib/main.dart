@@ -21,6 +21,16 @@ class RiddaroWebsite extends StatelessWidget {
           surface: const Color(0xFFF7F2E8),
         ),
       ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFF101715),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF82BFB3),
+          brightness: Brightness.dark,
+          surface: const Color(0xFF101715),
+        ),
+      ),
+      themeMode: ThemeMode.system,
       home: const LandingPage(),
     );
   }
