@@ -18,8 +18,9 @@ class RiddaroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = RiddaroPalette.of(context);
     final surface = Material(
-      color: color ?? RiddaroColors.surface,
+      color: color ?? palette.surface,
       borderRadius: BorderRadius.circular(RiddaroRadii.large),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -31,9 +32,9 @@ class RiddaroCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(RiddaroRadii.large),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: RiddaroColors.shadow,
+            color: palette.shadow,
             blurRadius: 18,
             offset: Offset(0, 8),
           ),

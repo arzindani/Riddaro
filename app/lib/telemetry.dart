@@ -38,7 +38,17 @@ class AppTelemetry {
         await ConsentPreferences.crashReportingEnabled();
     _crashReportingEnabled = crashReportingEnabled;
     await analytics.setAnalyticsCollectionEnabled(analyticsEnabled);
-    await crashlytics.setCrashlyticsCollectionEnabled(crashReportingEnabled);
+    if (!kIsWeb) {
+      try {
+        await crashlytics.setCrashlyticsCollectionEnabled(
+          crashReportingEnabled,
+        );
+      } catch (_) {
+        _crashReportingEnabled = false;
+      }
+    } else {
+      _crashReportingEnabled = false;
+    }
   }
 
   static void installErrorHandlers() {

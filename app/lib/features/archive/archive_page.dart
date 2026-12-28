@@ -13,7 +13,7 @@ class ArchivePage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Archive'),
-        backgroundColor: RiddaroColors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       ),
       body: ListView(
         padding: const EdgeInsets.all(RiddaroSpacing.lg),

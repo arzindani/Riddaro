@@ -12,7 +12,7 @@ class HelpPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Help and support'),
-        backgroundColor: RiddaroColors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       ),
       body: ListView(
         padding: const EdgeInsets.all(RiddaroSpacing.lg),

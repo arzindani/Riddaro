@@ -61,7 +61,7 @@ class _RankingsPageState extends State<RankingsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Rankings'),
-        backgroundColor: RiddaroColors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       ),
       body: Column(
         children: [

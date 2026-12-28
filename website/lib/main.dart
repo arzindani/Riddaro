@@ -21,6 +21,16 @@ class RiddaroWebsite extends StatelessWidget {
           surface: const Color(0xFFF7F2E8),
         ),
       ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFF101715),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF82BFB3),
+          brightness: Brightness.dark,
+          surface: const Color(0xFF101715),
+        ),
+      ),
+      themeMode: ThemeMode.system,
       home: const LandingPage(),
     );
   }
@@ -64,6 +74,9 @@ class _LandingPageState extends State<LandingPage> {
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 760;
+    final theme = Theme.of(context);
+    final headingColor = theme.colorScheme.onSurface;
+    final bodyColor = theme.colorScheme.onSurfaceVariant;
 
     return Scaffold(
       body: Stack(
@@ -98,7 +111,7 @@ class _LandingPageState extends State<LandingPage> {
                       Text(
                         'Small games.\nBright ideas.',
                         style: TextStyle(
-                          color: const Color(0xFF17202A),
+                          color: headingColor,
                           fontSize: compact ? 54 : 88,
                           height: 0.95,
                           fontWeight: FontWeight.w800,
@@ -106,12 +119,12 @@ class _LandingPageState extends State<LandingPage> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const SizedBox(
+                      SizedBox(
                         width: 540,
                         child: Text(
                           'A calm collection of word, logic, and number games made for a few satisfying minutes each day.',
                           style: TextStyle(
-                            color: Color(0xFF4E5956),
+                            color: bodyColor,
                             fontSize: 20,
                             height: 1.5,
                           ),
@@ -134,10 +147,10 @@ class _LandingPageState extends State<LandingPage> {
                         ),
                       ),
                       SizedBox(height: compact ? 64 : 100),
-                      const Text(
+                      Text(
                         'Riddaro is made by Gilded Axis.',
                         style: TextStyle(
-                          color: Color(0xFF69716F),
+                          color: bodyColor,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -244,10 +257,10 @@ class _WebLegalPage extends StatelessWidget {
               privacy
                   ? 'Riddaro collects account, gameplay, device, usage, diagnostic, and communication data as described in the Privacy Policy page. Optional analytics and crash reporting are off by default. Account and local progress deletion is available from Riddaro account settings.'
                   : 'Riddaro is provided under the Terms of Service. Users must follow acceptable-use rules, may not abuse rankings or security, retain responsibility for account credentials, and grant Riddaro the limited rights described for submitted content.',
-              style: const TextStyle(
+              style: TextStyle(
                 height: 1.55,
                 fontSize: 16,
-                color: Color(0xFF17202A),
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
