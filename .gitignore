@@ -51,6 +51,9 @@ Thumbs.db
 .env.*
 *.pem
 *.key
+*.jks
+*.keystore
+key.properties
 google-services.json
 GoogleService-Info.plist
 serviceAccount*.json
