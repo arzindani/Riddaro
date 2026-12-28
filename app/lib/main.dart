@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -44,7 +45,11 @@ Future<void> main() async {
   if (Firebase.apps.isNotEmpty) {
     try {
       await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(false);
-      await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
+      if (!kIsWeb) {
+        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+          false,
+        );
+      }
     } catch (_) {}
     await AppTelemetry.applyConsent();
     AppTelemetry.installErrorHandlers();
