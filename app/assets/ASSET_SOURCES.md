@@ -11,6 +11,19 @@ The remaining background and visual-effect sprites, when present, retain their
 licensed source metadata. AI or generated concepts must not be added directly
 to the release bundle without a clean original master and commercial-use review.
 
+## Gridset
+
+Gridset colored patterns are rasterized matrices derived from Twemoji 2D SVG
+artwork.
+
+- Source: https://github.com/twitter/twemoji
+- Graphics license: CC-BY 4.0
+- Attribution: Twitter, Inc. and Twemoji contributors
+- License text: https://creativecommons.org/licenses/by/4.0/
+
+The generated matrices are stored in app code; source SVGs are not rendered at
+runtime. Preserve attribution whenever the Gridset pattern catalog expands.
+
 ## Generated assets
 
 Draft assets may be created with the local or hosted tools described in
