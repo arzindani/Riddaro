@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'legal_content.dart';
 
 void main() => runApp(const RiddaroWebsite());
@@ -24,120 +26,199 @@ class RiddaroWebsite extends StatelessWidget {
   }
 }
 
-class LandingPage extends StatelessWidget {
+class LandingPage extends StatefulWidget {
   const LandingPage({super.key});
+
+  @override
+  State<LandingPage> createState() => _LandingPageState();
+}
+
+class _LandingPageState extends State<LandingPage> {
+  static const consentPreferenceKey = 'website_storage_notice_seen';
+  bool _showConsentNotice = false;
+  bool _consentLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConsentNotice();
+  }
+
+  Future<void> _loadConsentNotice() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _showConsentNotice =
+          !(preferences.getBool(consentPreferenceKey) ?? false);
+      _consentLoaded = true;
+    });
+  }
+
+  Future<void> _dismissConsentNotice() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(consentPreferenceKey, true);
+    if (!mounted) return;
+    setState(() => _showConsentNotice = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 760;
 
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 20 : 48,
-            vertical: 20,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
+      body: Stack(
+        children: [
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 20 : 48,
+                vertical: 20,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1180),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _BrandMark(),
-                      SizedBox(width: 12),
+                      const Row(
+                        children: [
+                          _BrandMark(),
+                          SizedBox(width: 12),
+                          Text(
+                            'RIDDARO',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 2,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: compact ? 64 : 110),
                       Text(
-                        'RIDDARO',
+                        'Small games.\nBright ideas.',
                         style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 2,
+                          color: const Color(0xFF17202A),
+                          fontSize: compact ? 54 : 88,
+                          height: 0.95,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: compact ? -3 : -5,
                         ),
+                      ),
+                      const SizedBox(height: 24),
+                      const SizedBox(
+                        width: 540,
+                        child: Text(
+                          'A calm collection of word, logic, and number games made for a few satisfying minutes each day.',
+                          style: TextStyle(
+                            color: Color(0xFF4E5956),
+                            fontSize: 20,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 34),
+                      FilledButton(
+                        onPressed: () {},
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF17202A),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(190, 54),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Text(
+                          'Coming soon',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      SizedBox(height: compact ? 64 : 100),
+                      const Text(
+                        'Riddaro is made by Gilded Axis.',
+                        style: TextStyle(
+                          color: Color(0xFF69716F),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Wrap(
+                        spacing: 18,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const _WebLegalPage(
+                                  title: 'Privacy Policy',
+                                  route: riddaroPrivacyLink,
+                                ),
+                              ),
+                            ),
+                            child: const Text('Privacy Policy'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const _WebLegalPage(
+                                  title: 'Terms of Service',
+                                  route: riddaroTermsLink,
+                                ),
+                              ),
+                            ),
+                            child: const Text('Terms of Service'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  SizedBox(height: compact ? 64 : 110),
-                  Text(
-                    'Small games.\nBright ideas.',
-                    style: TextStyle(
-                      color: const Color(0xFF17202A),
-                      fontSize: compact ? 54 : 88,
-                      height: 0.95,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: compact ? -3 : -5,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const SizedBox(
-                    width: 540,
-                    child: Text(
-                      'A calm collection of word, logic, and number games made for a few satisfying minutes each day.',
-                      style: TextStyle(
-                        color: Color(0xFF4E5956),
-                        fontSize: 20,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 34),
-                  FilledButton(
-                    onPressed: () {},
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF17202A),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(190, 54),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'Coming soon',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  SizedBox(height: compact ? 64 : 100),
-                  const Text(
-                    'Riddaro is made by Gilded Axis.',
-                    style: TextStyle(
-                      color: Color(0xFF69716F),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Wrap(
-                    spacing: 18,
-                    children: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const _WebLegalPage(
-                              title: 'Privacy Policy',
-                              route: riddaroPrivacyLink,
-                            ),
-                          ),
-                        ),
-                        child: const Text('Privacy Policy'),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const _WebLegalPage(
-                              title: 'Terms of Service',
-                              route: riddaroTermsLink,
-                            ),
-                          ),
-                        ),
-                        child: const Text('Terms of Service'),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+          if (_consentLoaded && _showConsentNotice)
+            Positioned(
+              left: compact ? 12 : 24,
+              right: compact ? 12 : 24,
+              bottom: 16,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Material(
+                    elevation: 8,
+                    borderRadius: BorderRadius.circular(16),
+                    color: const Color(0xFF17202A),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'This website uses essential local storage only. Optional analytics and advertising cookies are not enabled.',
+                              style: TextStyle(
+                                color: Colors.white,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          TextButton(
+                            onPressed: _dismissConsentNotice,
+                            child: const Text(
+                              'Got it',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

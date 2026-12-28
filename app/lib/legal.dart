@@ -8,7 +8,6 @@ enum LegalDocument { privacy, terms }
 class ConsentPreferences {
   static const analyticsKey = 'consent_analytics';
   static const crashReportingKey = 'consent_crash_reporting';
-  static const personalizedKey = 'consent_personalized';
 
   static Future<bool> analyticsEnabled() async {
     final preferences = await SharedPreferences.getInstance();
@@ -18,11 +17,6 @@ class ConsentPreferences {
   static Future<bool> crashReportingEnabled() async {
     final preferences = await SharedPreferences.getInstance();
     return preferences.getBool(crashReportingKey) ?? false;
-  }
-
-  static Future<bool> personalizedEnabled() async {
-    final preferences = await SharedPreferences.getInstance();
-    return preferences.getBool(personalizedKey) ?? false;
   }
 
   static Future<void> setAnalytics(bool value) async {
@@ -39,11 +33,6 @@ class ConsentPreferences {
     try {
       await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(value);
     } catch (_) {}
-  }
-
-  static Future<void> setPersonalized(bool value) async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(personalizedKey, value);
   }
 }
 
@@ -113,7 +102,7 @@ We may share information with our affiliates, contractors, hosting and database 
 We may disclose information when we believe it is reasonably necessary to comply with law or process, protect users or the public, investigate misconduct, or protect Riddaro and our rights.
 
 4. Analytics and advertising
-Analytics and crash reporting are off by default. Optional analytics, crash reporting, and personalization can be changed in Riddaro settings. If enabled, providers may receive usage identifiers and technical data. Riddaro does not intentionally collect or store precise location, payment-card numbers, or health data.
+Analytics and crash reporting are off by default. Optional analytics and crash reporting can be changed in Riddaro settings. If enabled, providers may receive usage identifiers and technical data. Riddaro does not intentionally collect or store precise location, payment-card numbers, or health data.
 
 5. Cookies and local storage
 Web and app services may use cookies, local storage, SDK identifiers, and similar technologies to maintain sessions, remember preferences, support security, measure activity, and improve the service. You can control local storage and optional consent settings through your browser or app settings.

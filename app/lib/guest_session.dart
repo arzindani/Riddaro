@@ -509,6 +509,79 @@ class GuestSession {
     );
   }
 
+  Future<void> reauthenticateWithProvider(String providerId) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(code: 'no-current-user');
+    }
+
+    if (providerId == 'google.com' && !kIsWeb) {
+      final googleUser = await GoogleSignIn.instance.authenticate();
+      final idToken = googleUser.authentication.idToken;
+      if (idToken == null) {
+        throw FirebaseAuthException(
+          code: 'missing-id-token',
+          message: 'Google did not return an ID token.',
+        );
+      }
+      await user.reauthenticateWithCredential(
+        GoogleAuthProvider.credential(idToken: idToken),
+      );
+      return;
+    }
+
+    if (providerId == 'apple.com') {
+      final rawNonce = _createNonce();
+      final nonce = sha256.convert(utf8.encode(rawNonce)).toString();
+      const appleServiceId = String.fromEnvironment('APPLE_SERVICE_ID');
+      const appleRedirectUri = String.fromEnvironment('APPLE_REDIRECT_URI');
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: nonce,
+        webAuthenticationOptions: appleServiceId.isEmpty
+            ? null
+            : WebAuthenticationOptions(
+                clientId: appleServiceId,
+                redirectUri: appleRedirectUri.isEmpty
+                    ? Uri.parse('https://invalid.apple.redirect')
+                    : Uri.parse(appleRedirectUri),
+              ),
+      );
+      if (credential.identityToken == null) {
+        throw FirebaseAuthException(
+          code: 'missing-id-token',
+          message: 'Apple did not return an ID token.',
+        );
+      }
+      await user.reauthenticateWithCredential(
+        OAuthProvider(
+          'apple.com',
+        ).credential(idToken: credential.identityToken, rawNonce: rawNonce),
+      );
+      return;
+    }
+
+    final provider = switch (providerId) {
+      'google.com' => GoogleAuthProvider(),
+      'facebook.com' => FacebookAuthProvider(),
+      'github.com' => GithubAuthProvider(),
+      'microsoft.com' => OAuthProvider('microsoft.com'),
+      'twitter.com' => OAuthProvider('twitter.com'),
+      'yahoo.com' => OAuthProvider('yahoo.com'),
+      _ => null,
+    };
+    if (provider == null) {
+      throw FirebaseAuthException(
+        code: 'unsupported-provider',
+        message: 'This sign-in method is not supported.',
+      );
+    }
+    await user.reauthenticateWithProvider(provider);
+  }
+
   Future<void> updateProfile({required String displayName}) async {
     final user = Firebase.apps.isEmpty
         ? null
@@ -582,7 +655,8 @@ class GuestSession {
           key.startsWith('preference_') ||
           key.startsWith('gridset_') ||
           key.startsWith('skystrike_') ||
-          key.startsWith('snake_'),
+          key.startsWith('snake_') ||
+          key.startsWith('consent_'),
     );
     final batch = FirebaseFirestore.instance.batch();
     for (final key in keys) {

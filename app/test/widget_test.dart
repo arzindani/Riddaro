@@ -95,6 +95,21 @@ void main() {
     expect(find.text('Privacy Policy'), findsOneWidget);
   });
 
+  test(
+    'analytics and crash consent default off and persist independently',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      expect(await ConsentPreferences.analyticsEnabled(), isFalse);
+      expect(await ConsentPreferences.crashReportingEnabled(), isFalse);
+
+      await ConsentPreferences.setAnalytics(true);
+      await ConsentPreferences.setCrashReporting(true);
+
+      expect(await ConsentPreferences.analyticsEnabled(), isTrue);
+      expect(await ConsentPreferences.crashReportingEnabled(), isTrue);
+    },
+  );
+
   test('managed catalog supports every lifecycle status', () {
     const statuses = [
       'draft',

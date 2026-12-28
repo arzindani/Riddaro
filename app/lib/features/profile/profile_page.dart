@@ -207,6 +207,32 @@ class _ProfilePageState extends State<ProfilePage> {
       if (mounted) Navigator.of(context).pop();
     } on FirebaseAuthException catch (exception) {
       if (exception.code == 'requires-recent-login') {
+        final providerData = FirebaseAuth.instance.currentUser?.providerData;
+        final providerId = providerData == null || providerData.isEmpty
+            ? null
+            : providerData.first.providerId;
+        if (providerId != null && providerId != 'password') {
+          try {
+            await GuestSession.instance.reauthenticateWithProvider(providerId);
+            await GuestSession.instance.deleteAccountAndLocalProgress();
+            if (!mounted) return;
+            Navigator.of(context).pop();
+          } on FirebaseAuthException catch (reauthException) {
+            if (mounted) {
+              setState(
+                () => message =
+                    reauthException.message ?? 'Could not reauthenticate.',
+              );
+            }
+          } catch (_) {
+            if (mounted) {
+              setState(
+                () => message = 'Could not reauthenticate or delete account.',
+              );
+            }
+          }
+          return;
+        }
         final emailController = TextEditingController(
           text: FirebaseAuth.instance.currentUser?.email ?? '',
         );
