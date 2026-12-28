@@ -440,7 +440,7 @@ void main() {
     expect(find.text('Enter to start'), findsOneWidget);
   });
 
-  testWidgets('tapping Gridset opens both variants', (tester) async {
+  testWidgets('tapping Gridset opens the colored puzzle', (tester) async {
     await tester.pumpWidget(
       RiddaroApp(
         catalogStream: Stream.value(const [
@@ -463,8 +463,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(GridsetGamePage), findsOneWidget);
-    expect(find.text('Black & white'), findsOneWidget);
-    expect(find.text('Colored'), findsOneWidget);
+    expect(find.text('Black & white'), findsNothing);
+    expect(find.text('Colored'), findsNothing);
     expect(
       find.text(
         'Keyboard: Arrows move  •  Space/Enter fills  •  X marks  •  H hints',

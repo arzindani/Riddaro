@@ -322,12 +322,60 @@ def colored_grid(original: Image.Image, grid: list[list[int]]) -> list[int]:
     return result
 
 
+def dart_int_list(values: list[int]) -> str:
+    return "[" + ", ".join(str(value) for value in values) + "]"
+
+
 def write_catalog(catalog: dict[int, list[dict[str, object]]]) -> None:
     matrices_path = ROOT / "samples" / "matrices.json"
     matrices_path.write_text(
         json.dumps(catalog, indent=2),
         encoding="utf-8",
     )
+
+    dart_path = (
+        ROOT
+        / "app"
+        / "lib"
+        / "features"
+        / "games"
+        / "gridset"
+        / "gridset_patterns.dart"
+    )
+    dart_path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "class GridsetPattern {",
+        "  const GridsetPattern({",
+        "    required this.id,",
+        "    required this.name,",
+        "    required this.blackAndWhite,",
+        "    required this.colored,",
+        "  });",
+        "",
+        "  final String id;",
+        "  final String name;",
+        "  final List<int> blackAndWhite;",
+        "  final List<int> colored;",
+        "}",
+        "",
+        "const gridsetTwemojiPatterns = <int, List<GridsetPattern>>{",
+    ]
+    for size in sorted(catalog):
+        lines.append(f"  {size}: [")
+        for pattern in catalog[size]:
+            lines.append("    GridsetPattern(")
+            lines.append(f"      id: '{pattern['id']}',")
+            lines.append(f"      name: '{pattern['name']}',")
+            lines.append(
+                f"      blackAndWhite: {dart_int_list(pattern['blackAndWhite'])},"
+            )
+            lines.append(
+                f"      colored: {dart_int_list(pattern['colored'])},"
+            )
+            lines.append("    ),")
+        lines.append("  ],")
+    lines.extend(["};", ""])
+    dart_path.write_text("\n".join(lines), encoding="utf-8")
 
 
 def main() -> None:

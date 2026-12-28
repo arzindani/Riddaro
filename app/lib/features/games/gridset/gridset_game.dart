@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../ranking_service.dart';
 import '../../achievements/achievement_service.dart';
 import '../widgets/game_star_rating.dart';
+import 'gridset_patterns.dart';
 
 enum GridsetDifficulty { easy, medium, hard, expert }
 
@@ -59,12 +60,14 @@ class GridsetPuzzle {
     required this.solution,
     required this.rowClues,
     required this.columnClues,
+    this.patternName = 'Pattern',
   });
 
   final int size;
   final List<int> solution;
   final List<List<GridsetClue>> rowClues;
   final List<List<GridsetClue>> columnClues;
+  final String patternName;
 
   List<int> generatePuzzle(
     DateTime date,
@@ -89,21 +92,53 @@ class GridsetPictureReveal extends StatelessWidget {
   Widget build(BuildContext context) {
     return AspectRatio(
       aspectRatio: 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x2A17202A),
-              blurRadius: 18,
-              offset: Offset(0, 8),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x2A17202A),
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: CustomPaint(painter: _GridsetPicturePainter(puzzle, variant)),
-        ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: CustomPaint(
+                painter: _GridsetPicturePainter(puzzle, variant),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 12,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F2E8).withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: Text(
+                  puzzle.patternName,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF17202A),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -162,104 +197,23 @@ class _GridsetPicturePainter extends CustomPainter {
       oldDelegate.puzzle != puzzle || oldDelegate.variant != variant;
 }
 
-void _applyRecognizablePicture(
-  int size,
-  List<int> solution,
-  GridsetVariant variant,
-) {
-  solution.fillRange(0, solution.length, 0);
-  final pattern = gridsetRecognizablePatterns[size];
-  if (pattern == null || !gridsetPatternIsUsable(size, pattern)) return;
-
-  for (var row = 0; row < size; row++) {
-    for (var column = 0; column < size; column++) {
-      if (pattern[row][column] != '1') continue;
-      solution[row * size + column] = variant == GridsetVariant.colored
-          ? 1 + (row * 3 ~/ size).clamp(0, 2)
-          : 1;
-    }
+GridsetPattern _selectedGridsetPattern(int size, DateTime date) {
+  final patterns = gridsetTwemojiPatterns[size];
+  if (patterns == null || patterns.isEmpty) {
+    throw StateError('Missing Gridset pattern catalog for size $size');
   }
+  final dateKey =
+      '${date.toUtc().year}-${date.toUtc().month}-${date.toUtc().day}-$size';
+  var hash = 0;
+  for (final byte in utf8.encode(dateKey)) {
+    hash = (hash * 31 + byte) & 0x7fffffff;
+  }
+  return patterns[hash % patterns.length];
 }
 
-const gridsetRecognizablePatterns = <int, List<String>>{
-  5: ['00100', '01110', '11111', '11011', '11111'],
-  7: [
-    '0011100',
-    '0111110',
-    '1111111',
-    '1101011',
-    '1111111',
-    '1101011',
-    '1111111',
-  ],
-  10: [
-    '0001110000',
-    '0011111000',
-    '0111111100',
-    '1111111110',
-    '1111111111',
-    '1101110111',
-    '1101110111',
-    '1111111111',
-    '0111111100',
-    '0011111000',
-  ],
-  15: [
-    '000001110000000',
-    '000011111000000',
-    '000111111100000',
-    '001111111110000',
-    '011111111111000',
-    '111111111111100',
-    '111111111111110',
-    '111101111011110',
-    '111101111011110',
-    '111111111111110',
-    '111100000011110',
-    '111100000011110',
-    '111100000011110',
-    '111111111111110',
-    '011111111111100',
-  ],
-};
-
-bool gridsetPatternIsUsable(int size, List<String> pattern) {
-  if (pattern.length != size) return false;
-  var filled = 0;
-  var occupiedRows = 0;
-  var occupiedColumns = 0;
-
-  for (var row = 0; row < size; row++) {
-    if (pattern[row].length != size) return false;
-    var rowFilled = 0;
-    for (var column = 0; column < size; column++) {
-      if (pattern[row][column] != '0' && pattern[row][column] != '1') {
-        return false;
-      }
-      if (pattern[row][column] == '1') {
-        rowFilled++;
-        filled++;
-      }
-    }
-    if (rowFilled > 0) occupiedRows++;
-  }
-
-  for (var column = 0; column < size; column++) {
-    var columnFilled = false;
-    for (var row = 0; row < size; row++) {
-      if (pattern[row][column] == '1') {
-        columnFilled = true;
-        break;
-      }
-    }
-    if (columnFilled) occupiedColumns++;
-  }
-
-  final density = filled / (size * size);
-  return density >= 0.20 &&
-      density <= 0.85 &&
-      occupiedRows >= (size * 3 ~/ 5) &&
-      occupiedColumns >= (size * 3 ~/ 5);
+void _applyRecognizablePicture(int size, List<int> solution, DateTime date) {
+  final pattern = _selectedGridsetPattern(size, date);
+  solution.setRange(0, solution.length, pattern.colored);
 }
 
 List<List<GridsetClue>> _makeClues(
@@ -413,7 +367,7 @@ GridsetPuzzle generateGridsetPuzzle({
 }) {
   final size = difficulty.size;
   final solution = List<int>.filled(size * size, 0);
-  _applyRecognizablePicture(size, solution, variant);
+  _applyRecognizablePicture(size, solution, date);
 
   final rowClues = _makeClues(
     size,
@@ -432,6 +386,7 @@ GridsetPuzzle generateGridsetPuzzle({
     solution: solution,
     rowClues: rowClues,
     columnClues: columnClues,
+    patternName: _selectedGridsetPattern(size, date).name,
   );
 }
 
@@ -456,7 +411,7 @@ class GridsetGamePage extends StatefulWidget {
 class _GridsetGamePageState extends State<GridsetGamePage> {
   late final FocusNode _boardFocusNode;
   GridsetDifficulty difficulty = GridsetDifficulty.medium;
-  GridsetVariant variant = GridsetVariant.blackAndWhite;
+  GridsetVariant variant = GridsetVariant.colored;
   bool dailyMode = true;
   DateTime selectedDate = DateTime.now().toUtc();
   late GridsetPuzzle puzzle;
@@ -609,14 +564,6 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
   void _changeDifficulty(GridsetDifficulty next) {
     setState(() {
       difficulty = next;
-    });
-    _newPuzzle();
-    _loadBestScore();
-  }
-
-  void _changeVariant(GridsetVariant next) {
-    setState(() {
-      variant = next;
     });
     _newPuzzle();
     _loadBestScore();
@@ -923,25 +870,6 @@ class _GridsetGamePageState extends State<GridsetGamePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        ChoiceChip(
-                          label: const Text('Black & white'),
-                          selected: variant == GridsetVariant.blackAndWhite,
-                          onSelected: (_) =>
-                              _changeVariant(GridsetVariant.blackAndWhite),
-                        ),
-                        ChoiceChip(
-                          label: const Text('Colored'),
-                          selected: variant == GridsetVariant.colored,
-                          onSelected: (_) =>
-                              _changeVariant(GridsetVariant.colored),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 6,
                       children: GridsetDifficulty.values

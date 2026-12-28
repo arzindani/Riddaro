@@ -7,7 +7,7 @@
 - `app/test/snake_test.dart`: Snake movement, growth, collision, seed behavior,
   pause/restart, difficulty, and wall wrapping.
 - `app/test/gridset_test.dart`: puzzle determinism, clue generation, colored clues,
-  difficulty sizes, validated recognizable patterns, and board generation.
+  difficulty sizes, licensed daily patterns, and board generation.
 - `app/test/nova_squadron_test.dart`: Nova Squadron start/reset/pause movement, weapons,
   collision, health, scoring, and game-over behavior.
 - `app/test/duelwing_test.dart`: Duelwing rounds, enemies, health, credits,

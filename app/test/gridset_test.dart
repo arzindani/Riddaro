@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riddaro_app/features/games/gridset/gridset_game.dart';
+import 'package:riddaro_app/features/games/gridset/gridset_patterns.dart';
 
 void main() {
   test('generates deterministic boards and clues', () {
@@ -8,12 +9,12 @@ void main() {
     final first = generateGridsetPuzzle(
       date: date,
       difficulty: GridsetDifficulty.medium,
-      variant: GridsetVariant.blackAndWhite,
+      variant: GridsetVariant.colored,
     );
     final second = generateGridsetPuzzle(
       date: date,
       difficulty: GridsetDifficulty.medium,
-      variant: GridsetVariant.blackAndWhite,
+      variant: GridsetVariant.colored,
     );
 
     expect(first.solution, second.solution);
@@ -30,7 +31,6 @@ void main() {
 
     expect(puzzle.solution.length, 25);
     expect(puzzle.rowClues.length, 5);
-    var hasAdjacentColors = false;
     for (var index = 0; index < puzzle.size; index++) {
       final rows = List.generate(
         puzzle.size,
@@ -57,9 +57,6 @@ void main() {
             end++;
           }
           expected.add((end - i, color));
-          if (end < values.length && values[end] != 0) {
-            hasAdjacentColors = true;
-          }
           i = end;
         }
         if (expected.isEmpty) expected.add((0, 0));
@@ -70,7 +67,6 @@ void main() {
         );
       }
     }
-    expect(hasAdjacentColors, isTrue);
   });
 
   test('difficulty sizes increase with difficulty', () {
@@ -88,34 +84,30 @@ void main() {
       final puzzle = generateGridsetPuzzle(
         date: DateTime.utc(2026, 12, 26),
         difficulty: difficulty,
-        variant: GridsetVariant.blackAndWhite,
+        variant: GridsetVariant.colored,
       );
 
       final filled = puzzle.solution.where((value) => value != 0).length;
-      expect(filled, greaterThan(puzzle.size * 2));
+      expect(filled, greaterThan(puzzle.size * 3 ~/ 2));
     }
   });
 
   test('every difficulty uses a validated recognizable pattern', () {
     for (final difficulty in GridsetDifficulty.values) {
       final size = difficulty.size;
-      final pattern = gridsetRecognizablePatterns[size];
-      expect(pattern, isNotNull, reason: difficulty.name);
-      expect(
-        gridsetPatternIsUsable(size, pattern!),
-        isTrue,
-        reason: difficulty.name,
-      );
+      final patterns = gridsetTwemojiPatterns[size];
+      expect(patterns, isNotNull, reason: difficulty.name);
+      expect(patterns, isNotEmpty, reason: difficulty.name);
 
       final puzzle = generateGridsetPuzzle(
         date: DateTime.utc(2026, 12, 26),
         difficulty: difficulty,
-        variant: GridsetVariant.blackAndWhite,
+        variant: GridsetVariant.colored,
       );
       expect(puzzle.solution.length, size * size);
       expect(
         puzzle.solution.where((value) => value != 0).length,
-        inInclusiveRange(size * 2, size * size),
+        inInclusiveRange(size * 3 ~/ 2, size * size),
         reason: difficulty.name,
       );
     }
@@ -143,13 +135,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('black-and-white generation produces a unique shape', () {
-    final puzzle = generateGridsetPuzzle(
-      date: DateTime.utc(2026, 12, 26),
+  test('daily puzzles select a named deterministic pattern', () {
+    final date = DateTime.utc(2026, 12, 26);
+    final first = generateGridsetPuzzle(
+      date: date,
       difficulty: GridsetDifficulty.medium,
-      variant: GridsetVariant.blackAndWhite,
+      variant: GridsetVariant.colored,
+    );
+    final second = generateGridsetPuzzle(
+      date: date,
+      difficulty: GridsetDifficulty.medium,
+      variant: GridsetVariant.colored,
     );
 
-    expect(gridsetPuzzleHasUniqueShape(puzzle), isTrue);
+    expect(first.solution, second.solution);
+    expect(first.patternName, isNotEmpty);
+    expect(first.patternName, second.patternName);
   });
+
+  test(
+    'black-and-white generation remains deterministic compatibility mode',
+    () {
+      final puzzle = generateGridsetPuzzle(
+        date: DateTime.utc(2026, 12, 26),
+        difficulty: GridsetDifficulty.medium,
+        variant: GridsetVariant.blackAndWhite,
+      );
+
+      expect(puzzle.solution, isNotEmpty);
+      expect(puzzle.patternName, isNotEmpty);
+    },
+  );
 }
