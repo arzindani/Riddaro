@@ -5,10 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../asset_registry.dart';
 import '../../guest_session.dart';
 import '../../design/riddaro_theme.dart';
+import 'email_verification_page.dart';
 import 'sign_in_page.dart';
 
 class SignUpPage extends StatefulWidget {
-  const SignUpPage({super.key});
+  const SignUpPage({super.key, this.onAuthenticated});
+
+  final VoidCallback? onAuthenticated;
 
   @override
   State<SignUpPage> createState() => _SignUpPageState();
@@ -66,34 +69,41 @@ class _SignUpPageState extends State<SignUpPage> {
         email.text.trim(),
         password.text,
       );
-      await GuestSession.instance.sendEmailVerification();
-      if (mounted) {
-        setState(() {
-          message = 'Account created. Verification email sent.';
-        });
-      }
     } on FirebaseAuthException catch (exception) {
       if (mounted) {
-        setState(
-          () => message = exception.message ?? 'Could not create account.',
-        );
+        setState(() {
+          message = exception.message ?? 'Could not create account.';
+          loading = false;
+        });
       }
+      return;
+    }
+
+    var initialMessage =
+        'Verification email sent. Check your inbox and spam folder.';
+    var initialError = false;
+    try {
+      await GuestSession.instance.sendEmailVerification();
+    } on FirebaseAuthException catch (exception) {
+      initialMessage =
+          'Your account was created, but we could not send the verification email. '
+          '${exception.message ?? 'Use the resend option to try again.'}';
+      initialError = true;
     } finally {
       if (mounted) setState(() => loading = false);
     }
-  }
 
-  Future<void> _resendVerification() async {
-    try {
-      await GuestSession.instance.sendEmailVerification();
-      if (mounted) setState(() => message = 'Verification email sent.');
-    } on FirebaseAuthException catch (exception) {
-      if (mounted) {
-        setState(
-          () => message = exception.message ?? 'Could not resend verification.',
-        );
-      }
-    }
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => EmailVerificationPage(
+          email: email.text.trim(),
+          initialMessage: initialMessage,
+          initialError: initialError,
+          onContinue: widget.onAuthenticated,
+        ),
+      ),
+    );
   }
 
   @override
@@ -194,12 +204,6 @@ class _SignUpPageState extends State<SignUpPage> {
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
-                    if (FirebaseAuth.instance.currentUser?.emailVerified ==
-                        false)
-                      TextButton(
-                        onPressed: loading ? null : _resendVerification,
-                        child: const Text('Resend verification email'),
-                      ),
                   ],
                 ],
                 if (providersLoaded) ...[
@@ -208,7 +212,9 @@ class _SignUpPageState extends State<SignUpPage> {
                     child: TextButton(
                       onPressed: () => Navigator.of(context).pushReplacement(
                         MaterialPageRoute<void>(
-                          builder: (_) => const SignInPage(),
+                          builder: (_) => SignInPage(
+                            onAuthenticated: widget.onAuthenticated,
+                          ),
                         ),
                       ),
                       child: const Text('Already have an account? Sign in'),

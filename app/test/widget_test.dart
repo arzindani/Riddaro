@@ -15,6 +15,7 @@ import 'package:riddaro_app/features/games/widgets/game_status_overlay.dart';
 import 'package:riddaro_app/features/games/widgets/game_star_rating.dart';
 import 'package:riddaro_app/features/auth/sign_in_page.dart';
 import 'package:riddaro_app/features/auth/sign_up_page.dart';
+import 'package:riddaro_app/features/auth/email_verification_page.dart';
 import 'package:riddaro_app/features/archive/archive_page.dart';
 import 'package:riddaro_app/features/rankings/rankings_page.dart';
 import 'package:riddaro_app/features/settings/settings_page.dart';
@@ -263,6 +264,62 @@ void main() {
       );
       expect(find.byType(TextField), findsNWidgets(3));
     }
+  });
+
+  testWidgets('verification page presents a clear next step', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: EmailVerificationPage(
+          email: 'player@example.com',
+          initialMessage: 'Verification email sent. Check your inbox.',
+        ),
+      ),
+    );
+
+    expect(find.text('Check your inbox'), findsOneWidget);
+    expect(find.textContaining('player@example.com'), findsOneWidget);
+    expect(find.textContaining('check your spam folder'), findsOneWidget);
+    expect(find.text("I've verified my email"), findsOneWidget);
+    expect(find.text('Resend verification email'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('verification status check reports unavailable Firebase', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: EmailVerificationPage(email: 'player@example.com'),
+      ),
+    );
+
+    await tester.tap(find.text("I've verified my email"));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Email verification status is unavailable while offline.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('verification page is honest when sending the email failed', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: EmailVerificationPage(
+          email: 'player@example.com',
+          initialMessage: 'Mail service unavailable.',
+          initialError: true,
+        ),
+      ),
+    );
+
+    expect(
+      find.textContaining('verification email was not sent'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('We sent a verification link'), findsNothing);
   });
 
   testWidgets('sign-in layout works at compact and wide sizes', (tester) async {

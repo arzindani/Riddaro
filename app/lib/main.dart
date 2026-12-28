@@ -133,6 +133,7 @@ class RiddaroApp extends StatefulWidget {
 }
 
 class _RiddaroAppState extends State<RiddaroApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
   bool _reducedMotion = false;
   ThemeMode _themeMode = ThemeMode.system;
   RiddaroAccent _accent = RiddaroAccent.teal;
@@ -231,6 +232,19 @@ class _RiddaroAppState extends State<RiddaroApp> {
     setState(() => _signedIn = user != null && !user.isAnonymous);
   }
 
+  void _continueToRiddaro() {
+    _navigatorKey.currentState?.pushAndRemoveUntil<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => RiddaroHome(
+          catalogStream: widget.catalogStream,
+          economy: _economy,
+          dailyReward: _dailyReward,
+        ),
+      ),
+      (route) => false,
+    );
+  }
+
   Future<void> _loadEconomy() async {
     final data = await GuestSession.instance.loadEconomy();
     if (!mounted) return;
@@ -274,6 +288,7 @@ class _RiddaroAppState extends State<RiddaroApp> {
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(disableAnimations: _reducedMotion),
       child: MaterialApp(
+        navigatorKey: _navigatorKey,
         title: 'Riddaro',
         debugShowCheckedModeBanner: false,
         theme: RiddaroTheme.lightFor(_accent),
@@ -282,7 +297,7 @@ class _RiddaroAppState extends State<RiddaroApp> {
         home: !_startupReady || !_splashComplete
             ? RiddaroStartupScreen(onComplete: _completeSplash)
             : !_signedIn
-            ? const SignInPage()
+            ? SignInPage(onAuthenticated: _continueToRiddaro)
             : RiddaroHome(
                 catalogStream: widget.catalogStream,
                 economy: _economy,

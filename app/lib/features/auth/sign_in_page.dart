@@ -8,7 +8,9 @@ import '../../design/riddaro_theme.dart';
 import 'sign_up_page.dart';
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({super.key});
+  const SignInPage({super.key, this.onAuthenticated});
+
+  final VoidCallback? onAuthenticated;
 
   @override
   State<SignInPage> createState() => _SignInPageState();
@@ -54,7 +56,7 @@ class _SignInPageState extends State<SignInPage> {
         email.text.trim(),
         password.text,
       );
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) _completeSignIn();
     } on FirebaseAuthException catch (exception) {
       if (mounted) {
         setState(() => message = exception.message ?? 'Sign-in failed.');
@@ -91,7 +93,7 @@ class _SignInPageState extends State<SignInPage> {
     });
     try {
       await action();
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) _completeSignIn();
     } on FirebaseAuthException catch (exception) {
       if (mounted) {
         setState(() => message = exception.message ?? 'Sign-in failed.');
@@ -100,6 +102,15 @@ class _SignInPageState extends State<SignInPage> {
       if (mounted) setState(() => message = 'Sign-in was cancelled.');
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  void _completeSignIn() {
+    final onAuthenticated = widget.onAuthenticated;
+    if (onAuthenticated != null) {
+      onAuthenticated();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
     }
   }
 
@@ -299,7 +310,9 @@ class _SignInPageState extends State<SignInPage> {
                             onPressed: () =>
                                 Navigator.of(context).pushReplacement(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => const SignUpPage(),
+                                    builder: (_) => SignUpPage(
+                                      onAuthenticated: widget.onAuthenticated,
+                                    ),
                                   ),
                                 ),
                             child: const Text('Sign up'),
